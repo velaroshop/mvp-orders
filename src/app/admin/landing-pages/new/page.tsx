@@ -451,7 +451,7 @@ export default function NewLandingPagePage() {
                     onChange={(e) => setFormData({ ...formData, offerHeading1: e.target.value })}
                     className="input"
                     placeholder="Ieftin"
-                    maxLength={15}
+                    maxLength={16}
                     required
                   />
                 </div>
@@ -465,7 +465,7 @@ export default function NewLandingPagePage() {
                     onChange={(e) => setFormData({ ...formData, offerHeading2: e.target.value })}
                     className="input"
                     placeholder="Avantajos"
-                    maxLength={15}
+                    maxLength={16}
                     required
                   />
                 </div>
@@ -479,13 +479,13 @@ export default function NewLandingPagePage() {
                     onChange={(e) => setFormData({ ...formData, offerHeading3: e.target.value })}
                     className="input"
                     placeholder="Super ofertă"
-                    maxLength={15}
+                    maxLength={16}
                     required
                   />
                 </div>
               </div>
               <p className="text-xs text-zinc-500 mt-1">
-                Max. 15 caractere fiecare
+                Max. 16 caractere fiecare
               </p>
 
               {/* Numerals */}

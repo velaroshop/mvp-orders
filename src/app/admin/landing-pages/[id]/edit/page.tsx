@@ -72,6 +72,11 @@ export default function EditLandingPagePage() {
   
   const [formData, setFormData] = useState<LandingPage | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
+  const [submitTried, setSubmitTried] = useState(false);
+  const REQUIRED_KEYS = ["thank_you_path", "offer_heading_1", "offer_heading_2", "offer_heading_3", "numeral_1", "numeral_2", "numeral_3", "order_button_text"];
+  const isBlank = (k: string) => !String((formData as any)?.[k] ?? "").trim();
+  const bad = (k: string) => (touched[k] || submitTried) && isBlank(k);
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [productSearch, setProductSearch] = useState("");
   const [storeSearch, setStoreSearch] = useState("");
@@ -222,6 +227,14 @@ export default function EditLandingPagePage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!formData) return;
+
+    const firstBlank = REQUIRED_KEYS.find(isBlank);
+    if (firstBlank) {
+      setSubmitTried(true);
+      document.getElementById(`field-${firstBlank}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+      document.getElementById(`field-${firstBlank}`)?.focus({ preventScroll: true });
+      return;
+    }
 
     setIsSaving(true);
     setMessage(null);
@@ -612,13 +625,15 @@ export default function EditLandingPagePage() {
                 </label>
                 <input
                   type="text"
-                  value={formData.thank_you_path || "thank-you"}
+                  id="field-thank_you_path"
+                    value={formData.thank_you_path ?? ""}
+                    onBlur={() => setTouched((t) => ({ ...t, thank_you_path: true }))}
                   onChange={(e) => setFormData({ ...formData, thank_you_path: e.target.value })}
-                  className="w-full px-3 py-2 bg-zinc-800 border border-zinc-700 rounded-md focus:outline-none focus:ring-2 focus:ring-emerald-500 text-white placeholder:text-zinc-500 text-sm"
+                  className={`w-full px-3 py-2 bg-zinc-800 border border-zinc-700 rounded-md focus:outline-none focus:ring-2 focus:ring-emerald-500 text-white placeholder:text-zinc-500 text-sm${bad("thank_you_path") ? " input-error" : ""}`}
                   placeholder="thank-you"
                   maxLength={30}
-                  required
                 />
+                  {bad("thank_you_path") && <p className="text-xs text-red-400 mt-1">Câmpul este obligatoriu</p>}
                 <p className="text-xs text-zinc-500 mt-1">
                   Example: Thank You path "thank-you" means the Thank You page URL is: https://yourstorename.com/thank-you (max 30 characters)
                 </p>
@@ -641,13 +656,15 @@ export default function EditLandingPagePage() {
                   </label>
                   <input
                     type="text"
-                    value={formData.offer_heading_1 || "Ieftin"}
+                    id="field-offer_heading_1"
+                    value={formData.offer_heading_1 ?? ""}
+                    onBlur={() => setTouched((t) => ({ ...t, offer_heading_1: true }))}
                     onChange={(e) => setFormData({ ...formData, offer_heading_1: e.target.value })}
-                    className="input"
+                    className={`input${bad("offer_heading_1") ? " input-error" : ""}`}
                     placeholder="Ieftin"
                     maxLength={16}
-                    required
                   />
+                  {bad("offer_heading_1") && <p className="text-xs text-red-400 mt-1">Câmpul este obligatoriu</p>}
                 </div>
                 <div>
                   <label className="label">
@@ -655,13 +672,15 @@ export default function EditLandingPagePage() {
                   </label>
                   <input
                     type="text"
-                    value={formData.offer_heading_2 || "Avantajos"}
+                    id="field-offer_heading_2"
+                    value={formData.offer_heading_2 ?? ""}
+                    onBlur={() => setTouched((t) => ({ ...t, offer_heading_2: true }))}
                     onChange={(e) => setFormData({ ...formData, offer_heading_2: e.target.value })}
-                    className="input"
+                    className={`input${bad("offer_heading_2") ? " input-error" : ""}`}
                     placeholder="Avantajos"
                     maxLength={16}
-                    required
                   />
+                  {bad("offer_heading_2") && <p className="text-xs text-red-400 mt-1">Câmpul este obligatoriu</p>}
                 </div>
                 <div>
                   <label className="label">
@@ -669,13 +688,15 @@ export default function EditLandingPagePage() {
                   </label>
                   <input
                     type="text"
-                    value={formData.offer_heading_3 || "Super ofertă"}
+                    id="field-offer_heading_3"
+                    value={formData.offer_heading_3 ?? ""}
+                    onBlur={() => setTouched((t) => ({ ...t, offer_heading_3: true }))}
                     onChange={(e) => setFormData({ ...formData, offer_heading_3: e.target.value })}
-                    className="input"
+                    className={`input${bad("offer_heading_3") ? " input-error" : ""}`}
                     placeholder="Super ofertă"
                     maxLength={16}
-                    required
                   />
+                  {bad("offer_heading_3") && <p className="text-xs text-red-400 mt-1">Câmpul este obligatoriu</p>}
                 </div>
               </div>
               <p className="text-xs text-zinc-500 mt-1">
@@ -690,13 +711,15 @@ export default function EditLandingPagePage() {
                   </label>
                   <input
                     type="text"
-                    value={formData.numeral_1 || "1 bucată"}
+                    id="field-numeral_1"
+                    value={formData.numeral_1 ?? ""}
+                    onBlur={() => setTouched((t) => ({ ...t, numeral_1: true }))}
                     onChange={(e) => setFormData({ ...formData, numeral_1: e.target.value })}
-                    className="input"
+                    className={`input${bad("numeral_1") ? " input-error" : ""}`}
                     placeholder="1 bucată"
                     maxLength={20}
-                    required
                   />
+                  {bad("numeral_1") && <p className="text-xs text-red-400 mt-1">Câmpul este obligatoriu</p>}
                 </div>
                 <div>
                   <label className="label">
@@ -704,13 +727,15 @@ export default function EditLandingPagePage() {
                   </label>
                   <input
                     type="text"
-                    value={formData.numeral_2 || "Două bucăți"}
+                    id="field-numeral_2"
+                    value={formData.numeral_2 ?? ""}
+                    onBlur={() => setTouched((t) => ({ ...t, numeral_2: true }))}
                     onChange={(e) => setFormData({ ...formData, numeral_2: e.target.value })}
-                    className="input"
+                    className={`input${bad("numeral_2") ? " input-error" : ""}`}
                     placeholder="Două bucăți"
                     maxLength={20}
-                    required
                   />
+                  {bad("numeral_2") && <p className="text-xs text-red-400 mt-1">Câmpul este obligatoriu</p>}
                 </div>
                 <div>
                   <label className="label">
@@ -718,13 +743,15 @@ export default function EditLandingPagePage() {
                   </label>
                   <input
                     type="text"
-                    value={formData.numeral_3 || "Trei bucăți"}
+                    id="field-numeral_3"
+                    value={formData.numeral_3 ?? ""}
+                    onBlur={() => setTouched((t) => ({ ...t, numeral_3: true }))}
                     onChange={(e) => setFormData({ ...formData, numeral_3: e.target.value })}
-                    className="input"
+                    className={`input${bad("numeral_3") ? " input-error" : ""}`}
                     placeholder="Trei bucăți"
                     maxLength={20}
-                    required
                   />
+                  {bad("numeral_3") && <p className="text-xs text-red-400 mt-1">Câmpul este obligatoriu</p>}
                 </div>
               </div>
               <p className="text-xs text-zinc-500 mt-1">
@@ -761,13 +788,15 @@ export default function EditLandingPagePage() {
                 </label>
                 <input
                   type="text"
-                  value={formData.order_button_text || "Plasează comanda!"}
+                  id="field-order_button_text"
+                    value={formData.order_button_text ?? ""}
+                    onBlur={() => setTouched((t) => ({ ...t, order_button_text: true }))}
                   onChange={(e) => setFormData({ ...formData, order_button_text: e.target.value })}
-                  className="input max-w-md"
+                  className={`input max-w-md${bad("order_button_text") ? " input-error" : ""}`}
                   placeholder="Plasează comanda!"
                   maxLength={30}
-                  required
                 />
+                  {bad("order_button_text") && <p className="text-xs text-red-400 mt-1">Câmpul este obligatoriu</p>}
                 <p className="text-xs text-zinc-500 mt-1">
                   Max. 30 caractere
                 </p>
@@ -783,9 +812,9 @@ export default function EditLandingPagePage() {
                   onChange={(e) => setFormData({ ...formData, default_offer: e.target.value })}
                   className="w-full max-w-md px-3 py-2 bg-zinc-800 border border-zinc-700 rounded-md focus:outline-none focus:ring-2 focus:ring-emerald-500 text-white text-sm"
                 >
-                  <option value="offer_1">Oferta 1 — {formData.offer_heading_1 || "Ieftin"}</option>
-                  <option value="offer_2">Oferta 2 — {formData.offer_heading_2 || "Avantajos"}</option>
-                  <option value="offer_3">Oferta 3 — {formData.offer_heading_3 || "Super ofertă"}</option>
+                  <option value="offer_1">Oferta 1{formData.offer_heading_1?.trim() ? ` — ${formData.offer_heading_1}` : ""}</option>
+                  <option value="offer_2">Oferta 2{formData.offer_heading_2?.trim() ? ` — ${formData.offer_heading_2}` : ""}</option>
+                  <option value="offer_3">Oferta 3{formData.offer_heading_3?.trim() ? ` — ${formData.offer_heading_3}` : ""}</option>
                 </select>
               </div>
             </div>

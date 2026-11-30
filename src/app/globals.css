@@ -74,6 +74,10 @@ input[type="datetime-local"]::-webkit-calendar-picker-indicator {
     outline: none;
     transition: border-color 0.15s, box-shadow 0.15s;
   }
+  .input-error,
+  .input-error:focus {
+    border-color: rgb(239 68 68) !important;     /* red-500 */
+  }
   .input:focus {
     border-color: rgb(99 102 241);           /* indigo-500 */
     box-shadow: 0 0 0 2px rgb(99 102 241 / 0.25);

@@ -60,6 +60,11 @@ export default function NewLandingPagePage() {
   });
 
   const [isSaving, setIsSaving] = useState(false);
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
+  const [submitTried, setSubmitTried] = useState(false);
+  const REQUIRED_KEYS = ["thankYouPath", "offerHeading1", "offerHeading2", "offerHeading3", "numeral1", "numeral2", "numeral3", "orderButtonText"];
+  const isBlank = (k: string) => !String((formData as any)?.[k] ?? "").trim();
+  const bad = (k: string) => (touched[k] || submitTried) && isBlank(k);
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [productSearch, setProductSearch] = useState("");
   const [storeSearch, setStoreSearch] = useState("");
@@ -132,6 +137,14 @@ export default function NewLandingPagePage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    const firstBlank = REQUIRED_KEYS.find(isBlank);
+    if (firstBlank) {
+      setSubmitTried(true);
+      document.getElementById(`field-${firstBlank}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+      document.getElementById(`field-${firstBlank}`)?.focus({ preventScroll: true });
+      return;
+    }
+
     setIsSaving(true);
     setMessage(null);
 
@@ -418,13 +431,15 @@ export default function NewLandingPagePage() {
                 </label>
                 <input
                   type="text"
-                  value={formData.thankYouPath}
+                  id="field-thankYouPath"
+                    value={formData.thankYouPath}
+                    onBlur={() => setTouched((t) => ({ ...t, thankYouPath: true }))}
                   onChange={(e) => setFormData({ ...formData, thankYouPath: e.target.value })}
-                  className="w-full px-3 py-2 bg-zinc-800 border border-zinc-700 rounded-md focus:outline-none focus:ring-2 focus:ring-emerald-500 text-white placeholder:text-zinc-500 text-sm"
+                  className={`w-full px-3 py-2 bg-zinc-800 border border-zinc-700 rounded-md focus:outline-none focus:ring-2 focus:ring-emerald-500 text-white placeholder:text-zinc-500 text-sm${bad("thankYouPath") ? " input-error" : ""}`}
                   placeholder="thank-you"
                   maxLength={30}
-                  required
                 />
+                  {bad("thankYouPath") && <p className="text-xs text-red-400 mt-1">Câmpul este obligatoriu</p>}
                 <p className="text-xs text-zinc-500 mt-1">
                   Example: Thank You path "thank-you" means the Thank You page URL is: https://yourstorename.com/thank-you (max 30 characters)
                 </p>
@@ -447,13 +462,15 @@ export default function NewLandingPagePage() {
                   </label>
                   <input
                     type="text"
+                    id="field-offerHeading1"
                     value={formData.offerHeading1}
+                    onBlur={() => setTouched((t) => ({ ...t, offerHeading1: true }))}
                     onChange={(e) => setFormData({ ...formData, offerHeading1: e.target.value })}
-                    className="input"
+                    className={`input${bad("offerHeading1") ? " input-error" : ""}`}
                     placeholder="Ieftin"
                     maxLength={16}
-                    required
                   />
+                  {bad("offerHeading1") && <p className="text-xs text-red-400 mt-1">Câmpul este obligatoriu</p>}
                 </div>
                 <div>
                   <label className="label">
@@ -461,13 +478,15 @@ export default function NewLandingPagePage() {
                   </label>
                   <input
                     type="text"
+                    id="field-offerHeading2"
                     value={formData.offerHeading2}
+                    onBlur={() => setTouched((t) => ({ ...t, offerHeading2: true }))}
                     onChange={(e) => setFormData({ ...formData, offerHeading2: e.target.value })}
-                    className="input"
+                    className={`input${bad("offerHeading2") ? " input-error" : ""}`}
                     placeholder="Avantajos"
                     maxLength={16}
-                    required
                   />
+                  {bad("offerHeading2") && <p className="text-xs text-red-400 mt-1">Câmpul este obligatoriu</p>}
                 </div>
                 <div>
                   <label className="label">
@@ -475,13 +494,15 @@ export default function NewLandingPagePage() {
                   </label>
                   <input
                     type="text"
+                    id="field-offerHeading3"
                     value={formData.offerHeading3}
+                    onBlur={() => setTouched((t) => ({ ...t, offerHeading3: true }))}
                     onChange={(e) => setFormData({ ...formData, offerHeading3: e.target.value })}
-                    className="input"
+                    className={`input${bad("offerHeading3") ? " input-error" : ""}`}
                     placeholder="Super ofertă"
                     maxLength={16}
-                    required
                   />
+                  {bad("offerHeading3") && <p className="text-xs text-red-400 mt-1">Câmpul este obligatoriu</p>}
                 </div>
               </div>
               <p className="text-xs text-zinc-500 mt-1">
@@ -496,13 +517,15 @@ export default function NewLandingPagePage() {
                   </label>
                   <input
                     type="text"
+                    id="field-numeral1"
                     value={formData.numeral1}
+                    onBlur={() => setTouched((t) => ({ ...t, numeral1: true }))}
                     onChange={(e) => setFormData({ ...formData, numeral1: e.target.value })}
-                    className="input"
+                    className={`input${bad("numeral1") ? " input-error" : ""}`}
                     placeholder="1 bucată"
                     maxLength={20}
-                    required
                   />
+                  {bad("numeral1") && <p className="text-xs text-red-400 mt-1">Câmpul este obligatoriu</p>}
                 </div>
                 <div>
                   <label className="label">
@@ -510,13 +533,15 @@ export default function NewLandingPagePage() {
                   </label>
                   <input
                     type="text"
+                    id="field-numeral2"
                     value={formData.numeral2}
+                    onBlur={() => setTouched((t) => ({ ...t, numeral2: true }))}
                     onChange={(e) => setFormData({ ...formData, numeral2: e.target.value })}
-                    className="input"
+                    className={`input${bad("numeral2") ? " input-error" : ""}`}
                     placeholder="Două bucăți"
                     maxLength={20}
-                    required
                   />
+                  {bad("numeral2") && <p className="text-xs text-red-400 mt-1">Câmpul este obligatoriu</p>}
                 </div>
                 <div>
                   <label className="label">
@@ -524,13 +549,15 @@ export default function NewLandingPagePage() {
                   </label>
                   <input
                     type="text"
+                    id="field-numeral3"
                     value={formData.numeral3}
+                    onBlur={() => setTouched((t) => ({ ...t, numeral3: true }))}
                     onChange={(e) => setFormData({ ...formData, numeral3: e.target.value })}
-                    className="input"
+                    className={`input${bad("numeral3") ? " input-error" : ""}`}
                     placeholder="Trei bucăți"
                     maxLength={20}
-                    required
                   />
+                  {bad("numeral3") && <p className="text-xs text-red-400 mt-1">Câmpul este obligatoriu</p>}
                 </div>
               </div>
               <p className="text-xs text-zinc-500 mt-1">
@@ -544,13 +571,15 @@ export default function NewLandingPagePage() {
                 </label>
                 <input
                   type="text"
-                  value={formData.orderButtonText}
+                  id="field-orderButtonText"
+                    value={formData.orderButtonText}
+                    onBlur={() => setTouched((t) => ({ ...t, orderButtonText: true }))}
                   onChange={(e) => setFormData({ ...formData, orderButtonText: e.target.value })}
-                  className="input max-w-md"
+                  className={`input max-w-md${bad("orderButtonText") ? " input-error" : ""}`}
                   placeholder="Plasează comanda!"
                   maxLength={30}
-                  required
                 />
+                  {bad("orderButtonText") && <p className="text-xs text-red-400 mt-1">Câmpul este obligatoriu</p>}
                 <p className="text-xs text-zinc-500 mt-1">
                   Max. 30 caractere
                 </p>

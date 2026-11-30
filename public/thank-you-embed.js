@@ -288,9 +288,9 @@
           <!-- PRICE SECTION -->
           <div style="text-align: center; margin-bottom: 16px;">
             <div style="display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap;">
-              <span style="font-size: 18px; color: #94a3b8; opacity: 0.8;">${upsell.srp.toFixed(2)} LEI</span>
-              <span style="font-size: 16px; color: #64748b;">→</span>
               <span style="font-size: 32px; font-weight: 900; color: #22c55e; text-shadow: 0 0 20px rgba(34, 197, 94, 0.5);">${offerTotal.toFixed(2)} LEI</span>
+              <span style="font-size: 14px; font-weight: 700; color: #cbd5e1; letter-spacing: 0.5px;">REDUS DE LA</span>
+              <span style="font-size: 18px; font-weight: 600; color: #f87171;">${upsell.srp.toFixed(2)} LEI</span>
             </div>
             ${offerUnitNote ? `<div style="margin-top: 8px;"><span style="display: inline-block; padding: 5px 14px; border-radius: 999px; border: 1px solid rgba(34, 197, 94, 0.5); background: rgba(34, 197, 94, 0.12); color: #4ade80; font-size: 16px; font-weight: 800;">${offerUnitNote}</span></div>` : ''}
           </div>
@@ -308,7 +308,7 @@
               onmouseover="this.style.background='rgba(100, 116, 139, 0.25)'; this.style.color='#e2e8f0';"
               onmouseout="this.style.background='rgba(100, 116, 139, 0.15)'; this.style.color='#cbd5e1';"
             >
-              NU, MULȚUMESC
+              NU DORESC OFERTA SPECIALĂ
             </button>
             <button
               id="accept-postsale-btn"

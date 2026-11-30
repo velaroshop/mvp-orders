@@ -110,13 +110,11 @@ export default function PostsaleOffer({ block }: { block: PostsaleOfferBlock }) 
         )}
 
         <div className="mb-4 flex flex-wrap items-center justify-center gap-3">
-          <span className="text-lg text-slate-400 opacity-80">{upsell.srp.toFixed(2)} LEI</span>
-          <span className="text-base text-slate-500" aria-hidden="true">
-            →
-          </span>
           <span className="text-[32px] font-black" style={{ color: block.accent, textShadow: `0 0 20px ${block.accent}80` }}>
             {offerTotal(upsell.price, upsell.quantity).toFixed(2)} LEI
           </span>
+          <span className="text-sm font-bold uppercase tracking-wide text-slate-300">REDUS DE LA</span>
+          <span className="text-lg font-semibold text-red-400">{upsell.srp.toFixed(2)} LEI</span>
         </div>
         {unitNote && (
           <div className="-mt-1 mb-4 flex justify-center">

@@ -1047,7 +1047,8 @@ function normalizeVariant(b: Record<string, unknown>): BlockVariant | null {
         timerLabel: str(b.timerLabel, "OFERTA EXPIRĂ ÎN"),
         urgencyText: str(b.urgencyText, "Această ofertă dispare când părăsești pagina!"),
         acceptText: str(b.acceptText, "DA, ADAUGĂ LA COMANDĂ"),
-        declineText: str(b.declineText, "NU, MULȚUMESC"),
+        // Pages saved with the old default text get the new default; any other text the user wrote stays
+        declineText: b.declineText === "NU, MULȚUMESC" ? "NU DORESC OFERTA SPECIALĂ" : str(b.declineText, "NU DORESC OFERTA SPECIALĂ"),
         accent: color(b.accent, "#22c55e"),
       };
 

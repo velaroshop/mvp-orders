@@ -1164,7 +1164,7 @@ export const BLOCK_DEFS: BlockDef[] = [
       timerLabel: "OFERTA EXPIRĂ ÎN",
       urgencyText: "Această ofertă dispare când părăsești pagina!",
       acceptText: "DA, ADAUGĂ LA COMANDĂ",
-      declineText: "NU, MULȚUMESC",
+      declineText: "NU DORESC OFERTA SPECIALĂ",
       accent: "#22c55e",
     }),
     fields: [

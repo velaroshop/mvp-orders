@@ -36,6 +36,7 @@ import {
   Gauge,
   Wallet,
   Receipt,
+  Clapperboard,
 } from "lucide-react";
 
 const iconMap: Record<string, React.ReactNode> = {
@@ -59,6 +60,7 @@ const iconMap: Record<string, React.ReactNode> = {
   "/admin/superadmin/billing":              <Receipt className="w-4 h-4" />,
   "/admin/superadmin/image-compress":       <ImageDown className="w-4 h-4" />,
   "/admin/superadmin/video-convert":        <Film className="w-4 h-4" />,
+  "/admin/superadmin/format-picker":        <Clapperboard className="w-4 h-4" />,
   "/admin/tools":                           <Wrench className="w-4 h-4" />,
   "/admin/tutorial":                        <BookOpen className="w-4 h-4" />,
   "/admin/superadmin/roas-calculator":      <Calculator className="w-4 h-4" />,
@@ -107,6 +109,7 @@ const menuGroups = [
     items: [
       { name: "Convertor Imagini", href: "/admin/superadmin/image-compress" },
       { name: "Convertor Video", href: "/admin/superadmin/video-convert" },
+      { name: "Format Video", href: "/admin/superadmin/format-picker", superadminOnly: true },
     ],
   },
   {

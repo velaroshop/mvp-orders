@@ -4,102 +4,22 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { Clapperboard, Copy, Dices, Lightbulb, Shuffle } from "lucide-react";
+import {
+  BEATS, CLIP_SECONDS, EDITING_NOTE, IDEAS, MATRIX, MAX_WORDS_PER_CLIP, MAX_WORDS_QUESTION, QUESTION_IDEAS,
+  buildClip, linesOf, resolveSetup, wordCount,
+} from "@/lib/format-video-prompt";
+import type { Avatar, RefOptions, Setup } from "@/lib/format-video-prompt";
 
 type Camera = "phone" | "studio" | "nocam";
 type Goal = "proven" | "newformat" | "fatigue";
 type Speed = "fast" | "batch" | "team";
 type Tab = "picker" | "matrix" | "clips";
-type CamMode = "SELFIE" | "PROPPED" | "COMPANION" | "NONE";
-
-interface Item {
-  label: string;
-  is2026?: boolean;
-}
-
-interface Column {
-  num: string;
-  short: string;
-  items: Item[];
-}
-
-interface Setup {
-  title: string;
-  camera: string;
-  format: string;
-  filming: string;
-  editing: string;
-  hookTip?: string;
-}
-
 interface Blueprint extends Setup {
   tags: string[];
   is2026?: boolean;
   why: string;
   hookTip: string;
 }
-
-// The four columns: 3 x 13 x 10 x 9 = 3.510 combinations
-const MATRIX: Column[] = [
-  {
-    num: "01",
-    short: "CAMERĂ",
-    items: [
-      { label: "Telefon" },
-      { label: "Cameră pro / studio" },
-      { label: "Fără cameră", is2026: true },
-    ],
-  },
-  {
-    num: "02",
-    short: "FORMAT",
-    items: [
-      { label: "Vorbit direct la cameră" },
-      { label: "UGC" },
-      { label: "Reel cu text pe ecran" },
-      { label: "Fragment de podcast" },
-      { label: "Voce peste imagini" },
-      { label: "Mărturie client" },
-      { label: "Reacție la ceva" },
-      { label: "Interviu" },
-      { label: "Scenetă" },
-      { label: "Întrebări pe stradă", is2026: true },
-      { label: "Animație 3D fără față", is2026: true },
-      { label: "Avatar AI", is2026: true },
-      { label: "Mini-dramă AI", is2026: true },
-    ],
-  },
-  {
-    num: "03",
-    short: "FILMARE",
-    items: [
-      { label: "Selfie, stând pe loc" },
-      { label: "Selfie, în mers" },
-      { label: "La birou" },
-      { label: "Birou cu laptop" },
-      { label: "În mașină" },
-      { label: "La tablă" },
-      { label: "Cu microfon în mână" },
-      { label: "Cu obiect în mână" },
-      { label: "Din spatele scenei" },
-      { label: "Ecran partajat" },
-    ],
-  },
-  {
-    num: "04",
-    short: "EDITARE",
-    items: [
-      { label: "Inserturi cu imagini" },
-      { label: "Text mare în primele secunde" },
-      { label: "Fundal înlocuit" },
-      { label: "Ecran împărțit" },
-      { label: "Subtitrări animate" },
-      { label: "Intro cu voce AI" },
-      { label: "Imagini generate AI", is2026: true },
-      { label: "Hook vizual de 3 secunde", is2026: true },
-      { label: "Elemente 3D peste video", is2026: true },
-    ],
-  },
-];
 
 const BLUEPRINTS: Blueprint[] = [
   {
@@ -217,339 +137,6 @@ const QUESTIONS = [
   { key: "speed", title: "Cât timp de producție ai?", opts: SPEED_OPTS },
 ] as const;
 
-// ---------------------------------------------------------------------------
-// Video prompts for OmniFlash: 3 clips of 8 seconds, one per beat of the ad
-// ---------------------------------------------------------------------------
-
-const CLIP_SECONDS = 8;
-const MAX_WORDS_PER_CLIP = 18;
-
-const BEATS = [
-  { name: "Durerea", hint: "Începe direct în problemă. Hook în primele 2 secunde." },
-  { name: "Identificare + soluție", hint: "„Ți se întâmplă și ție”, apoi apare soluția." },
-  { name: "Produs + CTA + cum comanzi", hint: "Produsul în mână, apelul la acțiune și pașii scurți ai comenzii." },
-] as const;
-
-const FORMAT_SCENE: Record<string, string> = {
-  "Vorbit direct la cameră": "a person speaks straight into the lens, mid-thought, natural expressions",
-  "UGC": "an everyday customer shows and talks about the product as if recording for friends",
-  "Reel cu text pe ecran": "short reel, the message carried by what the person says and does, quick natural moves",
-  "Fragment de podcast": "two people at a table with microphones, a clip from a longer conversation",
-  "Voce peste imagini": "real everyday scenes with a calm voice-over speaking over them",
-  "Mărturie client": "a customer tells their own situation, simple and sincere",
-  "Reacție la ceva": "a person reacts to something on a phone or screen, then explains why it matters",
-  "Interviu": "an interviewer off-camera asks questions, the expert answers directly",
-  "Scenetă": "a short two-person sketch that plays out the problem in a relatable situation",
-  "Întrebări pe stradă": "a street interviewer with a microphone asks passers-by one question",
-  "Animație 3D fără față": "faceless 3D animation, a visual metaphor that explains the problem and the fix",
-  "Avatar AI": "a realistic AI presenter speaks to camera, neutral background",
-  "Mini-dramă AI": "a short AI-generated drama that starts in the middle of the conflict",
-};
-
-const FILMING_SCENE: Record<string, string> = {
-  "Selfie, stând pe loc": "an ordinary room at home, the person standing still",
-  "Selfie, în mers": "an ordinary place the person walks through while talking",
-  "La birou": "sitting at a desk in a calm indoor setting",
-  "Birou cu laptop": "a desk with an open laptop, home-office feel",
-  "În mașină": "a parked car, the person in the driver or passenger seat, daylight through the windows",
-  "La tablă": "next to a whiteboard with a simple hand-drawn diagram",
-  "Cu microfon în mână": "an everyday place, a handheld microphone held toward the speaker",
-  "Cu obiect în mână": "an everyday room, the person holding the product casually",
-  "Din spatele scenei": "a candid everyday place, as if a friend is filming",
-  "Ecran partajat": "a desk with a phone or laptop screen in view as proof",
-  "Scenă vizuală": "a designed visual stage with no real location",
-};
-
-// Which phone camera mode each filming setting uses (the guide allows one mode per clip)
-const FILMING_MODE: Record<string, CamMode> = {
-  "Selfie, stând pe loc": "SELFIE",
-  "Selfie, în mers": "SELFIE",
-  "La birou": "PROPPED",
-  "Birou cu laptop": "PROPPED",
-  "În mașină": "PROPPED",
-  "La tablă": "PROPPED",
-  "Cu microfon în mână": "COMPANION",
-  "Cu obiect în mână": "SELFIE",
-  "Din spatele scenei": "COMPANION",
-  "Ecran partajat": "PROPPED",
-};
-
-const PROPPED_ON: Record<string, string> = {
-  "În mașină": "the dashboard",
-  "La birou": "a mug on the desk",
-  "Birou cu laptop": "the laptop screen",
-  "La tablă": "a shelf",
-  "Ecran partajat": "a stand on the desk",
-};
-
-const AMBIENT: Record<string, string> = {
-  "În mașină": "car cabin hum and faint road noise",
-  "Selfie, în mers": "light footsteps and soft outdoor ambience",
-};
-
-// Editing settings are done in the editing app after the clips are generated
-const EDITING_NOTE: Record<string, string> = {
-  "Inserturi cu imagini": "Taie peste voce imagini cu produsul și situații reale din gospodărie.",
-  "Text mare în primele secunde": "Pune în CapCut un banner mare cu hook-ul, sus, în primele secunde.",
-  "Fundal înlocuit": "Înlocuiește fundalul în CapCut, ca persoana să stea în fața dovezii sau a unui titlu.",
-  "Ecran împărțit": "Montează în CapCut două imagini simultan: persoana și dovada.",
-  "Subtitrări animate": "Adaugă în CapCut subtitrări mari, animate pe cuvânt. Nu le cere generatorului.",
-  "Intro cu voce AI": "Adaugă în față o intro scurtă cu voce AI, înainte de sunetul real.",
-  "Imagini generate AI": "Generează separat imagini sau clipuri AI și folosește-le ca inserturi.",
-  "Hook vizual de 3 secunde": "Pune în primele 3 secunde un cadru vizual puternic, înainte de prima replică.",
-  "Elemente 3D peste video": "Adaugă elemente 3D și indicatoare peste video, la fiecare câteva secunde.",
-};
-
-const BASE_NEGATIVE = [
-  "subtitles", "on-screen text", "watermark", "invented logo", "tattoos", "zoom", "jump cut",
-  "cinematic look", "gimbal glide", "beauty filter", "plastic skin", "morphing",
-];
-
-// Static idea bank for the spoken lines (plain "tu" Romanian, no invented testimonials or claims)
-const IDEAS: string[][] = [
-  [
-    "Sincer, {problema} m-a obosit de tot.",
-    "Dacă și tu te lupți cu {problema}, ascultă-mă un minut.",
-    "Am tot amânat și am zis că așa e și gata.",
-    "Nu ești singurul, {problema} e mai des decât crezi.",
-  ],
-  [
-    "Te înțeleg, ți se întâmplă și ție, nu ești singurul.",
-    "Există o variantă simplă și puțină lume o știe.",
-    "Nu trebuie să te complici cu nimic în plus.",
-    "Hai să-ți arăt ce am găsit pentru {problema}.",
-  ],
-  [
-    "Se numește {produs}. Intri pe site, completezi comanda și plătești abia când ți-l aduce curierul.",
-    "Nu plătești nimic acum: vine la ușă și plătești la livrare.",
-    "Apasă pe butonul de mai jos și completează comanda, durează un minut.",
-    "{produs}, comanzi pe site și plătești la livrare.",
-  ],
-];
-
-interface Avatar {
-  gender: "woman" | "man";
-  age: "young" | "older";
-}
-
-interface RefOptions {
-  location: boolean;
-  other: boolean;
-}
-
-interface Ctx {
-  product: string;
-  problem: string;
-  audience: string;
-  location: string;
-}
-
-function pronouns(a: Avatar) {
-  return a.gender === "woman"
-    ? { s: "she", S: "She", o: "her", p: "her", P: "Her", r: "herself", noun: "woman" }
-    : { s: "he", S: "He", o: "him", p: "his", P: "His", r: "himself", noun: "man" };
-}
-
-function cameraModeFor(setup: Setup, avatar: Avatar): CamMode {
-  if (setup.camera === "Fără cameră") return "NONE";
-  const base = FILMING_MODE[setup.filming] ?? "SELFIE";
-  // Older avatars do not film selfies: somebody else holds the phone
-  return base === "SELFIE" && avatar.age === "older" ? "COMPANION" : base;
-}
-
-function wordCount(text: string): number {
-  return text.trim().split(/\s+/).filter(Boolean).length;
-}
-
-function linesOf(text: string): string[] {
-  return text.split("\n").map((l) => l.trim()).filter(Boolean);
-}
-
-function slug(text: string): string {
-  return text.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").toLowerCase();
-}
-
-interface ClipOutput {
-  mode: CamMode;
-  json: Record<string, unknown>;
-  prompt: string;
-  negative: string;
-}
-
-function buildClip(
-  index: number,
-  setup: Setup,
-  avatar: Avatar,
-  refOpts: RefOptions,
-  ctx: Ctx,
-  lines: string[],
-): ClipOutput {
-  const mode = cameraModeFor(setup, avatar);
-  const p = pronouns(avatar);
-  const product = ctx.product.trim() || "[PRODUS]";
-  const problem = ctx.problem.trim() || "[PROBLEMA CLIENTULUI]";
-  const hasProduct = index > 0;
-
-  // Reference slots, face first. The avatar and the product are never described, only their role
-  const refs: { file: string; use: string; line: string }[] = [];
-  const slotOf: Record<string, number> = {};
-  const addRef = (key: string, file: string, use: string, line: (n: number) => string) => {
-    slotOf[key] = refs.length + 1;
-    refs.push({ file, use, line: line(refs.length + 1) });
-  };
-  addRef("avatar", "[AVATAR]", "character identity: ALWAYS FIRST", (n) =>
-    `Image ${n}: the ${p.noun}, reproduce ${p.o} exactly as shown: face, hair, glasses, jewelry and outfit.`);
-  if (hasProduct) {
-    addRef("product", "[PRODUS]", "the product", (n) => `Image ${n}: the product, reproduce it exactly as shown.`);
-  }
-  if (refOpts.location) {
-    addRef("location", "[LOCAȚIE]", "the location", (n) => `Image ${n}: the location, reproduce the setting as shown.`);
-  }
-  if (refOpts.other) {
-    addRef("other", "[ALT PERSONAJ]", "second person", (n) => `Image ${n}: the second person, reproduce them exactly as shown.`);
-  }
-
-  const avatarRef = `the ${p.noun} from image ${slotOf.avatar}`;
-  const productRef = hasProduct ? `the product from image ${slotOf.product}` : "";
-  const freeHand = mode === "SELFIE" ? "free hand" : "right hand";
-  const placeholderLine = "[REPLICA]";
-  const spoken = lines.length > 0 ? lines : [placeholderLine];
-  const ambient = AMBIENT[setup.filming] ?? "quiet room tone";
-  const scene = ctx.location.trim() || FILMING_SCENE[setup.filming] || "an ordinary everyday place";
-
-  // The simpler prompt for formats without a camera (3D, AI avatar, AI drama)
-  if (mode === "NONE") {
-    const beatText = [
-      "The scene opens right on the problem, shown as a clear visual situation, with the first spoken line at about half a second.",
-      "The scene shows the viewer recognising the problem, then the solution enters the frame.",
-      "The product from the reference image is shown clearly and used, then the closing line tells the viewer how to order.",
-    ][index];
-    const plain = [
-      `Vertical 9:16 video, ${CLIP_SECONDS} seconds. Style: ${FORMAT_SCENE[setup.format] ?? setup.format}.`,
-      `Topic: ${product}, which helps with ${problem}. Viewer: ${ctx.audience.trim() || "[PUBLIC]"}.`,
-      refs.map((r) => r.line).join(" "),
-      beatText,
-      setup.hookTip && index === 0 ? `First 3 seconds: ${setup.hookTip}` : "",
-      `Voice: warm, normal speaking volume, unhurried, the same voice in all three clips. Spoken lines in Romanian, plain everyday words: ${spoken.map((l, i) => `${i + 1}. "${l}"`).join(" ")}`,
-      "Smooth natural motion, consistent look from the first frame to the last.",
-    ].filter(Boolean).join("\n");
-    const negative = ["subtitles", "on-screen text", "watermark", "invented logo", "morphing", "garbled text", "distorted hands"].join(", ");
-    return {
-      mode,
-      prompt: plain,
-      negative,
-      json: {
-        project: "[BRAND]",
-        asset_type: "video_ad_clip",
-        episode_id: `${slug(product)}_${slug(setup.format)}_clip${index + 1}`,
-        clip: `${index + 1}/3`,
-        beat: BEATS[index].name,
-        target_model: "Omniflash",
-        duration_seconds: CLIP_SECONDS,
-        aspect_ratio: "9:16 vertical",
-        reference_upload_order: refs.map((r, i) => ({ slot: i + 1, file: r.file, use: r.use })),
-        final_prompt: plain,
-        negative_prompt: negative,
-        qc_checklist: ["Același look în toate cele 3 clipuri", "Un singur produs, fără etichetă topită", "Replicile exacte, cu buzele sincronizate"],
-      },
-    };
-  }
-
-  // Camera block (one mode per clip)
-  const proppedOn = PROPPED_ON[setup.filming] ?? "a mug";
-  const cameraBlock = {
-    SELFIE: `${p.S} films ${p.r} with the front camera, phone at arm's length slightly above eye level, elbow bent. ${p.P} elbow keeps bending and straightening, ${p.p} wrist rotates and the frame swings, small overshoot when ${p.s} stops, then corrects. Handheld, never smooth.`,
-    PROPPED: `The phone is propped against ${proppedOn}, fixed angle, slightly tilted, both of ${p.p} hands are free. A faint hand-placed tilt, never a smooth glide.`,
-    COMPANION: `Filmed by a friend about one meter away, phone at chest height, reframing a beat late. Handheld, never smooth. The person filming is never seen.`,
-  }[mode];
-
-  const expression = [
-    `${p.S} is tired and a little annoyed, caught in the middle of the problem. Casual unposed posture, weight on one leg, messy human movement. ${p.P} free hand always has a job.`,
-    `${p.S} looks straight at the lens, recognition then relief on ${p.p} face, a small natural smile. Casual unposed posture, never frozen. ${p.P} free hand always has a job.`,
-    `${p.S} is warm and relaxed, speaking plainly like to a neighbor, a small natural smile. Casual unposed posture, never frozen.`,
-  ][index];
-
-  const productBlock = hasProduct
-    ? (index === 1
-        ? `${productRef} sits on the nearest surface, visible from the first frame, at its real size. There is only one product in the whole video.`
-        : `${productRef} is in ${p.p} ${freeHand} from the first frame, held loosely at chest height. ${p.P} other hand is empty. There is only one product in the whole video.`)
-    : "";
-
-  const timeline = [
-    [
-      `[00:00-00:02] The video starts mid-sentence: ${avatarRef} is already inside the problem (${problem}). First line starts at about half a second.`,
-      `[00:02-00:05] ${p.S} reacts with the body: a small head shake, ${p.p} free hand goes to the spot or gestures, ${p.s} looks away and comes back to the lens.${setup.hookTip ? ` Hook idea: ${setup.hookTip}` : ""}`,
-      `[00:05-00:08] ${p.S} says the next line straight to the lens, then ends mid-movement, turning slightly away. Not frozen.`,
-    ],
-    [
-      `[00:00-00:02] ${avatarRef} looks straight at the lens and says the first line, a small nod.`,
-      `[00:02-00:05] Eyebrows lift, a light smile; ${p.s} glances at the surface where ${productRef} has been sitting since the first frame.`,
-      `[00:05-00:08] ${p.S} picks up ${productRef} with ${p.p} ${freeHand}, holds it loosely at chest height, slightly tilted, and says the last line. Ends mid-movement.`,
-    ],
-    [
-      `[00:00-00:02] ${avatarRef} is already talking, ${productRef} loosely in ${p.p} ${freeHand}, first line starts at about half a second.`,
-      `[00:02-00:05] ${p.S} turns the product slightly toward the lens and back, a small natural gesture, while saying the benefit line.`,
-      `[00:05-00:08] ${p.S} says the closing line about ordering, lowers the product, glances away. Ends mid-movement, not an ad pose.`,
-    ],
-  ][index];
-
-  const sfx = hasProduct
-    ? "soft fabric rustle, small hand sounds, a light tap as the product is touched"
-    : "soft fabric rustle, small hand sounds";
-
-  const finalPrompt = [
-    `[FORMAT & LOOK]\nAUDIO ON: ${ambient} and ${p.p} voice. Raw vertical phone video, 9:16, ${CLIP_SECONDS} seconds, one continuous take, filmed on a recent iPhone. Format: ${FORMAT_SCENE[setup.format] ?? setup.format}. One constant light source, the light never changes. Straight-from-phone colors, soft phone detail, slight digital noise.`,
-    `[REFERENCES]\n${refs.map((r) => r.line).join("\n")}`,
-    `[CREATOR]\n${expression} ${p.P} face matches image ${slotOf.avatar} exactly in every frame.`,
-    hasProduct ? `[PRODUCT]\n${productBlock}` : "",
-    `[CAMERA]\n${cameraBlock} The lens never zooms. The filming phone is never seen.`,
-    `[SCENE MAP]\nSetting: ${refOpts.location ? `the location from image ${slotOf.location}` : scene}. These same people and objects stay in the same places for the whole video; nothing is added, removed or rearranged. Doors stay closed.`,
-    refOpts.other
-      ? `[BACKGROUND]\nThe second person from image ${slotOf.other} stays in the same spot doing one small continuous action. Nobody is frozen, nobody steps between the camera and ${avatarRef}.`
-      : "[BACKGROUND]\nLived-in but believable, not staged. No other people are in view.",
-    `[OBJECTS & PHYSICS]\nSolid objects stay solid: hands, product and furniture never pass through each other.`,
-    `[TIMELINE]\n${timeline.join("\n")}`,
-    `[AUDIO]\nAmbient noise: ${ambient}\nSFX: ${sfx}\nVoices: ${avatarRef} speaks in warm, casual, normal speaking volume, the same voice in all three clips. One person speaks at a time.`,
-    `[SPOKEN LINES]\n${spoken.map((l, i) => `${i + 1}. The ${p.noun} says to the camera: "${l}"`).join("\n")}`,
-  ].filter(Boolean).join("\n\n");
-
-  const negParts = [...BASE_NEGATIVE];
-  if (hasProduct) negParts.push("second product", "duplicate product", "melting label", "garbled text on the label");
-  if (mode === "SELFIE") negParts.push("outstretched arm");
-  if (mode === "COMPANION") negParts.push("operator's hands or knees");
-  if (avatar.age === "older") negParts.push("younger face");
-  const negative = negParts.slice(0, 20).join(", ");
-
-  const qc = [
-    "Pare filmat cu telefonul: tremur ușor, fără zoom, fără mișcare lină de dolly",
-    "Aceeași persoană ca în referință, cu piele cu pori, fără filtru",
-    hasProduct ? "Un singur produs, aceeași formă, eticheta nu se topește" : "Niciun produs în cadru în acest clip",
-    "Replicile exacte, buzele sincronizate, încap în 8 secunde",
-    "Final în mișcare, nu înghețat",
-  ];
-
-  return {
-    mode,
-    prompt: finalPrompt,
-    negative,
-    json: {
-      project: "[BRAND]",
-      asset_type: "video_ugc",
-      episode_id: `${slug(product)}_${slug(setup.format)}_clip${index + 1}`,
-      version: "1.0",
-      clip: `${index + 1}/3`,
-      beat: BEATS[index].name,
-      target_model: "Omniflash",
-      duration_seconds: CLIP_SECONDS,
-      aspect_ratio: "9:16 vertical",
-      reference_upload_order: refs.map((r, i) => ({ slot: i + 1, file: r.file, use: r.use })),
-      final_prompt: finalPrompt,
-      negative_prompt: negative,
-      qc_checklist: qc,
-    },
-  };
-}
-
 const INITIAL_PICK = ["Telefon", "Vorbit direct la cameră", "În mașină", "Text mare în primele secunde"];
 
 function pick<T>(arr: T[]): T {
@@ -595,7 +182,9 @@ export default function FormatPickerPage() {
   const [avatar, setAvatar] = useState<Avatar>({ gender: "woman", age: "older" });
   const [refOpts, setRefOpts] = useState<RefOptions>({ location: false, other: false });
   const [clipText, setClipText] = useState<string[]>(["", "", ""]);
+  const [questionText, setQuestionText] = useState<string[]>(["", "", ""]);
   const [ideasOpen, setIdeasOpen] = useState<number | null>(null);
+  const [questionIdeasOpen, setQuestionIdeasOpen] = useState<number | null>(null);
   const [toast, setToast] = useState("");
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -622,10 +211,11 @@ export default function FormatPickerPage() {
       .slice(0, 5);
   }, [camera, goal, speed]);
 
-  const mode = cameraModeFor(setup, avatar);
+  const resolved = useMemo(() => resolveSetup(setup, avatar, { location }), [setup, avatar, location]);
+  const mode = resolved.mode;
   const clips = useMemo(
-    () => [0, 1, 2].map((i) => buildClip(i, setup, avatar, refOpts, { product, problem, audience, location }, linesOf(clipText[i]))),
-    [setup, avatar, refOpts, product, problem, audience, location, clipText],
+    () => [0, 1, 2].map((i) => buildClip(i, setup, avatar, refOpts, { product, problem, audience, location }, linesOf(clipText[i]), questionText[i])),
+    [setup, avatar, refOpts, product, problem, audience, location, clipText, questionText],
   );
 
   const launchRule =
@@ -658,6 +248,7 @@ export default function FormatPickerPage() {
   function startClips(s: Setup) {
     setSetup(s);
     setClipText(["", "", ""]);
+    setQuestionText(["", "", ""]);
     setIdeasOpen(null);
     setTab("clips");
   }
@@ -689,6 +280,13 @@ export default function FormatPickerPage() {
       .replace(/\{problema\}/g, problem.trim() || "problema")
       .replace(/\{produs\}/g, product.trim() || "produsul");
     setClipText((prev) => prev.map((t, i) => (i === clip ? (t.trim() ? `${t.trim()}\n${filled}` : filled) : t)));
+  }
+
+  function addQuestionIdea(clip: number, idea: string) {
+    const filled = idea
+      .replace(/\{problema\}/g, problem.trim() || "problema")
+      .replace(/\{produs\}/g, product.trim() || "produsul");
+    setQuestionText((prev) => prev.map((t, i) => (i === clip ? filled : t)));
   }
 
   function copyAll() {
@@ -965,12 +563,17 @@ export default function FormatPickerPage() {
               <div className="fp-eyebrow">Setup ales: {setup.title}</div>
               <div>{[setup.camera, setup.format, setup.filming, setup.editing].join("  +  ")}</div>
               <p className="fp-note">
-                Poți schimba setup-ul din tab-ul 1 sau 2 (butonul „Creează clipuri”). Mod de cameră ales automat:{" "}
-                <b>{mode === "NONE" ? "fără cameră (prompt simplu)" : mode === "SELFIE" ? "selfie" : mode === "PROPPED" ? "telefon pe suport" : "filmat de un prieten"}</b>
-                {avatar.age === "older" && FILMING_MODE[setup.filming] === "SELFIE" && mode === "COMPANION"
-                  ? ". Avatarele în vârstă nu filmează selfie, așa că clipul e filmat de altcineva."
-                  : "."}
+                Poți schimba setup-ul din tab-ul 1 sau 2 (butonul „Creează clipuri”). Mod de cameră ales automat: <b>{resolved.modeLabel}</b>.
               </p>
+              {resolved.notes.map((note) => (
+                <p className="fp-note" key={note}><b>Adaptat automat:</b> {note}</p>
+              ))}
+              {setup.hookTip && (
+                <p className="fp-note"><b>Sfat pentru primele secunde (pentru tine, nu intră în prompt):</b> {setup.hookTip}</p>
+              )}
+              {resolved.secondPerson && !refOpts.other && (
+                <p className="fp-note"><b>Format cu două persoane în cadru:</b> bifează „Al doilea personaj” și încarcă poza lui, altfel generatorul inventează o persoană.</p>
+              )}
               {EDITING_NOTE[setup.editing] && (
                 <p className="fp-note"><b>Montaj (în CapCut, nu în generator):</b> {EDITING_NOTE[setup.editing]}</p>
               )}
@@ -1031,6 +634,40 @@ export default function FormatPickerPage() {
                   </div>
                   <p className="fp-note" style={{ marginTop: 6 }}>{beat.hint}</p>
 
+                  {resolved.asksQuestion && (
+                    <>
+                      <div className="fp-field" style={{ marginTop: 12 }}>
+                        <label>
+                          Întrebarea {resolved.asker === "onscreen" ? "gazdei" : "intervievatorului"}
+                          {i === 0 ? " (obligatorie în primul clip)" : " (opțională: dacă o lași goală, răspunde direct la cameră)"}
+                        </label>
+                        <input
+                          className="fp-input"
+                          value={questionText[i]}
+                          onChange={(e) => setQuestionText((prev) => prev.map((t, k) => (k === i ? e.target.value : t)))}
+                          placeholder="ex: Ce vă supără cel mai tare la durerile de picioare?"
+                        />
+                      </div>
+                      <div className={`fp-counter ${wordCount(questionText[i]) > MAX_WORDS_QUESTION ? "bad" : ""}`}>
+                        {wordCount(questionText[i])} / {MAX_WORDS_QUESTION} cuvinte
+                        {wordCount(questionText[i]) > MAX_WORDS_QUESTION && " · prea lungă, nu încape în primele 2 secunde"}
+                      </div>
+                      <div className="fp-out">
+                        <button className="fp-mini" onClick={() => setQuestionIdeasOpen(questionIdeasOpen === i ? null : i)}>
+                          <Lightbulb className="w-3 h-3" /> Idei de întrebări
+                        </button>
+                      </div>
+                      {questionIdeasOpen === i && (
+                        <div className="fp-ideas">
+                          {QUESTION_IDEAS[i].map((idea) => (
+                            <button key={idea} className="fp-idea" onClick={() => addQuestionIdea(i, idea)}>
+                              {idea.replace(/\{problema\}/g, problem.trim() || "problema").replace(/\{produs\}/g, product.trim() || "produsul")}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </>
+                  )}
                   <div className="fp-field" style={{ marginTop: 12 }}>
                     <label>Replicile din clip (câte una pe rând, în română, cu diacritice)</label>
                     <textarea

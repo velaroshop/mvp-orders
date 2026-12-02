@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, useEffect, useMemo } from "react";
@@ -258,9 +259,7 @@ export default function Sidebar() {
       {/* Logo */}
       <div className="px-5 py-3.5 border-b border-zinc-800/60">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center shrink-0 shadow-lg shadow-indigo-900/40">
-            <span className="text-white text-sm font-bold">E</span>
-          </div>
+          <Image src="/brand/ems-icon-128.png" alt="EMS" width={32} height={32} className="w-8 h-8 rounded-lg shrink-0 shadow-lg shadow-indigo-900/40" />
           <div>
             <p className="text-sm font-semibold text-white leading-tight">EMS</p>
             <p className="text-[10px] text-zinc-500 leading-tight">Ecom Made Simple</p>

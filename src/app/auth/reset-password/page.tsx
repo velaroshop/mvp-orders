@@ -1,9 +1,10 @@
 "use client";
 
+import Image from "next/image";
 import { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Lock, Eye, EyeOff, Zap, CheckCircle, AlertCircle } from "lucide-react";
+import { Lock, Eye, EyeOff, CheckCircle, AlertCircle } from "lucide-react";
 
 function ResetPasswordForm() {
   const router = useRouter();
@@ -173,9 +174,7 @@ export default function ResetPasswordPage() {
       <div className="w-full max-w-md">
         {/* Logo */}
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-indigo-600 mb-4 shadow-lg shadow-indigo-200">
-            <Zap className="w-6 h-6 text-white" strokeWidth={2.5} />
-          </div>
+          <Image src="/brand/ems-icon-128.png" alt="EMS" width={48} height={48} priority className="inline-block w-12 h-12 rounded-2xl mb-4 shadow-lg shadow-indigo-200" />
           <h1 className="text-2xl font-bold text-slate-900 tracking-tight">EMS</h1>
           <p className="text-sm text-slate-500 mt-1">Ecom Made Simple</p>
         </div>

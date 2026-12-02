@@ -1,6 +1,9 @@
 import Sidebar from "./components/Sidebar";
 import Topbar from "./components/Topbar";
 import BillingBanner from "./components/BillingBanner";
+import { EMS_METADATA } from "@/lib/brand";
+
+export const metadata = EMS_METADATA;
 
 export default function AdminLayout({
   children,

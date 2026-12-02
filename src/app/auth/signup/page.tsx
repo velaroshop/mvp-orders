@@ -1,9 +1,10 @@
 "use client";
 
+import Image from "next/image";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Mail, Lock, Eye, EyeOff, User, Building2, Zap, Hash, Loader2, BadgeCheck } from "lucide-react";
+import { Mail, Lock, Eye, EyeOff, User, Building2, Hash, Loader2, BadgeCheck } from "lucide-react";
 import TermsModal from "./TermsModal";
 
 type CuiStatus = "idle" | "loading" | "verified" | "invalid" | "not_found" | "inactive" | "duplicate" | "unavailable";
@@ -161,9 +162,7 @@ export default function SignUpPage() {
 
           {/* Logo */}
           <div className="text-center mb-8">
-            <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-indigo-600 mb-4 shadow-lg shadow-indigo-200">
-              <Zap className="w-6 h-6 text-white" strokeWidth={2.5} />
-            </div>
+            <Image src="/brand/ems-icon-128.png" alt="EMS" width={48} height={48} priority className="inline-block w-12 h-12 rounded-2xl mb-4 shadow-lg shadow-indigo-200" />
             <h1 className="text-2xl font-bold text-slate-900 tracking-tight">EMS</h1>
             <p className="text-sm text-slate-500 mt-1">Ecom Made Simple</p>
           </div>

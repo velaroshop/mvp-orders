@@ -1,5 +1,8 @@
 import { Resend } from "resend";
 
+// Absolute address of the logo, served from /public/brand (emails cannot use relative paths)
+const LOGO_URL = `${process.env.NEXTAUTH_URL ?? ""}/brand/ems-icon-128.png`;
+
 const resend = new Resend(process.env.RESEND_API_KEY);
 const FROM = process.env.RESEND_FROM_EMAIL || "onboarding@resend.dev";
 
@@ -20,9 +23,7 @@ export async function sendPasswordResetEmail(email: string, resetUrl: string, na
           <!-- Logo -->
           <tr>
             <td align="center" style="padding-bottom:32px;">
-              <div style="display:inline-block;background:#4f46e5;border-radius:16px;width:48px;height:48px;line-height:48px;text-align:center;margin-bottom:12px;">
-                <span style="color:#fff;font-size:20px;font-weight:900;font-family:Arial,sans-serif;">E</span>
-              </div>
+              <img src="${LOGO_URL}" width="48" height="48" alt="EMS" style="display:block;margin:0 auto 12px;border:0;border-radius:12px;background:#4f46e5;">
               <div style="font-size:20px;font-weight:700;color:#0f172a;letter-spacing:-0.3px;">EMS</div>
               <div style="font-size:12px;color:#94a3b8;margin-top:2px;">Ecom Made Simple</div>
             </td>
@@ -96,9 +97,7 @@ function emailLayout(content: string) {
         <table width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;">
           <tr>
             <td align="center" style="padding-bottom:32px;">
-              <div style="display:inline-block;background:#4f46e5;border-radius:16px;width:48px;height:48px;line-height:48px;text-align:center;margin-bottom:12px;">
-                <span style="color:#fff;font-size:20px;font-weight:900;font-family:Arial,sans-serif;">E</span>
-              </div>
+              <img src="${LOGO_URL}" width="48" height="48" alt="EMS" style="display:block;margin:0 auto 12px;border:0;border-radius:12px;background:#4f46e5;">
               <div style="font-size:20px;font-weight:700;color:#0f172a;letter-spacing:-0.3px;">EMS</div>
               <div style="font-size:12px;color:#94a3b8;margin-top:2px;">Ecom Made Simple</div>
             </td>

@@ -18,6 +18,7 @@ import ChangeOrderModal from "../components/ChangeOrderModal";
 import type { ChangeOrderData } from "../components/ChangeOrderModal";
 import Toast from "../components/Toast";
 import WhatsAppIcon from "../components/WhatsAppIcon";
+import WhatsAppInfoModal, { type WhatsAppInfo } from "../components/WhatsAppInfoModal";
 import CompactRevenueChart from "../components/CompactRevenueChart";
 
 export default function AdminPage() {
@@ -30,6 +31,7 @@ export default function AdminPage() {
   const isStoreManager = userRole === "store_manager";
 
   const [orders, setOrders] = useState<Order[]>([]);
+  const [whatsAppInfo, setWhatsAppInfo] = useState<WhatsAppInfo | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -2064,10 +2066,15 @@ export default function AdminPage() {
                               <button
                                 type="button"
                                 className="shrink-0 text-[#25D366] hover:brightness-125"
-                                title={`Confirmat de client pe WhatsApp: ${new Date(order.whatsappConfirmedAt).toLocaleString("ro-RO")}`}
+                                title="Confirmat pe WhatsApp"
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  alert(`Confirmat de client pe WhatsApp: ${new Date(order.whatsappConfirmedAt!).toLocaleString("ro-RO")}`);
+                                  setWhatsAppInfo({
+                                    title: "Confirmat pe WhatsApp",
+                                    color: "text-[#25D366]",
+                                    date: new Date(order.whatsappConfirmedAt!).toLocaleString("ro-RO"),
+                                    message: "Clientul a apăsat butonul Confirm comanda.",
+                                  });
                                 }}
                               >
                                 <WhatsAppIcon className="w-3.5 h-3.5" />
@@ -2077,10 +2084,16 @@ export default function AdminPage() {
                               <button
                                 type="button"
                                 className="shrink-0 text-fuchsia-400 hover:brightness-125"
-                                title={`Clientul vrea livrarea în altă zi decât cea comunicată (${new Date(order.whatsappRescheduleAt).toLocaleString("ro-RO")}). Sună-l ca să nu renunțe la comandă.`}
+                                title="Vrea livrare în altă zi"
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  alert(`Clientul vrea livrarea în altă zi decât cea comunicată (${new Date(order.whatsappRescheduleAt!).toLocaleString("ro-RO")}). Sună-l ca să nu renunțe la comandă.`);
+                                  setWhatsAppInfo({
+                                    title: "Vrea livrare în altă zi",
+                                    color: "text-fuchsia-400",
+                                    date: new Date(order.whatsappRescheduleAt!).toLocaleString("ro-RO"),
+                                    message: "Clientul vrea livrarea în altă zi decât cea comunicată.",
+                                    hint: "Sună-l ca să nu renunțe la comandă.",
+                                  });
                                 }}
                               >
                                 <WhatsAppIcon className="w-3.5 h-3.5" />
@@ -2090,31 +2103,39 @@ export default function AdminPage() {
                               <button
                                 type="button"
                                 className="shrink-0 text-cyan-400 hover:brightness-125"
-                                title={`Clientul vrea să modifice comanda (${new Date(order.whatsappModifyAt).toLocaleString("ro-RO")}). Verifică dacă a scris ce anume și sună-l pentru confirmare.`}
+                                title="Vrea să modifice comanda"
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  alert(`Clientul vrea să modifice comanda (${new Date(order.whatsappModifyAt!).toLocaleString("ro-RO")}). Verifică dacă a scris ce anume și sună-l pentru confirmare.`);
+                                  setWhatsAppInfo({
+                                    title: "Vrea să modifice comanda",
+                                    color: "text-cyan-400",
+                                    date: new Date(order.whatsappModifyAt!).toLocaleString("ro-RO"),
+                                    message: "Clientul vrea să modifice comanda.",
+                                    hint: "Verifică dacă a scris ce anume și sună-l pentru confirmare.",
+                                  });
                                 }}
                               >
                                 <WhatsAppIcon className="w-3.5 h-3.5" />
                               </button>
                             )}
-                            {order.whatsappReply && (() => {
-                              const replyInfo = `Clientul a scris pe WhatsApp (${new Date(order.whatsappReplyAt || order.createdAt).toLocaleString("ro-RO")}):\n\n${order.whatsappReply}`;
-                              return (
-                                <button
-                                  type="button"
-                                  className="shrink-0 text-orange-400 hover:text-orange-300"
-                                  title={replyInfo}
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    alert(replyInfo);
-                                  }}
-                                >
-                                  <WhatsAppIcon className="w-3.5 h-3.5" />
-                                </button>
-                              );
-                            })()}
+                            {order.whatsappReply && (
+                              <button
+                                type="button"
+                                className="shrink-0 text-orange-400 hover:text-orange-300"
+                                title="Mesaj de la client pe WhatsApp"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setWhatsAppInfo({
+                                    title: "Mesaj de la client",
+                                    color: "text-orange-400",
+                                    date: new Date(order.whatsappReplyAt || order.createdAt).toLocaleString("ro-RO"),
+                                    message: order.whatsappReply!,
+                                  });
+                                }}
+                              >
+                                <WhatsAppIcon className="w-3.5 h-3.5" />
+                              </button>
+                            )}
                           </div>
                           <p className="text-zinc-400 text-xs">{order.phone}</p>
                           {order.customerIsLoyal && (
@@ -2589,6 +2610,8 @@ export default function AdminPage() {
                 onConfirm={handleHoldConfirm}
                 orderId={holdOrderId || ""}
               />
+
+              <WhatsAppInfoModal info={whatsAppInfo} onClose={() => setWhatsAppInfo(null)} />
 
               {/* Order Note Modal */}
               <OrderNoteModal

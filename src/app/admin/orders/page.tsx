@@ -2061,28 +2061,43 @@ export default function AdminPage() {
                             )}
                             <p className="font-medium text-white text-sm truncate max-w-36">{order.fullName}</p>
                             {order.whatsappConfirmedAt && (
-                              <span
-                                className="shrink-0 text-[#25D366]"
+                              <button
+                                type="button"
+                                className="shrink-0 text-[#25D366] hover:brightness-125"
                                 title={`Confirmat de client pe WhatsApp: ${new Date(order.whatsappConfirmedAt).toLocaleString("ro-RO")}`}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  alert(`Confirmat de client pe WhatsApp: ${new Date(order.whatsappConfirmedAt!).toLocaleString("ro-RO")}`);
+                                }}
                               >
                                 <WhatsAppIcon className="w-3.5 h-3.5" />
-                              </span>
+                              </button>
                             )}
                             {order.whatsappRescheduleAt && (
-                              <span
-                                className="shrink-0 text-fuchsia-400"
+                              <button
+                                type="button"
+                                className="shrink-0 text-fuchsia-400 hover:brightness-125"
                                 title={`Clientul vrea livrarea în altă zi decât cea comunicată (${new Date(order.whatsappRescheduleAt).toLocaleString("ro-RO")}). Sună-l ca să nu renunțe la comandă.`}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  alert(`Clientul vrea livrarea în altă zi decât cea comunicată (${new Date(order.whatsappRescheduleAt!).toLocaleString("ro-RO")}). Sună-l ca să nu renunțe la comandă.`);
+                                }}
                               >
                                 <WhatsAppIcon className="w-3.5 h-3.5" />
-                              </span>
+                              </button>
                             )}
                             {order.whatsappModifyAt && (
-                              <span
-                                className="shrink-0 text-cyan-400"
+                              <button
+                                type="button"
+                                className="shrink-0 text-cyan-400 hover:brightness-125"
                                 title={`Clientul vrea să modifice comanda (${new Date(order.whatsappModifyAt).toLocaleString("ro-RO")}). Verifică dacă a scris ce anume și sună-l pentru confirmare.`}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  alert(`Clientul vrea să modifice comanda (${new Date(order.whatsappModifyAt!).toLocaleString("ro-RO")}). Verifică dacă a scris ce anume și sună-l pentru confirmare.`);
+                                }}
                               >
                                 <WhatsAppIcon className="w-3.5 h-3.5" />
-                              </span>
+                              </button>
                             )}
                             {order.whatsappReply && (() => {
                               const replyInfo = `Clientul a scris pe WhatsApp (${new Date(order.whatsappReplyAt || order.createdAt).toLocaleString("ro-RO")}):\n\n${order.whatsappReply}`;

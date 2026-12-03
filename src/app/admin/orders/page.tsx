@@ -2078,7 +2078,7 @@ export default function AdminPage() {
                             )}
                             {order.whatsappModifyAt && (
                               <span
-                                className="shrink-0 text-yellow-400"
+                                className="shrink-0 text-cyan-400"
                                 title={`Clientul vrea să modifice comanda (${new Date(order.whatsappModifyAt).toLocaleString("ro-RO")}). Verifică dacă a scris ce anume și sună-l pentru confirmare.`}
                               >
                                 <WhatsAppIcon className="w-3.5 h-3.5" />

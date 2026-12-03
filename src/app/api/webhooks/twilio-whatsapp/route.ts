@@ -8,7 +8,12 @@ const RESCHEDULE_PAYLOAD = "reschedule_order";
 const RESCHEDULE_REPLY = "Am notat. Te sunăm noi ca să stabilim ziua potrivită pentru livrare. 📅";
 const MODIFY_PAYLOAD = "modify_order";
 const MODIFY_REPLY = "Scrie-ne ce vrei să modifici și te sunăm noi pentru confirmare.";
-const TEXT_REPLY_ACK = "Am primit mesajul tău. Dacă e nevoie, un coleg te contactează în scurt timp. 🙏";
+const TEXT_REPLY_ACK = "Am primit mesajul tău, mulțumim! Un coleg te va contacta telefonic cât mai curând. 📞";
+const TEXT_REPLY_CANCEL =
+  "Am înțeles. Un coleg te sună înainte să închidem comanda, ca să vedem dacă putem rezolva ceva. 🙏";
+const TEXT_REPLY_PRICE = "Mulțumim că ne-ai scris. Un coleg te sună să-ți explice și să vedem ce putem face. 🙏";
+const TEXT_REPLY_DELIVERY = "Am notat, te sunăm noi să stabilim ziua potrivită pentru livrare. 📅";
+const TEXT_REPLY_MEDIA = "Am primit mesajul tău, mulțumim! Un coleg îl vede și te sună cât mai curând. 📞";
 const PHONE_FALLBACK_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 const ACK_COOLDOWN_MS = 60 * 60 * 1000;
 const REPLY_MAX_LENGTH = 1000;
@@ -68,11 +73,31 @@ export async function POST(request: NextRequest) {
 
     const shouldAck = await saveReply(orderId, text);
     console.log("[WhatsApp Webhook] Customer reply saved:", orderId);
-    return twiml(shouldAck ? TEXT_REPLY_ACK : undefined);
+    return twiml(shouldAck ? pickTextReply(params) : undefined);
   } catch (err) {
     console.error("[WhatsApp Webhook] Error:", err);
     return twiml();
   }
+}
+
+// Prudent on purpose: no promises about price, discounts or dates, only that a colleague calls.
+// Cancellation first, since it is the most urgent for the agents.
+const CANCEL_WORDS = /\b(nu (o |il |l )?mai (vreau|iau|e nevoie|am nevoie)|anulez|anulati|anulare|renunt|renuntam)\b/;
+const PRICE_WORDS = /\b(scump|scumpa|prea mult|nu am bani|reducere|mai ieftin|ieftin|pret|pretul)\b/;
+const DELIVERY_WORDS =
+  /\b(nu sunt acasa|nu o sa fiu acasa|nu pot (sa )?(primesc|primi)|alta zi|alta data|luni|marti|miercuri|joi|vineri|sambata|duminica|la serviciu|plec|livrare|curier)\b/;
+
+function pickTextReply(params: Record<string, string>): string {
+  const body = (params.Body || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+
+  if (!body.trim() && Number(params.NumMedia || 0) > 0) return TEXT_REPLY_MEDIA;
+  if (CANCEL_WORDS.test(body)) return TEXT_REPLY_CANCEL;
+  if (PRICE_WORDS.test(body)) return TEXT_REPLY_PRICE;
+  if (DELIVERY_WORDS.test(body)) return TEXT_REPLY_DELIVERY;
+  return TEXT_REPLY_ACK;
 }
 
 // Text, voice notes and media; voice notes are common with this audience

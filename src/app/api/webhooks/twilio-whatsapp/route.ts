@@ -4,6 +4,10 @@ import { supabaseAdmin } from "@/lib/supabase";
 
 const CONFIRM_PAYLOAD = "confirm_order";
 const CONFIRM_REPLY = "Mulțumim! Comanda ta a fost confirmată și o pregătim pentru trimitere. 📦";
+const RESCHEDULE_PAYLOAD = "reschedule_order";
+const RESCHEDULE_REPLY = "Am notat. Te sunăm noi ca să stabilim ziua potrivită pentru livrare. 📅";
+const MODIFY_PAYLOAD = "modify_order";
+const MODIFY_REPLY = "Scrie-ne ce vrei să modifici și te sunăm noi pentru confirmare.";
 const TEXT_REPLY_ACK = "Am primit mesajul tău. Dacă e nevoie, un coleg te contactează în scurt timp. 🙏";
 const PHONE_FALLBACK_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 const ACK_COOLDOWN_MS = 60 * 60 * 1000;
@@ -11,7 +15,7 @@ const REPLY_MAX_LENGTH = 1000;
 
 /**
  * POST /api/webhooks/twilio-whatsapp
- * Incoming WhatsApp messages from Twilio: the "Confirm comanda" quick reply and free-text replies.
+ * Incoming WhatsApp messages from Twilio: the quick replies (confirm / reschedule / modify) and free-text replies.
  */
 export async function POST(request: NextRequest) {
   const authToken = process.env.TWILIO_AUTH_TOKEN;
@@ -45,6 +49,18 @@ export async function POST(request: NextRequest) {
 
       console.log("[WhatsApp Webhook] Order confirmed by customer:", orderId);
       return twiml(CONFIRM_REPLY);
+    }
+
+    if (params.ButtonPayload === RESCHEDULE_PAYLOAD || params.ButtonPayload === MODIFY_PAYLOAD) {
+      const reschedule = params.ButtonPayload === RESCHEDULE_PAYLOAD;
+      // Latest press wins: the timestamp is refreshed on every tap
+      await supabaseAdmin
+        .from("orders")
+        .update({ [reschedule ? "whatsapp_reschedule_at" : "whatsapp_modify_at"]: new Date().toISOString() })
+        .eq("id", orderId);
+
+      console.log("[WhatsApp Webhook] Customer chose:", { orderId, choice: params.ButtonPayload });
+      return twiml(reschedule ? RESCHEDULE_REPLY : MODIFY_REPLY);
     }
 
     const text = describeMessage(params);

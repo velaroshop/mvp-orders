@@ -2068,6 +2068,22 @@ export default function AdminPage() {
                                 <WhatsAppIcon className="w-3.5 h-3.5" />
                               </span>
                             )}
+                            {order.whatsappRescheduleAt && (
+                              <span
+                                className="shrink-0 text-fuchsia-400"
+                                title={`Clientul vrea livrarea în altă zi decât cea comunicată (${new Date(order.whatsappRescheduleAt).toLocaleString("ro-RO")}). Sună-l ca să nu renunțe la comandă.`}
+                              >
+                                <WhatsAppIcon className="w-3.5 h-3.5" />
+                              </span>
+                            )}
+                            {order.whatsappModifyAt && (
+                              <span
+                                className="shrink-0 text-yellow-400"
+                                title={`Clientul vrea să modifice comanda (${new Date(order.whatsappModifyAt).toLocaleString("ro-RO")}). Verifică dacă a scris ce anume și sună-l pentru confirmare.`}
+                              >
+                                <WhatsAppIcon className="w-3.5 h-3.5" />
+                              </span>
+                            )}
                             {order.whatsappReply && (() => {
                               const replyInfo = `Clientul a scris pe WhatsApp (${new Date(order.whatsappReplyAt || order.createdAt).toLocaleString("ro-RO")}):\n\n${order.whatsappReply}`;
                               return (

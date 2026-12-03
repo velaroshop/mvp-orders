@@ -139,14 +139,21 @@ export async function GET(request: Request) {
 
 // Kept outside search_orders RPC on purpose; failures (e.g. migration not applied) are ignored
 async function attachWhatsAppState(
-  orders: { id: string; whatsappConfirmedAt?: string; whatsappReply?: string; whatsappReplyAt?: string }[]
+  orders: {
+    id: string;
+    whatsappConfirmedAt?: string;
+    whatsappRescheduleAt?: string;
+    whatsappModifyAt?: string;
+    whatsappReply?: string;
+    whatsappReplyAt?: string;
+  }[]
 ) {
   try {
     const { data, error } = await supabaseAdmin
       .from("orders")
-      .select("id, whatsapp_confirmed_at, whatsapp_reply, whatsapp_reply_at")
+      .select("id, whatsapp_confirmed_at, whatsapp_reschedule_at, whatsapp_modify_at, whatsapp_reply, whatsapp_reply_at")
       .in("id", orders.map((o) => o.id))
-      .or("whatsapp_confirmed_at.not.is.null,whatsapp_reply_at.not.is.null");
+      .or("whatsapp_confirmed_at.not.is.null,whatsapp_reschedule_at.not.is.null,whatsapp_modify_at.not.is.null,whatsapp_reply_at.not.is.null");
     if (error || !data) return;
 
     const byId = new Map(data.map((r) => [r.id, r]));
@@ -154,6 +161,8 @@ async function attachWhatsAppState(
       const row = byId.get(order.id);
       if (!row) continue;
       order.whatsappConfirmedAt = row.whatsapp_confirmed_at ?? undefined;
+      order.whatsappRescheduleAt = row.whatsapp_reschedule_at ?? undefined;
+      order.whatsappModifyAt = row.whatsapp_modify_at ?? undefined;
       order.whatsappReply = row.whatsapp_reply ?? undefined;
       order.whatsappReplyAt = row.whatsapp_reply_at ?? undefined;
     }

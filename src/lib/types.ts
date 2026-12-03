@@ -116,6 +116,8 @@ export interface Order {
   // Product variations selected by customer
   selectedVariations?: SelectedVariation[];
   whatsappConfirmedAt?: string;
+  whatsappRescheduleAt?: string; // Customer tapped "Vreau livrare în altă zi"
+  whatsappModifyAt?: string; // Customer tapped "Vreau să modific comanda"
   whatsappReply?: string; // Free-text replies from the customer, newline separated
   whatsappReplyAt?: string;
   // Loyal customer state (attached by the orders list API)

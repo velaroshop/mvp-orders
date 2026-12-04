@@ -138,6 +138,55 @@ export type ButtonBlock = {
 };
 /** Small rounded labels in a row ("NU ARDE PIELEA", "PLATA LA LIVRARE", ...) */
 export type ChipsBlock = { type: "chips"; items: string[]; bg: string; color: string; size: number; align: "left" | "center" | "right" };
+/**
+ * Standalone price block: old price struck through in red, new price large in green, discount badge, optional line under it.
+ * All prices are free text typed by hand ("139 lei"); the saving shown in the badge can be computed from them (badgeMode).
+ */
+export type PriceBadgeMode = "auto_lei" | "auto_percent" | "custom" | "none";
+export type PriceBlock = {
+  type: "price";
+  layout: "row" | "stack";
+  /** Small heading above the prices (stack layout only) */
+  title: string;
+  oldPrice: string;
+  price: string;
+  badgeMode: PriceBadgeMode;
+  /** Badge text when badgeMode is "custom" */
+  badge: string;
+  /** Optional line under the prices ("Plata la livrare · Transport gratuit") */
+  note: string;
+  size: number;
+  oldColor: string;
+  priceColor: string;
+  badgeBg: string;
+  badgeColor: string;
+  noteColor: string;
+};
+const PRICE_BADGE_MODES: readonly string[] = ["auto_lei", "auto_percent", "custom", "none"];
+
+/** First number of a typed price ("1.299,99 lei" -> 1299.99, "139 lei" -> 139), or null */
+function priceNumber(text: string): number | null {
+  const m = text.match(/\d[\d.,]*/);
+  if (!m) return null;
+  let t = m[0].replace(/[.,]$/, "");
+  const lastComma = t.lastIndexOf(","), lastDot = t.lastIndexOf(".");
+  const decimalAt = Math.max(lastComma, lastDot);
+  // A separator followed by exactly 3 digits is a thousands separator ("1.299"), otherwise a decimal point
+  if (decimalAt >= 0 && t.length - decimalAt - 1 !== 3) t = t.slice(0, decimalAt).replace(/[.,]/g, "") + "." + t.slice(decimalAt + 1);
+  else t = t.replace(/[.,]/g, "");
+  const n = parseFloat(t);
+  return Number.isFinite(n) ? n : null;
+}
+
+/** Saving between the old and the new price, as the badge shows it ("-70 LEI" / "-50%"), or "" when it cannot be computed */
+export function priceSaving(oldPrice: string, price: string, mode: PriceBadgeMode): string {
+  const old = priceNumber(oldPrice), now = priceNumber(price);
+  if (old === null || now === null || old <= now) return "";
+  if (mode === "auto_percent") return `-${Math.round(((old - now) / old) * 100)}%`;
+  const saved = Math.round((old - now) * 100) / 100;
+  return `${new Intl.NumberFormat("ro-RO", { maximumFractionDigits: 2 }).format(saved)} LEI`;
+}
+
 /** Attention animation of the fixed bottom button: none, a soft pulse, a light streak, an expanding ring, a small hop or a moving arrow */
 export type StickyAnimation = "none" | "pulse" | "shine" | "ring" | "bounce" | "arrow";
 const STICKY_ANIMATIONS: readonly string[] = ["pulse", "shine", "ring", "bounce", "arrow"];
@@ -431,6 +480,7 @@ export type BlockVariant =
   | StickyFooterBlock
   | BandBlock
   | ChipsBlock
+  | PriceBlock
   | CardsBlock
   | ComparisonBlock
   | TimelineBlock
@@ -738,6 +788,26 @@ function normalizeVariant(b: Record<string, unknown>): BlockVariant | null {
         color: color(b.color, "#ffffff"),
         size: typeof b.size === "number" && Number.isFinite(b.size) ? Math.min(20, Math.max(10, Math.round(b.size))) : 12,
         align: b.align === "left" || b.align === "right" ? b.align : "center",
+      };
+    }
+
+    case "price": {
+      const layout = b.layout === "stack" ? "stack" : "row";
+      return {
+        type: "price",
+        layout,
+        title: str(b.title).slice(0, 40),
+        oldPrice: str(b.oldPrice).slice(0, 30),
+        price: str(b.price, "69 lei").slice(0, 30),
+        badgeMode: typeof b.badgeMode === "string" && PRICE_BADGE_MODES.includes(b.badgeMode) ? (b.badgeMode as PriceBadgeMode) : "auto_lei",
+        badge: str(b.badge).slice(0, 30),
+        note: str(b.note).slice(0, 80),
+        size: typeof b.size === "number" && Number.isFinite(b.size) ? Math.min(90, Math.max(24, Math.round(b.size))) : layout === "stack" ? 56 : 40,
+        oldColor: color(b.oldColor, "#dc2626"),
+        priceColor: color(b.priceColor, "#16a34a"),
+        badgeBg: color(b.badgeBg, "#dc2626"),
+        badgeColor: color(b.badgeColor, "#ffffff"),
+        noteColor: color(b.noteColor, "#3f3f46"),
       };
     }
 

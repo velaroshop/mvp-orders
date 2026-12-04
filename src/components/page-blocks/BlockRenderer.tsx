@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
-import { ANPC_LINKS, type FooterBlock, type PageBlock, type TextSize } from "@/lib/page-blocks";
+import { ANPC_LINKS, priceSaving, type FooterBlock, type PageBlock, type TextSize } from "@/lib/page-blocks";
 import { EMPTY_FOOTER_LIBRARY, resolveFooter, type FooterLibrary } from "@/lib/footer-library";
 import OwnOrderForm from "@/components/own-form/OwnOrderForm";
 import OrderSummary from "@/components/thank-you/OrderSummary";
@@ -270,6 +270,71 @@ function Block({
           </div>
         </div>
       );
+
+    case "price": {
+      const saving = block.badgeMode === "custom" ? block.badge : block.badgeMode === "none" ? "" : priceSaving(block.oldPrice, block.price, block.badgeMode);
+      const stack = block.layout === "stack";
+      // Percent reads "-50%" in both layouts; the lei saving reads "-70 LEI" in the row and "ECONOMISEȘTI 70 LEI" stacked
+      const badgeText = block.badgeMode === "auto_lei" && saving ? (stack ? `ECONOMISEȘTI ${saving}` : `-${saving}`) : saving;
+      const struck = { color: block.oldColor, textDecoration: "line-through", textDecorationThickness: "0.12em", textDecorationColor: block.oldColor } as const;
+      const badge = badgeText ? (
+        <span
+          className={`inline-block rounded-md font-extrabold uppercase leading-none tracking-wide ${stack ? "px-4 py-2" : "px-2.5 py-1.5"}`}
+          style={{ backgroundColor: block.badgeBg, color: block.badgeColor, fontSize: Math.max(13, Math.round(block.size * (stack ? 0.36 : 0.4))) }}
+        >
+          {badgeText}
+        </span>
+      ) : null;
+      const note = block.note ? (
+        <p className="mt-2 text-center text-sm font-semibold" style={{ color: block.noteColor }}>
+          {block.note}
+        </p>
+      ) : null;
+
+      if (!stack) {
+        return (
+          <div className="px-4 py-3">
+            <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 leading-none">
+              {block.oldPrice && (
+                <span className="font-bold" style={{ ...struck, fontSize: Math.round(block.size * 0.55) }}>
+                  {block.oldPrice}
+                </span>
+              )}
+              {block.oldPrice && (
+                <span aria-hidden="true" className="font-black" style={{ color: block.priceColor, fontSize: Math.round(block.size * 0.5) }}>
+                  →
+                </span>
+              )}
+              <span className="font-black" style={{ color: block.priceColor, fontSize: block.size }}>
+                {block.price}
+              </span>
+              {badge}
+            </div>
+            {note}
+          </div>
+        );
+      }
+
+      return (
+        <div className="px-4 py-4 text-center">
+          {block.title && (
+            <p className="mb-1 font-extrabold uppercase tracking-widest" style={{ color: block.noteColor, fontSize: 13 }}>
+              {block.title}
+            </p>
+          )}
+          {block.oldPrice && (
+            <p className="font-bold leading-none" style={{ ...struck, fontSize: Math.round(block.size * 0.45) }}>
+              {block.oldPrice}
+            </p>
+          )}
+          <p className="mt-1 font-black leading-none" style={{ color: block.priceColor, fontSize: block.size }}>
+            {block.price}
+          </p>
+          {badge && <div className="mt-3">{badge}</div>}
+          {note}
+        </div>
+      );
+    }
 
     case "band": {
       const background = block.bg2 ? `linear-gradient(90deg, ${block.bg}, ${block.bg2})` : block.bg;

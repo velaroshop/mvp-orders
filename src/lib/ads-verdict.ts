@@ -24,17 +24,33 @@ export interface AdJudgeInput {
   minOrdersScale?: number; // campaigns need more orders than a single ad before they are scaled
   recent3?: { spend: number; orders: number } | null; // last 3 days of the period (null when the period itself is that short)
   cooldown?: { changedOn: string; until: string; oldBudget: number | null; newBudget: number | null } | null; // budget changed less than 3 days ago
+  /**
+   * Campaigns (CBO) are scaled on the last 3 days: 3-day CPA under the scale threshold, enough orders in those 3 days
+   * (depends on the daily budget) and the period CPA under the CPA max as a safety net. Needs recent3; ads keep the period rule.
+   */
+  scaleOnRecent3?: boolean;
+  dailyBudget?: number | null; // campaign daily budget in lei, null when unknown
   stopOnRecent3?: boolean; // default true; a single ad has too few orders in 3 days to be stopped on them (inside a CBO it is noise)
 }
 
 export const MIN_VISITS = 50; // below this (and a small spend) an ad is too new to judge
 export const MIN_ORDERS_SCALE = 5;
+export const SCALE_3D_MIN_ORDERS = 8; // floor of the 3-day orders needed to scale a campaign (below this the CPA is mostly noise)
+export const SCALE_3D_MAX_ORDERS = 15; // ceiling: big budgets are not asked for more than this
+export const SCALE_3D_SHARE = 0.5; // share of the orders expected in 3 days at the scale threshold that must be reached
 export const MIN_SPEND_STOP_MULT = 2; // spend needed to stop an ad, as a multiple of the CPA max
 
 const lei = (n: number) => `${Math.round(n)} lei`;
 const shortDay = (key: string) => new Date(`${key}T12:00:00Z`).toLocaleDateString("ro-RO", { day: "numeric", month: "short", timeZone: "UTC" });
 
 export const COOLDOWN_DAYS = 3; // after a budget change, no new change for this many days (the day of the change counts as the first)
+
+/** Orders needed in the last 3 days to scale a campaign: half of what its budget buys at the scale threshold, between 8 and 15 (15 when the budget is unknown). */
+export function minOrders3ForScale(dailyBudget: number | null | undefined, scaleBelow: number): number {
+  if (!dailyBudget || dailyBudget <= 0 || scaleBelow <= 0) return SCALE_3D_MAX_ORDERS;
+  const expected = (dailyBudget * 3) / scaleBelow;
+  return Math.min(SCALE_3D_MAX_ORDERS, Math.max(SCALE_3D_MIN_ORDERS, Math.round(SCALE_3D_SHARE * expected)));
+}
 
 export function judgeAd(a: AdJudgeInput): AdVerdict {
   const t = a.thresholds;
@@ -62,7 +78,23 @@ export function judgeAd(a: AdJudgeInput): AdVerdict {
   if (stop3) {
     return { code: "stop", reason: `${cpaText} în perioadă, dar ${cpa3Text}, peste pragul de oprire (${lei(t.stopAbove)}), după ${lei(r3!.spend)} cheltuiți în 3 zile` };
   }
-  if (cpa !== null && cpa < t.scaleBelow && a.orders >= (a.minOrdersScale ?? MIN_ORDERS_SCALE)) {
+  if (a.scaleOnRecent3 && r3) {
+    const need = minOrders3ForScale(a.dailyBudget, t.scaleBelow);
+    if (cpa3 !== null && cpa3 < t.scaleBelow) {
+      if (r3.orders < need) {
+        return { code: "watch", reason: `${cpa3Text} e bun, dar sunt doar ${r3.orders} comenzi în 3 zile (pentru acest buget îți trebuie ${need}). Mai așteaptă înainte să scalezi` };
+      }
+      if (cpa === null || cpa >= t.cpaMax) {
+        return { code: "watch", reason: `${cpa3Text} e bun, dar pe toată perioada ${cpaText}, peste costul maxim (${lei(t.cpaMax)}). Nu scala până nu se confirmă` };
+      }
+      if (a.cooldown) {
+        const c = a.cooldown;
+        const budget = c.oldBudget !== null && c.newBudget !== null ? ` (${lei(c.oldBudget)} → ${lei(c.newBudget)} pe zi)` : "";
+        return { code: "cooldown", reason: `Ar fi de scalat (${cpa3Text}), dar ai schimbat bugetul pe ${shortDay(c.changedOn)}${budget}. Nu îl mai schimba până pe ${shortDay(c.until)}, ca să se vadă efectul.` };
+      }
+      return { code: "scale", reason: `${cpa3Text}, sub pragul de scalare (${lei(t.scaleBelow)}), din ${r3.orders} comenzi în 3 zile (minim ${need} pentru acest buget); ${cpaText} pe perioadă, sub costul maxim (${lei(t.cpaMax)})` };
+    }
+  } else if (cpa !== null && cpa < t.scaleBelow && a.orders >= (a.minOrdersScale ?? MIN_ORDERS_SCALE)) {
     if (r3 && (cpa3 === null || cpa3 > t.cpaMax)) {
       return { code: "watch", reason: `${cpaText} e bun, dar ${cpa3Text}, peste costul maxim (${lei(t.cpaMax)}). Nu scala până nu se repară` };
     }

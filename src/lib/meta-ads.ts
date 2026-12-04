@@ -239,6 +239,21 @@ export async function fetchAdStatuses(accessToken: string, adAccountId: string):
   return statuses;
 }
 
+/** Daily budget (lei) of every campaign that has one at campaign level (CBO); campaigns with ad set budgets are absent. */
+export async function fetchCampaignDailyBudgets(accessToken: string, adAccountId: string): Promise<Record<string, number>> {
+  const budgets: Record<string, number> = {};
+  let url = `${META_API_BASE}/${adAccountId}/campaigns?fields=id,daily_budget&limit=500&access_token=${accessToken}`;
+  while (url) {
+    const res = await fetch(url, { signal: AbortSignal.timeout(20_000) });
+    if (!res.ok) break;
+    const data = await res.json();
+    // Meta returns the budget in minor units (bani)
+    for (const c of data.data || []) if (c.daily_budget) budgets[c.id] = Number(c.daily_budget) / 100;
+    url = data.paging?.next || "";
+  }
+  return budgets;
+}
+
 async function fetchCampaignStatuses(
   accessToken: string,
   adAccountId: string

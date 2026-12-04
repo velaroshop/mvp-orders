@@ -11,6 +11,7 @@ import { loadLandingPages, type LandingRow } from "@/lib/landing-picker-client";
 import { loadLegalPages, type LegalRow } from "@/lib/legal-picker-client";
 import { uploadPageVideo } from "@/lib/upload-page-video-client";
 import { uploadPageImage } from "@/lib/upload-page-image-client";
+import ImageLibraryModal from "./ImageLibraryModal";
 import { SortableList, SortableRow, arrayMove } from "./SortableList";
 
 type Obj = Record<string, unknown>;
@@ -53,6 +54,7 @@ function ImageField({
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [tooSmall, setTooSmall] = useState<string | null>(null);
+  const [libraryOpen, setLibraryOpen] = useState(false);
 
   async function handleFile(file: File) {
     setError(null);
@@ -86,7 +88,25 @@ function ImageField({
         <button type="button" onClick={() => fileRef.current?.click()} disabled={uploading} className={`${smallButton} shrink-0 whitespace-nowrap`}>
           {uploading ? "Se încarcă…" : "Încarcă"}
         </button>
+        <button type="button" onClick={() => setLibraryOpen(true)} disabled={uploading} className={`${smallButton} shrink-0 whitespace-nowrap`}>
+          Bibliotecă
+        </button>
       </div>
+      {libraryOpen && (
+        <ImageLibraryModal
+          onClose={() => setLibraryOpen(false)}
+          onPick={(image) => {
+            setLibraryOpen(false);
+            setError(null);
+            setNote(null);
+            setTooSmall(null);
+            onChange(image.url, { width: image.width, height: image.height });
+            if (minWidth && image.width < minWidth) {
+              setTooSmall(`Imaginea are doar ${image.width}px lățime (recomandat minim ${minWidth}px): poate arăta neclar pe telefon.`);
+            }
+          }}
+        />
+      )}
       <input
         ref={fileRef}
         type="file"

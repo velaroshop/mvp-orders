@@ -31,8 +31,8 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Nu am putut citi imaginile" }, { status: 500 });
   }
 
-  // Folders come back without an id
-  const files = (data ?? []).filter((f) => f.id && /\.(webp|jpe?g|png|gif|avif)$/i.test(f.name) && (!q || f.name.toLowerCase().includes(q)));
+  // Folders come back without an id; domain favicons share the folder and are not page images
+  const files = (data ?? []).filter((f) => f.id && !f.name.startsWith("favicon-") && /\.(webp|jpe?g|png|gif|avif)$/i.test(f.name) && (!q || f.name.toLowerCase().includes(q)));
   const items = files.slice(offset, offset + PAGE_SIZE).map((f) => ({
     name: f.name,
     url: supabaseAdmin.storage.from(BUCKET).getPublicUrl(`${guard.organizationId}/${f.name}`).data.publicUrl,

@@ -285,15 +285,25 @@ function Block({
           {badgeText}
         </span>
       ) : null;
+      const cta = block.ctaText ? (
+        <a
+          href={block.ctaHref}
+          className="mx-auto mt-3 block rounded-xl px-6 py-4 text-center text-lg font-bold shadow-md"
+          style={{ backgroundColor: block.ctaBg, color: block.ctaColor }}
+        >
+          {block.ctaText}
+        </a>
+      ) : null;
       const note = block.note ? (
         <p className="mt-2 text-center text-sm font-semibold" style={{ color: block.noteColor }}>
           {block.note}
         </p>
       ) : null;
+      const pad = { paddingTop: block.padTop, paddingBottom: block.padBottom };
 
       if (!stack) {
         return (
-          <div className="px-4 py-3">
+          <div className="px-4" style={pad}>
             <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 leading-none">
               {block.oldPrice && (
                 <span className="font-bold" style={{ ...struck, fontSize: Math.round(block.size * 0.55) }}>
@@ -310,13 +320,14 @@ function Block({
               </span>
               {badge}
             </div>
+            {cta}
             {note}
           </div>
         );
       }
 
       return (
-        <div className="px-4 py-4 text-center">
+        <div className="px-4 text-center" style={pad}>
           {block.title && (
             <p className="mb-1 font-extrabold uppercase tracking-widest" style={{ color: block.noteColor, fontSize: 13 }}>
               {block.title}
@@ -331,6 +342,7 @@ function Block({
             {block.price}
           </p>
           {badge && <div className="mt-3">{badge}</div>}
+          {cta}
           {note}
         </div>
       );

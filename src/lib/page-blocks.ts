@@ -161,6 +161,14 @@ export type PriceBlock = {
   badgeBg: string;
   badgeColor: string;
   noteColor: string;
+  /** Optional call-to-action button between the prices and the note; empty text hides it */
+  ctaText: string;
+  ctaHref: string;
+  ctaBg: string;
+  ctaColor: string;
+  /** Empty space above and below the block, in px */
+  padTop: number;
+  padBottom: number;
 };
 const PRICE_BADGE_MODES: readonly string[] = ["auto_lei", "auto_percent", "custom", "none"];
 
@@ -808,6 +816,12 @@ function normalizeVariant(b: Record<string, unknown>): BlockVariant | null {
         badgeBg: color(b.badgeBg, "#dc2626"),
         badgeColor: color(b.badgeColor, "#ffffff"),
         noteColor: color(b.noteColor, "#3f3f46"),
+        ctaText: str(b.ctaText).slice(0, 40),
+        ctaHref: href(b.ctaHref, "#comanda"),
+        ctaBg: color(b.ctaBg, "#16a34a"),
+        ctaColor: color(b.ctaColor, "#ffffff"),
+        padTop: typeof b.padTop === "number" && Number.isFinite(b.padTop) ? Math.min(80, Math.max(0, Math.round(b.padTop))) : layout === "stack" ? 16 : 12,
+        padBottom: typeof b.padBottom === "number" && Number.isFinite(b.padBottom) ? Math.min(80, Math.max(0, Math.round(b.padBottom))) : layout === "stack" ? 16 : 12,
       };
     }
 

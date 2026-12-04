@@ -408,6 +408,7 @@ export const BLOCK_DEFS: BlockDef[] = [
     create: () => ({
       type: "price", layout: "row", title: "PREȚ REDUS", oldPrice: "139 lei", price: "69 lei", badgeMode: "auto_lei", badge: "", note: "",
       size: 40, oldColor: "#dc2626", priceColor: "#16a34a", badgeBg: "#dc2626", badgeColor: "#ffffff", noteColor: "#3f3f46",
+      ctaText: "", ctaHref: "#comanda", ctaBg: "#16a34a", ctaColor: "#ffffff", padTop: 12, padBottom: 12,
     }),
     fields: [
       {
@@ -435,8 +436,14 @@ export const BLOCK_DEFS: BlockDef[] = [
         help: "Automat: diferența se calculează din cele două prețuri. Prețurile trebuie să conțină cifre.",
       },
       { kind: "text", key: "badge", label: "Text etichetă", maxLength: 30, placeholder: "ECONOMISEȘTI 70 LEI", showIf: { key: "badgeMode", equals: "custom" } },
-      { kind: "text", key: "note", label: "Rând sub preț (opțional)", maxLength: 80, placeholder: "Plata la livrare · Transport gratuit" },
+      { kind: "text", key: "ctaText", label: "Text buton (opțional)", maxLength: 40, placeholder: "COMANDĂ ACUM", help: "Lasă gol ca să nu apară butonul" },
+      { kind: "url", key: "ctaHref", label: "Link buton", placeholder: "#comanda", help: "#comanda duce la formular" },
+      { kind: "color", key: "ctaBg", label: "Culoare buton" },
+      { kind: "color", key: "ctaColor", label: "Culoare text buton" },
+      { kind: "text", key: "note", label: "Rând sub buton (opțional)", maxLength: 80, placeholder: "Livrare în 1-3 zile · Plata la livrare", help: "Apare chiar sub buton (sau sub preț, dacă nu ai buton)" },
       { kind: "number", key: "size", label: "Mărime preț nou (px)", min: 24, max: 90 },
+      { kind: "number", key: "padTop", label: "Spațiu deasupra (px)", min: 0, max: 80 },
+      { kind: "number", key: "padBottom", label: "Spațiu dedesubt (px)", min: 0, max: 80 },
       { kind: "color", key: "oldColor", label: "Culoare preț vechi" },
       { kind: "color", key: "priceColor", label: "Culoare preț nou" },
       { kind: "color", key: "badgeBg", label: "Fundal etichetă" },

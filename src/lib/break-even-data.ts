@@ -252,7 +252,7 @@ export async function loadBreakEven(organizationId: string) {
   const visible = rows.filter(
     (r) => r.detail.placed > 0 || r.detail.matureOrders > 0 || r.w7.spend > 0 || r.w7.orders > 0
   );
-  const rank: Record<string, number> = { stop: 0, scale: 1, insufficient: 2, hold: 3, nocost: 4, nohistory: 5, inactive: 6 };
+  const rank: Record<string, number> = { stop: 0, reduce: 1, scale: 2, insufficient: 3, hold: 4, nocost: 5, nohistory: 6, inactive: 7 };
   visible.sort((a, b) => rank[a.verdict.code] - rank[b.verdict.code] || b.w7.spend - a.w7.spend);
 
   return {

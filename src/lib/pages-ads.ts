@@ -1,6 +1,6 @@
 import { supabaseAdmin } from "@/lib/supabase";
 import { bucharestDateKey, bucharestDayEndIso, bucharestDayStartIso, shiftDateKey } from "@/lib/romania-time";
-import { fetchAdInsights, fetchAdStatuses, fetchBudgetChanges, fetchCampaignDailyBudgets, type MetaAdInsightRow, type MetaBudgetChange } from "@/lib/meta-ads";
+import { fetchAdInsights, fetchAdStatuses, fetchBudgetChanges, fetchCampaignInfo, type MetaAdInsightRow, type MetaCampaignInfo, type MetaBudgetChange } from "@/lib/meta-ads";
 import { loadBreakEven } from "@/lib/break-even-data";
 import { COOLDOWN_DAYS, buildAdIndex, cpaTrend, diagnose, judgeAd, normalizeKey, resolveAd, type AdThresholds, type Funnel } from "@/lib/ads-verdict";
 
@@ -78,14 +78,14 @@ export async function buildAds(organizationId: string, from: string, to: string,
     const from3 = shiftDateKey(to, -2);
     const hasRecent3 = from3 > from;
 
-    const budgetsOf = async () => Object.assign({}, ...(await Promise.all(accounts.map((a) => fetchCampaignDailyBudgets(token, a).catch(() => ({}))))));
+    const campaignInfoOf = async () => Object.assign({}, ...(await Promise.all(accounts.map((a) => fetchCampaignInfo(token, a).catch(() => ({}))))));
 
-    const [current, recent3Rows, previous, statuses, campaignBudgets, budgetChanges, prevVisits, breakEven, pages, landings, products] = await Promise.all([
+    const [current, recent3Rows, previous, statuses, campaignInfo, budgetChanges, prevVisits, breakEven, pages, landings, products] = await Promise.all([
       perAccount((a) => fetchAdInsights({ accessToken: token, adAccountId: a, since: from, until: to })),
       hasRecent3 ? perAccount((a) => fetchAdInsights({ accessToken: token, adAccountId: a, since: from3, until: to })) : Promise.resolve([] as MetaAdInsightRow[]),
       perAccount((a) => fetchAdInsights({ accessToken: token, adAccountId: a, since: prevFrom, until: prevTo })),
       statusesOf() as Promise<Record<string, string>>,
-      budgetsOf() as Promise<Record<string, number>>,
+      campaignInfoOf() as Promise<Record<string, MetaCampaignInfo>>,
       perAccount((a) => fetchBudgetChanges(token, a, Math.floor(Date.now() / 1000) - 10 * 86400)),
       fetchAdVisits(organizationId, prevFrom, prevTo),
       loadBreakEven(organizationId),
@@ -255,7 +255,10 @@ export async function buildAds(organizationId: string, from: string, to: string,
       const recent3 = hasRecent3 ? { spend: recent3Rows.filter((a) => a.campaignId === cid).reduce((sum, a) => sum + a.spend, 0), orders: recentOrders.get(`camp:${cid}`) ?? 0 } : null;
       const budgetChange = budgetChangeOf(cid);
       const cooldown = budgetChange?.active ? { changedOn: budgetChange.date, until: budgetChange.until, oldBudget: budgetChange.oldBudget, newBudget: budgetChange.newBudget } : null;
-      const verdict = judgeAd({ spend, visits: agg.visits, orders: agg.ordered, active, thresholds, minOrdersScale: 10, scaleOnRecent3: true, dailyBudget: campaignBudgets[cid] ?? null, recent3, cooldown });
+      // A campaign created in the last 3 days (the day of creation counts) is too young to be stopped or scaled
+      const createdOn = campaignInfo[cid]?.createdTime ? bucharestDateKey(new Date(campaignInfo[cid].createdTime as string)) : null;
+      const launchedOn = createdOn && createdOn > shiftDateKey(todayKey, -3) ? createdOn : null;
+      const verdict = judgeAd({ spend, visits: agg.visits, orders: agg.ordered, active, thresholds, minOrdersScale: 10, scaleOnRecent3: true, dailyBudget: campaignInfo[cid]?.dailyBudget ?? null, launchedOn, recent3, cooldown });
       const trend = cpaTrend(spend, agg.ordered, prevSpend, prevCampaignOrders.get(cid) ?? 0);
       const idle = inCampaign.filter((a) => a.spend > 0 && !matchedAdIds.has(a.adId));
       return {

@@ -18,6 +18,7 @@ const dayLabel = (key: string, long = false) =>
 const COLORS = {
   scale: { main: "#047857", soft: "#ecfdf5", border: "#a7f3d0" },
   stop: { main: "#b91c1c", soft: "#fef2f2", border: "#fecaca" },
+  reduce: { main: "#c2410c", soft: "#fff7ed", border: "#fed7aa" },
   watch: { main: "#b45309", soft: "#fffbeb", border: "#fde68a" },
   info: { main: "#334155", soft: "#f8fafc", border: "#e2e8f0" },
 };
@@ -85,7 +86,7 @@ function bullets(items: string[]) {
 export interface AdsDigest {
   subject: string;
   html: string;
-  counts: { scale: number; watch: number; stop: number };
+  counts: { scale: number; watch: number; stop: number; reduce?: number };
 }
 
 export async function buildAdsDigest(organizationId: string, now = new Date()): Promise<AdsDigest> {
@@ -136,6 +137,7 @@ export async function buildAdsDigest(organizationId: string, now = new Date()): 
   const by = (code: string) => campaigns.filter((c) => c.verdict.code === code);
   const toScale = by("scale").sort((a, b) => b.spend - a.spend);
   const toStop = by("stop").sort((a, b) => b.spend - a.spend);
+  const toReduce = by("reduce").sort((a, b) => b.spend - a.spend);
   const toWatch = by("watch").sort((a, b) => b.spend - a.spend);
   const waiting = by("cooldown").sort((a, b) => b.spend - a.spend);
   const early = campaigns.filter((c) => ["early", "nospend", "noprice"].includes(c.verdict.code));
@@ -146,17 +148,18 @@ export async function buildAdsDigest(organizationId: string, now = new Date()): 
   const winners = ads.rows.filter((r) => r.verdict.code === "scale" && r.campaignId && activeCampaignIds.has(r.campaignId) && r.active !== false).sort((a, b) => b.ordered - a.ordered).slice(0, 5);
 
   // ---- Headline ----
-  const counts = { scale: toScale.length, watch: toWatch.length, stop: toStop.length };
+  const counts = { scale: toScale.length, watch: toWatch.length, stop: toStop.length, reduce: toReduce.length };
   const parts: string[] = [];
   if (counts.scale) parts.push(`${counts.scale} de scalat`);
   if (counts.stop) parts.push(`${counts.stop} de oprit`);
+  if (counts.reduce) parts.push(`${counts.reduce} de redus`);
   if (counts.watch) parts.push(`${counts.watch} de urmărit`);
   if (waiting.length) parts.push(`${waiting.length} în așteptare`);
-  const nothingToDo = counts.scale === 0 && counts.stop === 0;
+  const nothingToDo = counts.scale === 0 && counts.stop === 0 && counts.reduce === 0;
   const headline = nothingToDo
     ? "Nimic de scalat sau de oprit azi."
-    : [counts.scale ? `${counts.scale} ${counts.scale === 1 ? "campanie de scalat" : "campanii de scalat"}` : "", counts.stop ? `${counts.stop} ${counts.stop === 1 ? "campanie de oprit" : "campanii de oprit"}` : ""].filter(Boolean).join(" și ") + ".";
-  const headTone = counts.stop ? "stop" : counts.scale ? "scale" : "info";
+    : [counts.scale ? `${counts.scale} ${counts.scale === 1 ? "campanie de scalat" : "campanii de scalat"}` : "", counts.reduce ? `${counts.reduce} ${counts.reduce === 1 ? "campanie de redus" : "campanii de redus"}` : "", counts.stop ? `${counts.stop} ${counts.stop === 1 ? "campanie de oprit" : "campanii de oprit"}` : ""].filter(Boolean).join(" și ") + ".";
+  const headTone = counts.stop ? "stop" : counts.reduce ? "reduce" : counts.scale ? "scale" : "info";
   const headSub = nothingToDo
     ? waiting.length
       ? `${waiting.length} ${waiting.length === 1 ? "campanie are" : "campanii au"} bugetul schimbat de curând și ${waiting.length === 1 ? "așteaptă" : "așteaptă"} înainte de o nouă schimbare. Nu modifica nimic.`
@@ -184,8 +187,12 @@ export async function buildAdsDigest(organizationId: string, now = new Date()): 
     body += section("De oprit", "Au cheltuit destul și ies peste pragul de oprire. Prima acțiune de azi.", "stop",
       toStop.map((c) => card(c, "stop", `<div style="margin-top:8px;font-size:13px;font-weight:700;color:${COLORS.stop.main};">Acțiune: oprește sau scade bugetul la minim.</div>`)).join(""));
   }
+  if (toReduce.length) {
+    body += section("De redus", "Ultimele 3 zile sunt peste costul maxim, iar perioada e aproape de el. Nu opri, scade bugetul.", "reduce",
+      toReduce.map((c) => card(c, "reduce", `<div style="margin-top:8px;font-size:13px;font-weight:700;color:${COLORS.reduce.main};">Acțiune: scade bugetul cu 20%, o singură dată. Verifică din nou peste 3 zile.</div>`)).join(""));
+  }
   if (toScale.length) {
-    body += section("De scalat", "CPA sub pragul de scalare pe 7 zile, iar ultimele 3 zile confirmă.", "scale",
+    body += section("De scalat", "CPA pe 3 zile sub pragul de scalare, cu destule comenzi pentru buget, iar perioada e sub costul maxim.", "scale",
       toScale.map((c) => card(c, "scale", `<div style="margin-top:8px;font-size:13px;font-weight:700;color:${COLORS.scale.main};">Acțiune: crește bugetul cu ${budgetStep(c)}, o singură dată. Verifică din nou peste 3 zile.</div>`)).join(""));
   }
   if (waiting.length) {
@@ -236,7 +243,7 @@ export async function buildAdsDigest(organizationId: string, now = new Date()): 
   const worse = campaigns.filter((c) => c.trend === "worse" && c.trendPct !== null && c.spend >= 300).sort((a, b) => (b.trendPct ?? 0) - (a.trendPct ?? 0));
   const better = campaigns.filter((c) => c.trend === "better" && c.trendPct !== null && c.spend >= 300).sort((a, b) => (a.trendPct ?? 0) - (b.trendPct ?? 0));
   const tight = toScale.filter((c) => c.cpa !== null && c.scaleBelow !== null && c.scaleBelow - c.cpa <= 2);
-  const over3 = campaigns.filter((c) => c.verdict.code !== "stop" && c.recent3 && c.cpaMax !== null && c.recent3.orders > 0 && c.recent3.spend / c.recent3.orders > c.cpaMax);
+  const over3 = campaigns.filter((c) => !["stop", "reduce"].includes(c.verdict.code) && c.recent3 && c.cpaMax !== null && c.recent3.orders > 0 && c.recent3.spend / c.recent3.orders > c.cpaMax);
 
   const analysis: string[] = [];
   if (blended !== null && weightedMax !== null && weightedMax > 0) {

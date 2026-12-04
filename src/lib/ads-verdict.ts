@@ -8,7 +8,7 @@ export interface AdThresholds {
   scaleBelow: number;
 }
 
-export type AdVerdictCode = "scale" | "watch" | "stop" | "early" | "paused" | "nospend" | "noprice" | "cooldown";
+export type AdVerdictCode = "scale" | "watch" | "stop" | "reduce" | "early" | "reduce" | "paused" | "nospend" | "noprice" | "cooldown";
 
 export interface AdVerdict {
   code: AdVerdictCode;
@@ -30,6 +30,7 @@ export interface AdJudgeInput {
    */
   scaleOnRecent3?: boolean;
   dailyBudget?: number | null; // campaign daily budget in lei, null when unknown
+  launchedOn?: string | null; // campaign created on this day (YYYY-MM-DD) when it is less than 3 days old: no stop / scale verdict yet
   stopOnRecent3?: boolean; // default true; a single ad has too few orders in 3 days to be stopped on them (inside a CBO it is noise)
 }
 
@@ -38,6 +39,7 @@ export const MIN_ORDERS_SCALE = 5;
 export const SCALE_3D_MIN_ORDERS = 8; // floor of the 3-day orders needed to scale a campaign (below this the CPA is mostly noise)
 export const SCALE_3D_MAX_ORDERS = 15; // ceiling: big budgets are not asked for more than this
 export const SCALE_3D_SHARE = 0.5; // share of the orders expected in 3 days at the scale threshold that must be reached
+export const REDUCE_CPA7_SHARE = 0.85; // reduce when the 3-day CPA is over the max and the 7-day CPA is at least this share of it
 export const MIN_SPEND_STOP_MULT = 2; // spend needed to stop an ad, as a multiple of the CPA max
 
 const lei = (n: number) => `${Math.round(n)} lei`;
@@ -70,12 +72,30 @@ export function judgeAd(a: AdJudgeInput): AdVerdict {
   const r3 = a.recent3 ?? null;
   const cpa3 = r3 && r3.orders > 0 ? r3.spend / r3.orders : null;
   const cpa3Text = r3 ? (cpa3 === null ? "ultimele 3 zile fără comenzi" : `ultimele 3 zile CPA ${lei(cpa3)}`) : "";
+  // Campaigns (scaleOnRecent3): too young for a verdict; stop needs BOTH windows bad (3 weak days can be a fluctuation);
+  // reduce when the last 3 days are over the max and the period is close to it
+  if (a.scaleOnRecent3 && r3) {
+    if (a.launchedOn) return { code: "early", reason: `Campanie lansată pe ${shortDay(a.launchedOn)}: prea devreme pentru un verdict (așteaptă 3 zile de date)` };
+    const enoughSpend3 = r3.spend >= MIN_SPEND_STOP_MULT * t.cpaMax;
+    const periodOverMax = cpa === null ? a.spend >= MIN_SPEND_STOP_MULT * t.cpaMax : cpa > t.cpaMax;
+    if (enoughSpend3 && periodOverMax && (cpa3 === null || cpa3 > t.stopAbove)) {
+      return { code: "stop", reason: `${cpaText} pe perioadă, peste costul maxim (${lei(t.cpaMax)}), iar ${cpa3Text}, peste pragul de oprire (${lei(t.stopAbove)}), după ${lei(r3.spend)} cheltuiți în 3 zile` };
+    }
+    if (enoughSpend3 && cpa3 !== null && cpa3 > t.cpaMax && cpa !== null && cpa >= REDUCE_CPA7_SHARE * t.cpaMax) {
+      if (a.cooldown) {
+        const c = a.cooldown;
+        const budget = c.oldBudget !== null && c.newBudget !== null ? ` (${lei(c.oldBudget)} → ${lei(c.newBudget)} pe zi)` : "";
+        return { code: "cooldown", reason: `Ar fi de redus (${cpa3Text}, peste ${lei(t.cpaMax)}), dar ai schimbat bugetul pe ${shortDay(c.changedOn)}${budget}. Nu îl mai schimba până pe ${shortDay(c.until)}.` };
+      }
+      return { code: "reduce", reason: `${cpa3Text}, peste costul maxim (${lei(t.cpaMax)}), iar ${cpaText} pe perioadă e la ${Math.round(((cpa as number) / t.cpaMax) * 100)}% din maxim` };
+    }
+  }
   const stop3 = (a.stopOnRecent3 ?? true) && r3 !== null && r3.spend >= MIN_SPEND_STOP_MULT * t.cpaMax && (cpa3 === null || cpa3 > t.stopAbove);
 
-  if (a.spend >= MIN_SPEND_STOP_MULT * t.cpaMax && (cpa === null || cpa > t.stopAbove)) {
+  if (!(a.scaleOnRecent3 && r3) && a.spend >= MIN_SPEND_STOP_MULT * t.cpaMax && (cpa === null || cpa > t.stopAbove)) {
     return { code: "stop", reason: `${cpaText}, peste pragul de oprire (${lei(t.stopAbove)}), după ${lei(a.spend)} cheltuiți` };
   }
-  if (stop3) {
+  if (stop3 && !(a.scaleOnRecent3 && r3)) {
     return { code: "stop", reason: `${cpaText} în perioadă, dar ${cpa3Text}, peste pragul de oprire (${lei(t.stopAbove)}), după ${lei(r3!.spend)} cheltuiți în 3 zile` };
   }
   if (a.scaleOnRecent3 && r3) {

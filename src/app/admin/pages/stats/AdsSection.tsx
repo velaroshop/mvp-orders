@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-export type AdVerdictCode = "scale" | "watch" | "stop" | "early" | "paused" | "nospend" | "noprice" | "cooldown";
+export type AdVerdictCode = "scale" | "watch" | "stop" | "reduce" | "early" | "paused" | "nospend" | "noprice" | "cooldown";
 
 export interface AdRow {
   key: string;
@@ -73,6 +73,7 @@ const VERDICTS: Record<AdVerdictCode, { label: string; badge: string; border: st
   scale: { label: "Scalează", badge: "bg-emerald-500/20 text-emerald-300 border-emerald-600/50", border: "border-l-emerald-500", hint: "Aduce comenzi mult sub costul maxim" },
   watch: { label: "Urmărește", badge: "bg-amber-500/20 text-amber-200 border-amber-600/50", border: "border-l-amber-500", hint: "Nu e nici de scalat, nici de oprit încă" },
   stop: { label: "Oprește", badge: "bg-red-500/20 text-red-300 border-red-600/50", border: "border-l-red-500", hint: "A cheltuit destul și iese peste pragul de oprire" },
+  reduce: { label: "Redu", badge: "bg-orange-500/20 text-orange-300 border-orange-600/50", border: "border-l-orange-500", hint: "Ultimele 3 zile peste costul maxim: scade bugetul" },
   early: { label: "Prea devreme", badge: "bg-zinc-600/40 text-zinc-300 border-zinc-500/50", border: "border-l-zinc-500", hint: "Prea puține date pentru o decizie" },
   paused: { label: "Pauzată", badge: "bg-zinc-600/40 text-zinc-300 border-zinc-500/50", border: "border-l-zinc-500", hint: "Nu mai rulează" },
   cooldown: { label: "Așteaptă", badge: "bg-sky-500/20 text-sky-300 border-sky-600/50", border: "border-l-sky-500", hint: "Buget schimbat de curând: nu mai schimba încă" },
@@ -90,6 +91,7 @@ const FILTERS: { id: "all" | AdVerdictCode | "quiet"; label: string }[] = [
   { id: "scale", label: "Scalează" },
   { id: "watch", label: "Urmărește" },
   { id: "stop", label: "Oprește" },
+  { id: "reduce", label: "Redu" },
   { id: "cooldown", label: "Așteaptă după schimbare" },
   { id: "quiet", label: "Prea puține date / pauză" },
 ];
@@ -205,12 +207,12 @@ function ActionColumn({ code, ads, what }: { code: "scale" | "watch" | "stop"; a
   );
 }
 
-const CAMPAIGN_LABELS: Partial<Record<AdVerdictCode, string>> = { scale: "Scalează campania", watch: "Urmărește", stop: "Oprește / scade bugetul", cooldown: "Așteaptă după schimbarea de buget" };
+const CAMPAIGN_LABELS: Partial<Record<AdVerdictCode, string>> = { scale: "Scalează campania", watch: "Urmărește", stop: "Oprește / scade bugetul", reduce: "Redu bugetul cu 20%", cooldown: "Așteaptă după schimbarea de buget" };
 
 function CampaignCard({ campaign, ads, plain = false }: { campaign: CampaignRow; ads: AdRow[]; plain?: boolean }) {
   const v = plain ? PLAIN : VERDICTS[campaign.verdict.code];
   const label = CAMPAIGN_LABELS[campaign.verdict.code] ?? v.label;
-  const order: AdVerdictCode[] = ["stop", "scale", "cooldown", "watch", "early", "paused", "nospend", "noprice"];
+  const order: AdVerdictCode[] = ["stop", "reduce", "scale", "cooldown", "watch", "early", "paused", "nospend", "noprice"];
   const sorted = [...ads].sort((a, b) => order.indexOf(a.verdict.code) - order.indexOf(b.verdict.code) || b.spend - a.spend);
   const toRemove = plain ? [] : ads.filter((a) => a.verdict.code === "stop");
   const winners = plain ? [] : ads.filter((a) => a.verdict.code === "scale");
@@ -312,7 +314,7 @@ export default function AdsSection({ ads, slugFiltered, decide }: { ads: AdsPayl
   const byCode = (codes: AdVerdictCode[]) => items.filter((r) => codes.includes(r.verdict.code));
   const activeFilter = decide ? filter : "all"; // a verdict filter chosen on 3/7 days does not stay hidden on the other periods
   const visible = activeFilter === "all" ? items : activeFilter === "quiet" ? byCode(QUIET) : byCode([activeFilter]);
-  const order: AdVerdictCode[] = ["stop", "scale", "cooldown", "watch", "early", "paused", "nospend", "noprice"];
+  const order: AdVerdictCode[] = ["stop", "reduce", "scale", "cooldown", "watch", "early", "paused", "nospend", "noprice"];
   const sorted = [...visible].sort((a, b) => (decide ? order.indexOf(a.verdict.code) - order.indexOf(b.verdict.code) : 0) || b.spend - a.spend);
   const what = inCampaigns ? "campanie" : "reclamă";
 

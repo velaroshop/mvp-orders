@@ -5,7 +5,7 @@ import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { ChevronDown, ChevronRight, RefreshCw } from "lucide-react";
 
-type VerdictCode = "stop" | "scale" | "hold" | "insufficient" | "nocost" | "nohistory" | "inactive";
+type VerdictCode = "stop" | "reduce" | "scale" | "hold" | "insufficient" | "nocost" | "nohistory" | "inactive";
 
 interface Window {
   spend: number;
@@ -60,6 +60,7 @@ interface Payload {
 
 const VERDICTS: Record<VerdictCode, { label: string; className: string }> = {
   stop: { label: "Oprește", className: "bg-red-500/15 text-red-400 border-red-500/30" },
+  reduce: { label: "Redu", className: "bg-orange-500/15 text-orange-400 border-orange-500/30" },
   scale: { label: "Scalează", className: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30" },
   hold: { label: "Menține", className: "bg-zinc-700/40 text-zinc-300 border-zinc-600" },
   insufficient: { label: "Prea puține date", className: "bg-amber-500/15 text-amber-400 border-amber-500/30" },
@@ -248,7 +249,7 @@ export default function BreakEvenPage() {
         <p className="text-xs text-zinc-400">
           CPA 3z: {fmtDate(data.periods.start3)}–{fmtDate(data.periods.lastDay)}, CPA 7z: {fmtDate(data.periods.start7)}–{fmtDate(data.periods.lastDay)}
           (între paranteze: comenzi directe plasate; comenzile introduse manual din parțiale nu intră în calcul, sunt doar menționate). Pragurile vin din comenzile {fmtDate(data.periods.matureFrom)}–{fmtDate(data.periods.matureTo)},
-          cu statusul de livrare final. Oprește = 1,5× CPA maxim, scalează = 0,7×. Scalezi când CPA 3z e sub prag, cu minim 8-15 comenzi în 3 zile (în funcție de cheltuiala zilnică) și CPA 7z sub CPA maxim.
+          cu statusul de livrare final. Oprește = CPA 3z peste 1,5× CPA maxim și CPA 7z peste maxim. Redu = CPA 3z peste maxim și CPA 7z la cel puțin 85% din maxim. Scalează = 0,7×. Scalezi când CPA 3z e sub prag, cu minim 8-15 comenzi în 3 zile (în funcție de cheltuiala zilnică) și CPA 7z sub CPA maxim.
         </p>
       )}
     </div>

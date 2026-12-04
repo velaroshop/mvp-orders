@@ -239,19 +239,25 @@ export async function fetchAdStatuses(accessToken: string, adAccountId: string):
   return statuses;
 }
 
-/** Daily budget (lei) of every campaign that has one at campaign level (CBO); campaigns with ad set budgets are absent. */
-export async function fetchCampaignDailyBudgets(accessToken: string, adAccountId: string): Promise<Record<string, number>> {
-  const budgets: Record<string, number> = {};
-  let url = `${META_API_BASE}/${adAccountId}/campaigns?fields=id,daily_budget&limit=500&access_token=${accessToken}`;
+export interface MetaCampaignInfo {
+  /** Daily budget in lei when set at campaign level (CBO); absent for campaigns with ad set budgets */
+  dailyBudget: number | null;
+  createdTime: string | null;
+}
+
+/** Daily budget and creation time of every campaign of the account, by campaign id. */
+export async function fetchCampaignInfo(accessToken: string, adAccountId: string): Promise<Record<string, MetaCampaignInfo>> {
+  const info: Record<string, MetaCampaignInfo> = {};
+  let url = `${META_API_BASE}/${adAccountId}/campaigns?fields=id,daily_budget,created_time&limit=500&access_token=${accessToken}`;
   while (url) {
     const res = await fetch(url, { signal: AbortSignal.timeout(20_000) });
     if (!res.ok) break;
     const data = await res.json();
     // Meta returns the budget in minor units (bani)
-    for (const c of data.data || []) if (c.daily_budget) budgets[c.id] = Number(c.daily_budget) / 100;
+    for (const c of data.data || []) info[c.id] = { dailyBudget: c.daily_budget ? Number(c.daily_budget) / 100 : null, createdTime: c.created_time || null };
     url = data.paging?.next || "";
   }
-  return budgets;
+  return info;
 }
 
 async function fetchCampaignStatuses(

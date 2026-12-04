@@ -4,7 +4,7 @@
 // unless a manual return rate is set on the product (and 18% when there is neither). The CPA that gets compared to the thresholds comes from the last
 // closed days (ad spend / placed orders), so recent returns don't matter. Thresholds are rounded down to whole lei.
 
-import { minOrders3ForScale } from "@/lib/ads-verdict";
+import { REDUCE_CPA7_SHARE, minOrders3ForScale } from "@/lib/ads-verdict";
 
 export interface BreakEvenParams {
   vat: number;         // VAT applied to AOV: net = AOV / (1 + vat)
@@ -148,7 +148,7 @@ export function computeThreshold(
   };
 }
 
-export type VerdictCode = "stop" | "scale" | "hold" | "insufficient" | "nocost" | "nohistory" | "inactive";
+export type VerdictCode = "stop" | "reduce" | "scale" | "hold" | "insufficient" | "nocost" | "nohistory" | "inactive";
 
 export interface Verdict {
   code: VerdictCode;
@@ -182,8 +182,14 @@ export function decide(
   const stopAbove = t.stopAbove as number;
   const scaleBelow = t.scaleBelow as number;
 
-  if (w3.spend >= p.minSpendStopMult * max && (w3.orders === 0 || (w3.cpa as number) > stopAbove)) {
-    return { code: "stop", reason: `CPA 3z ${w3.cpa == null ? "fără comenzi" : w3.cpa.toFixed(1)} peste ${stopAbove.toFixed(1)}` };
+  // Stop needs both windows bad (3 weak days alone can be a fluctuation); reduce when the last 3 days are over the max and
+  // the 7 days are close to it. Same rules as the campaign verdicts (ads-verdict.ts).
+  const enoughSpend3 = w3.spend >= p.minSpendStopMult * max;
+  if (enoughSpend3 && (w3.orders === 0 || (w3.cpa as number) > stopAbove) && (w7.cpa == null || w7.cpa > max)) {
+    return { code: "stop", reason: `CPA 3z ${w3.cpa == null ? "fără comenzi" : w3.cpa.toFixed(1)} peste ${stopAbove.toFixed(1)}, CPA 7z ${w7.cpa == null ? "fără comenzi" : w7.cpa.toFixed(1)} peste ${max.toFixed(1)}` };
+  }
+  if (enoughSpend3 && w3.cpa != null && w3.cpa > max && w7.cpa != null && w7.cpa >= REDUCE_CPA7_SHARE * max) {
+    return { code: "reduce", reason: `CPA 3z ${w3.cpa.toFixed(1)} peste ${max.toFixed(1)}, CPA 7z ${w7.cpa.toFixed(1)} aproape de maxim: scade bugetul cu 20%` };
   }
   // Same rule as the campaign verdicts (ads-verdict.ts): scale on the last 3 days, with enough orders for the budget,
   // and the 7-day CPA under the CPA max only as a safety net. The daily budget of a product is its average 3-day spend.

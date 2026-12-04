@@ -4,6 +4,8 @@
 // unless a manual return rate is set on the product (and 18% when there is neither). The CPA that gets compared to the thresholds comes from the last
 // closed days (ad spend / placed orders), so recent returns don't matter. Thresholds are rounded down to whole lei.
 
+import { minOrders3ForScale } from "@/lib/ads-verdict";
+
 export interface BreakEvenParams {
   vat: number;         // VAT applied to AOV: net = AOV / (1 + vat)
   courierPack: number; // courier + packaging per shipped order (no VAT)
@@ -12,7 +14,7 @@ export interface BreakEvenParams {
   stopMult: number;
   scaleMult: number;
   minOrdersThreshold: number; // mature orders below this => unreliable threshold
-  minOrdersScale: number;     // orders in the 7-day window needed to recommend scaling
+  minOrdersScale: number;     // no longer used by decide(): scaling needs minOrders3ForScale() orders in 3 days
   minSpendStopMult: number;   // spend in the 3-day window needed to recommend stopping, as multiple of CPA max
   defaultReturnRate: number;  // used when a product has no manual return rate and no order with a final status yet
 }
@@ -183,14 +185,21 @@ export function decide(
   if (w3.spend >= p.minSpendStopMult * max && (w3.orders === 0 || (w3.cpa as number) > stopAbove)) {
     return { code: "stop", reason: `CPA 3z ${w3.cpa == null ? "fără comenzi" : w3.cpa.toFixed(1)} peste ${stopAbove.toFixed(1)}` };
   }
-  if (w7.orders >= p.minOrdersScale && (w7.cpa as number) < scaleBelow && w3.orders >= 1 && (w3.cpa as number) < max) {
-    return { code: "scale", reason: `CPA 7z ${(w7.cpa as number).toFixed(1)} sub ${scaleBelow.toFixed(1)}, 3z sub CPA maxim` };
+  // Same rule as the campaign verdicts (ads-verdict.ts): scale on the last 3 days, with enough orders for the budget,
+  // and the 7-day CPA under the CPA max only as a safety net. The daily budget of a product is its average 3-day spend.
+  const need = minOrders3ForScale(w3.spend / 3, scaleBelow);
+  if (w3.cpa != null && w3.cpa < scaleBelow) {
+    if (w3.orders >= need && w7.cpa != null && w7.cpa < max) {
+      return { code: "scale", reason: `CPA 3z ${w3.cpa.toFixed(1)} sub ${scaleBelow.toFixed(1)}, ${w3.orders} comenzi (minim ${need}), 7z sub CPA maxim` };
+    }
   }
   if (w3.cpa != null && w3.cpa > stopAbove) {
     return { code: "insufficient", reason: "CPA 3z mare, dar cheltuiala e încă prea mică pentru decizie" };
   }
-  if (w7.cpa != null && w7.cpa < scaleBelow) {
-    return { code: "insufficient", reason: `CPA 7z bun, dar sub ${p.minOrdersScale} comenzi sau 3z nu confirmă` };
+  if (w3.cpa != null && w3.cpa < scaleBelow) {
+    return w3.orders < need
+      ? { code: "insufficient", reason: `CPA 3z bun, dar doar ${w3.orders} comenzi în 3 zile (minim ${need} pentru acest buget)` }
+      : { code: "insufficient", reason: `CPA 3z bun, dar CPA 7z ${w7.cpa == null ? "fără comenzi" : w7.cpa.toFixed(1)} nu e sub CPA maxim (${max.toFixed(1)})` };
   }
   return { code: "hold", reason: "Între praguri" };
 }

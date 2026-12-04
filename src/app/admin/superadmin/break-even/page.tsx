@@ -248,7 +248,7 @@ export default function BreakEvenPage() {
         <p className="text-xs text-zinc-400">
           CPA 3z: {fmtDate(data.periods.start3)}–{fmtDate(data.periods.lastDay)}, CPA 7z: {fmtDate(data.periods.start7)}–{fmtDate(data.periods.lastDay)}
           (între paranteze: comenzi directe plasate; comenzile introduse manual din parțiale nu intră în calcul, sunt doar menționate). Pragurile vin din comenzile {fmtDate(data.periods.matureFrom)}–{fmtDate(data.periods.matureTo)},
-          cu statusul de livrare final. Oprește = 1,5× CPA maxim, scalează = 0,7×.
+          cu statusul de livrare final. Oprește = 1,5× CPA maxim, scalează = 0,7×. Scalezi când CPA 3z e sub prag, cu minim 8-15 comenzi în 3 zile (în funcție de cheltuiala zilnică) și CPA 7z sub CPA maxim.
         </p>
       )}
     </div>

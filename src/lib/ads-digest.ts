@@ -213,7 +213,7 @@ export async function buildAdsDigest(organizationId: string, now = new Date()): 
     const rows = toWatch.map((c) => {
       const cpa3 = c.recent3 && c.recent3.orders > 0 ? c.recent3.spend / c.recent3.orders : null;
       return `<tr>
-        <td style="padding:9px 8px;border-bottom:1px solid #f1f5f9;font-size:13px;color:#0f172a;font-weight:600;">${esc(c.name)}<div style="font-size:11px;color:#64748b;font-weight:400;">${esc(c.product ?? c.slug)}</div></td>
+        <td style="padding:9px 8px;border-bottom:1px solid #f1f5f9;font-size:13px;color:#0f172a;font-weight:600;">${esc(c.name)}<div style="font-size:11px;color:#64748b;font-weight:400;">${esc(c.product ?? c.slug)}</div>${c.nearScale && cpa3 !== null && c.scaleBelow !== null ? `<div style="font-size:11px;color:${COLORS.scale.main};font-weight:600;margin-top:2px;">La limita scalării: CPA 3 zile ${cpa3.toFixed(1).replace(".", ",")} față de ${c.scaleBelow} (prag rotunjit în jos). Restul condițiilor sunt îndeplinite; poți scala prudent, +10-15%, o singură dată.</div>` : ""}</td>
         <td style="padding:9px 8px;border-bottom:1px solid #f1f5f9;font-size:13px;color:#0f172a;text-align:right;white-space:nowrap;">${c.cpa === null ? "–" : lei(c.cpa)}</td>
         <td style="padding:9px 8px;border-bottom:1px solid #f1f5f9;font-size:13px;color:${cpa3 !== null && c.cpaMax !== null && cpa3 > c.cpaMax ? "#b91c1c" : "#0f172a"};text-align:right;white-space:nowrap;">${cpa3 === null ? "–" : lei(cpa3)}</td>
         <td style="padding:9px 8px;border-bottom:1px solid #f1f5f9;font-size:13px;color:#64748b;text-align:right;white-space:nowrap;">${c.scaleBelow ?? "–"} / ${c.cpaMax ?? "–"}</td>

@@ -2,7 +2,7 @@ import { supabaseAdmin } from "@/lib/supabase";
 import { bucharestDateKey, bucharestDayEndIso, bucharestDayStartIso, shiftDateKey } from "@/lib/romania-time";
 import { fetchAdInsights, fetchAdStatuses, fetchBudgetChanges, fetchCampaignInfo, type MetaAdInsightRow, type MetaCampaignInfo, type MetaBudgetChange } from "@/lib/meta-ads";
 import { loadBreakEven } from "@/lib/break-even-data";
-import { COOLDOWN_DAYS, buildAdIndex, cpaTrend, diagnose, judgeAd, normalizeKey, resolveAd, type AdThresholds, type Funnel } from "@/lib/ads-verdict";
+import { COOLDOWN_DAYS, buildAdIndex, cpaTrend, diagnose, judgeAd, minOrders3ForScale, normalizeKey, resolveAd, type AdThresholds, type Funnel } from "@/lib/ads-verdict";
 
 const PAGE_SIZE = 1000;
 const MAX_ROWS = 50000;
@@ -260,6 +260,13 @@ export async function buildAds(organizationId: string, from: string, to: string,
       const launchedOn = createdOn && createdOn > shiftDateKey(todayKey, -3) ? createdOn : null;
       const verdict = judgeAd({ spend, visits: agg.visits, orders: agg.ordered, active, thresholds, minOrdersScale: 10, scaleOnRecent3: true, dailyBudget: campaignInfo[cid]?.dailyBudget ?? null, launchedOn, recent3, cooldown });
       const trend = cpaTrend(spend, agg.ordered, prevSpend, prevCampaignOrders.get(cid) ?? 0);
+      // Just above the scale threshold (up to 5%) while everything else for scaling holds: the email points it out, the verdict stays "watch"
+      const cpa3 = recent3 && recent3.orders > 0 ? recent3.spend / recent3.orders : null;
+      const nearScale =
+        verdict.code === "watch" && thresholds !== null && cpa3 !== null && recent3 !== null && agg.ordered > 0 &&
+        cpa3 >= thresholds.scaleBelow && cpa3 <= thresholds.scaleBelow * 1.05 &&
+        recent3.orders >= minOrders3ForScale(campaignInfo[cid]?.dailyBudget ?? null, thresholds.scaleBelow) &&
+        spend / agg.ordered < thresholds.cpaMax && !cooldown && !launchedOn;
       const idle = inCampaign.filter((a) => a.spend > 0 && !matchedAdIds.has(a.adId));
       return {
         key: cid,
@@ -277,6 +284,7 @@ export async function buildAds(organizationId: string, from: string, to: string,
         scaleBelow: thresholds?.scaleBelow ?? null,
         stopAbove: thresholds?.stopAbove ?? null,
         verdict,
+        nearScale,
         trend: trend.trend,
         trendPct: trend.changePct,
         recent3,

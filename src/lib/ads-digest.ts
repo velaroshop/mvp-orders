@@ -170,6 +170,10 @@ export async function buildAdsDigest(organizationId: string, now = new Date()): 
     ? "Oprește mai întâi ce pierde bani, apoi scalează ce câștigă."
     : counts.stop
     ? "Scade bugetul sau oprește campaniile de mai jos."
+    : counts.reduce && counts.scale
+    ? "Scade mai întâi bugetul unde ultimele 3 zile sunt peste cost, apoi crește gradual unde e indicat."
+    : counts.reduce
+    ? "Scade bugetul cu 20% pe campaniile de mai jos, o singură dată."
     : "Crește bugetul gradual, după cum e indicat pe fiecare campanie.";
 
   const headBlock = `

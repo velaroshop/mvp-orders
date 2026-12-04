@@ -1,7 +1,8 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Upload, Loader2 } from "lucide-react";
+import { Upload, Loader2, Images } from "lucide-react";
+import ImageLibraryModal from "@/components/page-editor/ImageLibraryModal";
 
 interface ImageUploadInputProps {
   value: string;
@@ -28,6 +29,7 @@ export default function ImageUploadInput({
 }: ImageUploadInputProps) {
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [libraryOpen, setLibraryOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   async function handleFileSelected(file: File) {
@@ -99,7 +101,31 @@ export default function ImageUploadInput({
             {uploading ? "Se încarcă..." : "Upload"}
           </span>
         </button>
+
+        {/* Pick one of the organization's already uploaded images */}
+        <button
+          type="button"
+          onClick={() => setLibraryOpen(true)}
+          disabled={disabled || uploading}
+          className="btn btn-secondary btn-sm shrink-0 gap-1.5"
+          title="Alege din imaginile încărcate"
+        >
+          <Images className="w-3.5 h-3.5" />
+          <span className="hidden sm:inline">Bibliotecă</span>
+        </button>
       </div>
+
+      {libraryOpen && (
+        <ImageLibraryModal
+          endpoint="/api/images/library"
+          onClose={() => setLibraryOpen(false)}
+          onPick={(image) => {
+            setLibraryOpen(false);
+            setUploadError(null);
+            onChange(image.url);
+          }}
+        />
+      )}
 
       {uploadError && <p className="text-xs text-red-400">{uploadError}</p>}
 

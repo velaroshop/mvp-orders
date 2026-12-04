@@ -13,7 +13,10 @@ interface LibraryImage {
 export default function ImageLibraryModal({
   onPick,
   onClose,
+  endpoint = "/api/own-pages/images",
 }: {
+  /** Listing endpoint; the default serves the own-pages bucket, the other one the organization's product/upsell images */
+  endpoint?: string;
   onPick: (image: { url: string; width: number; height: number }) => void;
   onClose: () => void;
 }) {
@@ -42,7 +45,7 @@ export default function ImageLibraryModal({
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`/api/own-pages/images?q=${encodeURIComponent(search)}&offset=${offset}`);
+      const res = await fetch(`${endpoint}?q=${encodeURIComponent(search)}&offset=${offset}`);
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Nu am putut încărca imaginile");
       setItems((prev) => (offset === 0 ? data.items : [...prev, ...data.items]));

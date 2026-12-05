@@ -53,7 +53,7 @@ function parseUpsells(value: unknown): { productSku?: string; quantity?: number 
 
 /**
  * GET /api/superadmin/profit
- * Net profit per month. Days after the cutoff (the day before the latest order day that has a returned parcel) are left
+ * Net profit per month. Days after the cutoff (the day before the latest order day that has a returned or returning parcel) are left
  * out: returns arrive weeks later, so those days would look better than they are. Read-only. Superadmin only.
  */
 export async function GET() {
@@ -98,13 +98,14 @@ export async function GET() {
       fixedMonthly,
     };
 
-    // Cutoff: the day before the latest order day with a returned parcel
+    // Cutoff: the day before the latest order day with a returned parcel. "Returning" counts like "Returned": the parcel is on its way
+    // back and will turn into Returned when it is scanned at the warehouse, so the return is already known
     const { data: lastReturned } = await supabaseAdmin
       .from("orders")
       .select("created_at")
       .eq("organization_id", organizationId)
       .neq("status", "testing")
-      .eq("tracking_status", "Returned")
+      .in("tracking_status", ["Returned", "Returning"])
       .order("created_at", { ascending: false })
       .limit(1);
     const cutoff = lastReturned && lastReturned[0] ? shiftDateKey(bucharestDateKey(new Date(lastReturned[0].created_at)), -1) : null;

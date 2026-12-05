@@ -56,6 +56,9 @@ const MONTH_NAMES = ["ianuarie", "februarie", "martie", "aprilie", "mai", "iunie
 const money = (n: number) => `${Math.round(n).toLocaleString("ro-RO")} lei`;
 const signed = (n: number) => `${n < 0 ? "−" : ""}${Math.abs(Math.round(n)).toLocaleString("ro-RO")} lei`;
 const monthLabel = (key: string) => `${MONTH_NAMES[Number(key.slice(5, 7)) - 1]} ${key.slice(0, 4)}`;
+// Profit as a share of the net revenue (collected money without VAT: delivered parcels plus the estimated share of those in transit),
+// not of the orders placed: returns never bring money
+const margin = (r: { profit: number; revenueNet: number }) => (r.revenueNet > 0 ? `${((r.profit / r.revenueNet) * 100).toFixed(1).replace(".", ",")}%` : "—");
 const shortDate = (day: string) => `${Number(day.slice(8, 10))} ${MONTH_NAMES[Number(day.slice(5, 7)) - 1].slice(0, 3)}`;
 
 function Line({ label, value, hint, strong }: { label: string; value: string; hint?: string; strong?: boolean }) {
@@ -211,6 +214,7 @@ export default function ProfitPage() {
                   <th className="px-4 py-2.5 font-medium text-right">Comenzi</th>
                   <th className="px-4 py-2.5 font-medium text-right">Venit net</th>
                   <th className="px-4 py-2.5 font-medium text-right">Profit net</th>
+                  <th className="px-4 py-2.5 font-medium text-right" title="Profit net / venit net (încasări fără TVA)">Marjă</th>
                 </tr>
               </thead>
               <tbody>
@@ -237,6 +241,7 @@ export default function ProfitPage() {
                     <td className={`px-4 py-2.5 text-right font-semibold ${m.result ? (m.result.profit < 0 ? "text-red-400" : "text-emerald-400") : "text-zinc-400"}`}>
                       {m.result ? signed(m.result.profit) : "—"}
                     </td>
+                    <td className={`px-4 py-2.5 text-right ${m.result ? (m.result.profit < 0 ? "text-red-400" : "text-emerald-400") : "text-zinc-400"}`}>{m.result ? margin(m.result) : "—"}</td>
                   </tr>
                 ))}
               </tbody>
@@ -261,6 +266,7 @@ export default function ProfitPage() {
                 <Line label="− Reclame Meta" value={money(r.ads)} />
                 <Line label="− Costuri fixe" value={money(r.fixed)} />
                 <Line label="Profit net" value={signed(r.profit)} strong />
+                <Line label="Marjă de profit" value={margin(r)} hint="profit net / venit net (încasări fără TVA)" />
                 {r.estimate.parcels > 0 && (
                   <p className="text-xs text-zinc-400 mt-2">
                     Din care estimat: {signed(r.estimate.profit)}, din {r.estimate.parcels} colete încă în livrare.

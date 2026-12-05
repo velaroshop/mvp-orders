@@ -1361,14 +1361,22 @@ export default function OwnOrderForm({
           onKeyDown={(e) => {
             if (e.key === "Enter" && (e.target as HTMLElement).tagName !== "BUTTON") {
               e.preventDefault();
-              // "Go/Done" on the keyboard of the last field: it does not submit (no accidental orders), it closes the
-              // keyboard and brings the submit button into view
+              // "Go/Done" on the keyboard of the last field: it does not submit, it closes the keyboard and moves on to the next
+              // section below the address (offers or upsells, whichever comes next on screen), so nothing is skipped
               const target = e.target as HTMLElement;
               if (target.getAttribute("data-last-field") === "true") {
                 logEvent("enter_last_field");
-                const form = e.currentTarget;
+                const section = target.closest<HTMLElement>("[data-delivery-section]");
                 target.blur();
-                window.setTimeout(() => form.querySelector<HTMLElement>('button[type="submit"]')?.scrollIntoView({ behavior: "smooth", block: "center" }), 250);
+                window.setTimeout(() => {
+                  const parent = section?.parentElement;
+                  if (!section || !parent) return;
+                  const ordered = (Array.from(parent.children) as HTMLElement[])
+                    .map((el, i) => ({ el, order: Number(getComputedStyle(el).order) || 0, i }))
+                    .sort((a, b) => a.order - b.order || a.i - b.i)
+                    .map((x) => x.el);
+                  ordered[ordered.indexOf(section) + 1]?.scrollIntoView({ behavior: "smooth", block: "start" });
+                }, 250);
               }
             }
           }}
@@ -1385,7 +1393,7 @@ export default function OwnOrderForm({
           )}
 
           {/* Delivery Information */}
-          <div className={isV2 ? "p-2.5 sm:p-3" : "p-3 sm:p-4"} style={isV2 ? { order: 3 } : undefined}>
+          <div data-delivery-section className={isV2 ? "p-2.5 sm:p-3" : "p-3 sm:p-4"} style={isV2 ? { order: 3 } : undefined}>
             <h2 className="text-lg sm:text-xl font-bold text-zinc-900 mb-2 sm:mb-3 text-center">
               Introduceți datele de livrare
             </h2>

@@ -1413,8 +1413,19 @@ function WidgetFormContent() {
                     .map((el, i) => ({ el, order: Number(getComputedStyle(el).order) || 0, i }))
                     .sort((a, b) => a.order - b.order || a.i - b.i)
                     .map((x) => x.el);
-                  ordered[ordered.indexOf(section) + 1]?.scrollIntoView({ behavior: "smooth", block: "start" });
-                }, 250);
+                  const next = ordered[ordered.indexOf(section) + 1];
+                  if (!next) return;
+                  // A fixed or sticky bar at the top of the screen (offer timer, header) would cover the section: leave room for it
+                  let offset = 0;
+                  for (let el = document.elementFromPoint(window.innerWidth / 2, 4) as HTMLElement | null; el && el !== document.body; el = el.parentElement) {
+                    const position = getComputedStyle(el).position;
+                    if (position === "fixed" || position === "sticky") {
+                      offset = Math.max(offset, el.getBoundingClientRect().bottom);
+                    }
+                  }
+                  next.style.scrollMarginTop = `${Math.round(offset) + 12}px`;
+                  next.scrollIntoView({ behavior: "smooth", block: "start" });
+                }, 350);
               }
             }
           }}

@@ -29,7 +29,7 @@ export async function POST(
     const body = await request.json();
 
     // Data from modal
-    const { fullName, phone, county, city, address, addressDetails, selectedOffer, orderNote } = body as {
+    const { fullName, phone, county, city, address, addressDetails, selectedOffer, orderNote, variationProductId } = body as {
       fullName: string;
       phone: string;
       county: string;
@@ -38,6 +38,7 @@ export async function POST(
       addressDetails?: string;
       selectedOffer: OfferCode;
       orderNote?: string;
+      variationProductId?: string; // chosen by the agent when the customer did not pick a variation
     };
 
     // Validate required fields
@@ -113,6 +114,35 @@ export async function POST(
     } else if (selectedOffer === "offer_3") {
       quantity = landingPage.quantity_offer_3 || 3;
       price = landingPage.price_3 || 0;
+    }
+
+    // Variations: a product that has them ships the chosen variation (own SKU), never the generic product.
+    // The customer's choice is kept when it covers exactly the offer quantity; otherwise the agent picks one for the whole quantity.
+    let selectedVariations: { productId: string; name: string; sku: string; quantity: number }[] | null = null;
+    if (landingPage.product_id) {
+      const { data: variationRows } = await supabaseAdmin
+        .from("products")
+        .select("id, name, sku, in_stock")
+        .eq("parent_product_id", landingPage.product_id)
+        .neq("status", "inactive");
+      const options = variationRows || [];
+      if (options.length > 0) {
+        const fromCustomer = (Array.isArray(partialOrder.selected_variations) ? partialOrder.selected_variations : []) as { productId: string; name: string; sku: string; quantity: number }[];
+        const customerTotal = fromCustomer.reduce((sum, v) => sum + (Number(v.quantity) || 0), 0);
+        const customerValid = fromCustomer.length > 0 && customerTotal === quantity && fromCustomer.every((v) => options.some((o) => o.id === v.productId));
+        if (customerValid && !variationProductId) {
+          selectedVariations = fromCustomer;
+        } else {
+          const chosen = options.find((o) => o.id === variationProductId);
+          if (!chosen) {
+            return NextResponse.json({ error: "Alege variația produsului înainte de confirmare." }, { status: 400 });
+          }
+          if (chosen.in_stock === false) {
+            return NextResponse.json({ error: `Variația „${chosen.name}” nu este în stoc.` }, { status: 400 });
+          }
+          selectedVariations = [{ productId: chosen.id, name: chosen.name, sku: chosen.sku, quantity }];
+        }
+      }
     }
 
     // Calculate upsells total
@@ -196,6 +226,7 @@ export async function POST(
         product_name: landingPage.products?.name || partialOrder.product_name,
         product_sku: landingPage.products?.sku || partialOrder.product_sku,
         product_quantity: quantity,
+        selected_variations: selectedVariations,
         upsells: partialOrder.upsells || [],
         subtotal: subtotal,
         shipping_cost: shippingCost,

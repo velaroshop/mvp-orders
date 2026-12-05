@@ -20,6 +20,7 @@ export interface ConfirmPartialData {
   addressDetails?: string;
   selectedOffer: OfferCode;
   orderNote?: string;
+  variationProductId?: string;
 }
 
 export default function ConfirmPartialOrderModal({
@@ -39,6 +40,7 @@ export default function ConfirmPartialOrderModal({
   const [noteLine1, setNoteLine1] = useState("");
   const [noteLine2, setNoteLine2] = useState("");
   const [isPhoneEditable, setIsPhoneEditable] = useState(false);
+  const [variationProductId, setVariationProductId] = useState("");
   const [duplicateInfo, setDuplicateInfo] = useState<{
     hasOrders: boolean;
     ordersCount: number;
@@ -50,6 +52,7 @@ export default function ConfirmPartialOrderModal({
     county?: string;
     city?: string;
     address?: string;
+    variation?: string;
   }>({});
 
   const MAX_NOTE_CHARS = 30;
@@ -78,6 +81,7 @@ export default function ConfirmPartialOrderModal({
       setSelectedOffer(partialOrder.offerCode || "offer_1");
       setNoteLine1("");
       setNoteLine2("");
+      setVariationProductId("");
 
       // Validate phone immediately when modal opens
       const phoneError = validatePhone(phoneValue);
@@ -104,6 +108,14 @@ export default function ConfirmPartialOrderModal({
     }
   }
 
+  // A product with variations ships the chosen variation. The customer's choice counts when it covers the whole quantity;
+  // otherwise the agent picks one while on the phone (the offer and quantity stay as the customer chose them)
+  const variationOptions = partialOrder?.variationOptions ?? [];
+  const customerVariations = partialOrder?.selectedVariations ?? [];
+  const customerVariationsTotal = customerVariations.reduce((sum, v) => sum + (Number(v.quantity) || 0), 0);
+  const customerChoiceValid = customerVariations.length > 0 && customerVariationsTotal === (partialOrder?.productQuantity ?? 0);
+  const needsVariationChoice = variationOptions.length > 0 && !customerChoiceValid;
+
   function validateForm(): boolean {
     const newErrors: typeof errors = {};
 
@@ -126,6 +138,10 @@ export default function ConfirmPartialOrderModal({
 
     if (!address.trim()) {
       newErrors.address = "Adresa este obligatorie";
+    }
+
+    if (needsVariationChoice && !variationProductId) {
+      newErrors.variation = "Alege variația produsului";
     }
 
     setErrors(newErrors);
@@ -160,6 +176,7 @@ export default function ConfirmPartialOrderModal({
       addressDetails: addressDetails.trim() || undefined,
       selectedOffer,
       orderNote: note || undefined,
+      variationProductId: needsVariationChoice ? variationProductId : undefined,
     });
   }
 
@@ -469,6 +486,38 @@ export default function ConfirmPartialOrderModal({
                     {partialOrder?.subtotal !== undefined && (
                       <div className="text-emerald-400 text-xs mt-0.5 font-medium">
                         {partialOrder.subtotal.toFixed(2)} RON
+                      </div>
+                    )}
+                    {variationOptions.length > 0 && customerChoiceValid && (
+                      <div className="mt-1.5 space-y-0.5">
+                        {customerVariations.map((v, idx) => (
+                          <div key={idx} className="text-xs text-sky-300">
+                            Variație: {v.name} <span className="text-zinc-400">· {v.sku} × {v.quantity}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    {needsVariationChoice && (
+                      <div className="mt-2">
+                        <div className="text-xs text-amber-400 mb-1">
+                          Variație neselectată. Întreab-o pe client și alege-o aici; cantitatea rămâne {partialOrder?.productQuantity ?? 1} buc.
+                        </div>
+                        <select
+                          value={variationProductId}
+                          onChange={(e) => {
+                            setVariationProductId(e.target.value);
+                            setErrors((prev) => ({ ...prev, variation: undefined }));
+                          }}
+                          className={`w-full bg-zinc-900 border rounded-md px-2 py-1.5 text-sm text-white ${errors.variation ? "border-red-500" : "border-zinc-600"}`}
+                        >
+                          <option value="">Alege variația…</option>
+                          {variationOptions.map((o) => (
+                            <option key={o.productId} value={o.productId} disabled={!o.inStock}>
+                              {o.name} ({o.sku}){o.inStock ? "" : " — fără stoc"}
+                            </option>
+                          ))}
+                        </select>
+                        {errors.variation && <p className="text-xs text-red-400 mt-1">{errors.variation}</p>}
                       </div>
                     )}
                   </div>

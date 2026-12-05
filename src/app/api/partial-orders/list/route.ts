@@ -87,8 +87,28 @@ export async function GET(request: Request) {
     // Fetch landing pages with stores for current page only
     const { data: landingPagesData } = await supabaseAdmin
       .from("landing_pages")
-      .select("slug, stores(url)")
+      .select("slug, product_id, stores(url)")
       .in("slug", landingKeys);
+
+    // Variations of the products of these landing pages (children of the product), to show the choice or let the agent pick one
+    const productIds = [...new Set((landingPagesData || []).map((lp: any) => lp.product_id).filter(Boolean))] as string[];
+    const { data: variationRows } = productIds.length
+      ? await supabaseAdmin
+          .from("products")
+          .select("id, name, sku, in_stock, parent_product_id, variation_display_order")
+          .in("parent_product_id", productIds)
+          .neq("status", "inactive")
+          .order("variation_display_order", { ascending: true })
+      : { data: [] as any[] };
+    const variationsByProduct = new Map<string, { productId: string; name: string; sku: string; inStock: boolean }[]>();
+    for (const v of variationRows || []) {
+      const list = variationsByProduct.get(v.parent_product_id) || [];
+      list.push({ productId: v.id, name: v.name, sku: v.sku, inStock: v.in_stock !== false });
+      variationsByProduct.set(v.parent_product_id, list);
+    }
+    const variationsByLanding = new Map<string, { productId: string; name: string; sku: string; inStock: boolean }[]>(
+      (landingPagesData || []).map((lp: any) => [lp.slug, variationsByProduct.get(lp.product_id) || []])
+    );
 
     // Create a map of landing_key -> store_url
     const storeUrlMap = new Map<string, string | null>(
@@ -126,6 +146,8 @@ export async function GET(request: Request) {
       updatedAt: row.updated_at,
       abandonedAt: row.abandoned_at,
       storeUrl: storeUrlMap.get(row.landing_key) || null,
+      selectedVariations: Array.isArray(row.selected_variations) ? row.selected_variations : [],
+      variationOptions: variationsByLanding.get(row.landing_key) || [],
     }));
 
     return NextResponse.json({

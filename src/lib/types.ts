@@ -156,6 +156,8 @@ export interface PartialOrder {
   abandonedAt?: string;
   storeUrl?: string | null; // URL of the store from which the partial order originated
   selectedVariations?: SelectedVariation[];
+  /** Variations of the landing page's product (empty when the product has none): the agent picks one when the customer did not */
+  variationOptions?: { productId: string; name: string; sku: string; inStock: boolean }[];
 }
 
 export interface OrganizationMember {

@@ -767,6 +767,8 @@ export default function OwnOrderForm({
     // A whole number that arrives with the country prefix (autofill, paste) goes back to the national form 07xx...
     if (/^0040\d{9}$/.test(digitsOnly)) digitsOnly = `0${digitsOnly.slice(4)}`;
     else if (/^40\d{9}$/.test(digitsOnly)) digitsOnly = `0${digitsOnly.slice(2)}`;
+    // "+40" followed by the national 0 ("+40 0745 ...") arrives as 400745...
+    else if (/^400\d{9}$/.test(digitsOnly)) digitsOnly = `0${digitsOnly.slice(3)}`;
     const limited = digitsOnly.slice(0, 16);
     setPhone(limited);
   }

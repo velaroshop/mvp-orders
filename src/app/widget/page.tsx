@@ -1399,6 +1399,15 @@ function WidgetFormContent() {
           onKeyDown={(e) => {
             if (e.key === "Enter" && (e.target as HTMLElement).tagName !== "BUTTON") {
               e.preventDefault();
+              // "Go/Done" on the keyboard of the last field: it does not submit (no accidental orders), it closes the
+              // keyboard and brings the submit button into view
+              const target = e.target as HTMLElement;
+              if (target.getAttribute("data-last-field") === "true") {
+                logEvent("enter_last_field");
+                const form = e.currentTarget;
+                target.blur();
+                window.setTimeout(() => form.querySelector<HTMLElement>('button[type="submit"]')?.scrollIntoView({ behavior: "smooth", block: "center" }), 250);
+              }
             }
           }}
           noValidate
@@ -1627,6 +1636,8 @@ function WidgetFormContent() {
                 <input
                   type="text"
                   value={address}
+                  data-last-field="true"
+                  enterKeyHint="done"
                   onChange={(e) => {
                     setAddress(toTitleCase(e.target.value));
                     // Clear error when user starts typing

@@ -9,6 +9,7 @@ const VALID_EVENT_TYPES = [
   "submit_success",
   "submit_error",
   "redirect_sent",
+  "enter_last_field",
 ] as const;
 
 type EventType = typeof VALID_EVENT_TYPES[number];

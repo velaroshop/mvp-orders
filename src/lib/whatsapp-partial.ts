@@ -475,8 +475,8 @@ export async function handlePartialThink(partial: any): Promise<string | null> {
 
 /** One of the three reason buttons: saved on the partial order; the agent sees it before calling. */
 export async function handlePartialReason(partial: any, payload: string): Promise<string> {
+  if (!Object.hasOwn(REASON_PAYLOADS, payload)) return PARTIAL_THINK_REPLY;
   const choice = REASON_PAYLOADS[payload];
-  if (!choice) return PARTIAL_THINK_REPLY;
   if (partial.converted_to_order_id) return PARTIAL_ALREADY_REPLY;
   await supabaseAdmin
     .from("partial_orders")

@@ -152,6 +152,7 @@ export async function GET(request: Request) {
       whatsappConfirmedAt: row.whatsapp_confirmed_at ?? null,
       whatsappDeclinedAt: row.whatsapp_declined_at ?? null,
       whatsappReply: row.whatsapp_reply ?? null,
+      whatsappDeclineReason: row.whatsapp_decline_reason ?? null,
     }));
 
     return NextResponse.json({

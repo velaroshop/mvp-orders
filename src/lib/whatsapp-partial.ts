@@ -22,7 +22,32 @@ export const THINK_PAYLOAD = "think_partial";
 
 export const PARTIAL_YES_REPLY = "Mulțumim! Comanda ta a fost înregistrată. Un agent te va suna pentru confirmarea ei.";
 export const PARTIAL_ALREADY_REPLY = "Comanda ta este deja înregistrată. Un agent te va suna pentru confirmare.";
-export const PARTIAL_THINK_REPLY = "În regulă! Dacă te hotărăști, ne poți răspunde aici sau te sunăm noi.";
+export const PARTIAL_THINK_REPLY = "În regulă, mulțumim! Un agent te va suna pentru comanda ta.";
+
+// "Mă mai gândesc" is followed by one question with three buttons: why is the customer hesitating
+export const REASON_PRICE_PAYLOAD = "reason_price";
+export const REASON_PRODUCT_PAYLOAD = "reason_product";
+export const REASON_LATER_PAYLOAD = "reason_later";
+export const REASON_PAYLOADS: Record<string, { reason: string; reply: string }> = {
+  [REASON_PRICE_PAYLOAD]: {
+    reason: "price",
+    reply: "Mulțumim că ne-ai spus! Un agent te va suna și îți va explica tot ce ține de preț și livrare.",
+  },
+  [REASON_PRODUCT_PAYLOAD]: {
+    reason: "product",
+    reply: "Mulțumim! Un agent te va suna și îți va răspunde la întrebările despre produs.",
+  },
+  [REASON_LATER_PAYLOAD]: {
+    reason: "later",
+    reply: "Nicio problemă, mulțumim! Un agent te va suna și veți stabili împreună când finalizezi comanda.",
+  },
+};
+const REASON_QUESTION = "În regulă, mulțumim! Ca să înțelegem exact, ce te face să te mai gândești?";
+const REASON_BUTTONS = [
+  { title: "Prețul / livrarea", id: REASON_PRICE_PAYLOAD },
+  { title: "Întrebări despre produs", id: REASON_PRODUCT_PAYLOAD },
+  { title: "Comand mai târziu", id: REASON_LATER_PAYLOAD },
+];
 
 const MIN_AGE_MS = 10 * 60 * 1000; // same wait as the confirm button in the partials list
 const MIN_IDLE_MS = 3 * 60 * 1000; // the customer may still be typing
@@ -371,14 +396,93 @@ export async function handlePartialFinalize(partial: any): Promise<string> {
   return PARTIAL_YES_REPLY;
 }
 
-/** "Mă mai gândesc": the partial stays in the agent's list, with a marker. */
-export async function handlePartialThink(partial: any): Promise<string> {
+// Content with the three reason buttons: created once through the Twilio API and its SID kept in settings
+async function reasonContentSid(organizationId: string, accountSid: string, authToken: string): Promise<string | null> {
+  if (process.env.TWILIO_WA_PARTIAL_REASON_SID) return process.env.TWILIO_WA_PARTIAL_REASON_SID;
+
+  const { data: settings } = await supabaseAdmin
+    .from("settings")
+    .select("whatsapp_reason_content_sid")
+    .eq("organization_id", organizationId)
+    .maybeSingle();
+  if (settings?.whatsapp_reason_content_sid) return settings.whatsapp_reason_content_sid;
+
+  const res = await fetch("https://content.twilio.com/v1/Content", {
+    method: "POST",
+    headers: {
+      Authorization: `Basic ${Buffer.from(`${accountSid}:${authToken}`).toString("base64")}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      friendly_name: "partial_order_reason",
+      language: "ro",
+      types: { "twilio/quick-reply": { body: REASON_QUESTION, actions: REASON_BUTTONS } },
+    }),
+    signal: AbortSignal.timeout(10_000),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.sid) throw new Error(`Twilio content ${res.status}: ${data.message || "unknown error"}`);
+
+  await supabaseAdmin
+    .from("settings")
+    .update({ whatsapp_reason_content_sid: data.sid })
+    .eq("organization_id", organizationId);
+  return data.sid;
+}
+
+async function sendReasonQuestion(partial: any): Promise<boolean> {
+  const accountSid = process.env.TWILIO_ACCOUNT_SID;
+  const authToken = process.env.TWILIO_AUTH_TOKEN;
+  const from = process.env.TWILIO_WHATSAPP_FROM;
+  const to = toRomanianMobileE164(partial.phone || "");
+  if (!accountSid || !authToken || !from || !to) return false;
+
+  try {
+    const contentSid = await reasonContentSid(partial.organization_id, accountSid, authToken);
+    if (!contentSid) return false;
+    const res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${accountSid}/Messages.json`, {
+      method: "POST",
+      headers: {
+        Authorization: `Basic ${Buffer.from(`${accountSid}:${authToken}`).toString("base64")}`,
+        "Content-Type": "application/x-www-form-urlencoded",
+      },
+      body: new URLSearchParams({ From: from, To: `whatsapp:${to}`, ContentSid: contentSid }),
+      signal: AbortSignal.timeout(10_000),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.sid) throw new Error(`Twilio ${res.status}: ${data.message || "unknown error"}`);
+    return true;
+  } catch (err) {
+    console.error("[WhatsApp Partial] Reason question failed:", { partialId: partial.id, error: String(err) });
+    return false;
+  }
+}
+
+/**
+ * "Mă mai gândesc": the partial stays in the agent's list, with a marker, and the customer is asked why
+ * (one message with three buttons). Returns the reply text for the customer, or null when the question was sent instead.
+ */
+export async function handlePartialThink(partial: any): Promise<string | null> {
   if (partial.converted_to_order_id) return PARTIAL_ALREADY_REPLY;
+  const alreadyAsked = !!partial.whatsapp_declined_at;
   await supabaseAdmin
     .from("partial_orders")
     .update({ whatsapp_declined_at: new Date().toISOString() })
     .eq("id", partial.id);
-  return PARTIAL_THINK_REPLY;
+  if (alreadyAsked) return PARTIAL_THINK_REPLY;
+  return (await sendReasonQuestion(partial)) ? null : PARTIAL_THINK_REPLY;
+}
+
+/** One of the three reason buttons: saved on the partial order; the agent sees it before calling. */
+export async function handlePartialReason(partial: any, payload: string): Promise<string> {
+  const choice = REASON_PAYLOADS[payload];
+  if (!choice) return PARTIAL_THINK_REPLY;
+  if (partial.converted_to_order_id) return PARTIAL_ALREADY_REPLY;
+  await supabaseAdmin
+    .from("partial_orders")
+    .update({ whatsapp_decline_reason: choice.reason, whatsapp_declined_at: partial.whatsapp_declined_at || new Date().toISOString() })
+    .eq("id", partial.id);
+  return choice.reply;
 }
 
 // Appends a free-text reply (text, voice note...) to the partial order; returns whether to send the auto-acknowledgement

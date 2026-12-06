@@ -5,10 +5,12 @@ import { pickTextReply } from "@/lib/whatsapp-reply-rules";
 import {
   FINALIZE_PAYLOAD,
   PARTIAL_ALREADY_REPLY,
+  REASON_PAYLOADS,
   THINK_PAYLOAD,
   findPartialByPhone,
   findPartialBySid,
   handlePartialFinalize,
+  handlePartialReason,
   handlePartialThink,
   savePartialReply,
 } from "@/lib/whatsapp-partial";
@@ -43,7 +45,8 @@ export async function POST(request: NextRequest) {
 
   try {
     // Answers to the "finish your order?" message sent for a complete partial order
-    const isPartialButton = params.ButtonPayload === FINALIZE_PAYLOAD || params.ButtonPayload === THINK_PAYLOAD;
+    const isPartialButton =
+      params.ButtonPayload === FINALIZE_PAYLOAD || params.ButtonPayload === THINK_PAYLOAD || Object.hasOwn(REASON_PAYLOADS, params.ButtonPayload ?? "");
     const partialBySid = await findPartialBySid(params.OriginalRepliedMessageSid);
     if (isPartialButton || partialBySid) {
       const partial = partialBySid ?? (await findPartialByPhone(params.From));
@@ -51,7 +54,8 @@ export async function POST(request: NextRequest) {
       if (!partial) return twiml(isPartialButton ? PARTIAL_ALREADY_REPLY : undefined);
 
       if (params.ButtonPayload === FINALIZE_PAYLOAD) return twiml(await handlePartialFinalize(partial));
-      if (params.ButtonPayload === THINK_PAYLOAD) return twiml(await handlePartialThink(partial));
+      if (params.ButtonPayload === THINK_PAYLOAD) return twiml((await handlePartialThink(partial)) ?? undefined);
+      if (Object.hasOwn(REASON_PAYLOADS, params.ButtonPayload ?? "")) return twiml(await handlePartialReason(partial, params.ButtonPayload));
 
       const partialText = describeMessage(params);
       if (!partialText) return twiml();

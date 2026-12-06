@@ -33,12 +33,25 @@ function partialStatusLabel(status: string) {
   return labels[status] || status;
 }
 
+const DECLINE_REASON_LABELS = {
+  price: "Preț / livrare",
+  product: "Întrebări despre produs",
+  later: "Comandă mai târziu",
+} as const;
+
 export default function PartialsPage() {
   const { data: session } = useSession();
   const userRole = (session?.user as any)?.activeRole as string;
   const isOwner = userRole === "owner";
 
   const [partialOrders, setPartialOrders] = useState<PartialOrder[]>([]);
+  const reasonCounts = { price: 0, product: 0, later: 0, none: 0, total: 0 };
+  for (const p of partialOrders) {
+    if (!p.whatsappDeclinedAt) continue;
+    reasonCounts.total++;
+    if (p.whatsappDeclineReason) reasonCounts[p.whatsappDeclineReason]++;
+    else reasonCounts.none++;
+  }
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
@@ -394,6 +407,17 @@ export default function PartialsPage() {
         </div>
       ) : (
         <div className="card overflow-x-auto">
+          {reasonCounts.total > 0 && (
+            <div className="px-4 py-2 text-xs text-zinc-400 border-b border-zinc-800">
+              „Mă mai gândesc” pe WhatsApp (în lista afișată):{" "}
+              {(Object.keys(DECLINE_REASON_LABELS) as (keyof typeof DECLINE_REASON_LABELS)[]).map((key) => (
+                <span key={key} className="mr-3 text-zinc-300">
+                  {DECLINE_REASON_LABELS[key]}: <strong>{reasonCounts[key]}</strong>
+                </span>
+              ))}
+              <span className="text-zinc-500">fără motiv: {reasonCounts.none}</span>
+            </div>
+          )}
           <table className="table-dark">
             <thead>
               <tr>
@@ -513,7 +537,12 @@ export default function PartialsPage() {
                       <div className="mt-1 text-[11px] leading-tight text-zinc-400">
                         <div>💬 WhatsApp trimis</div>
                         {partial.whatsappConfirmedAt && <div className="text-emerald-400">A apăsat „Da”</div>}
-                        {partial.whatsappDeclinedAt && <div className="text-amber-400">Se mai gândește</div>}
+                        {partial.whatsappDeclinedAt && (
+                          <div className="text-amber-400">
+                            Se mai gândește
+                            {partial.whatsappDeclineReason && <> · {DECLINE_REASON_LABELS[partial.whatsappDeclineReason]}</>}
+                          </div>
+                        )}
                         {partial.whatsappReply && <div className="text-zinc-300">„{partial.whatsappReply}”</div>}
                       </div>
                     )}

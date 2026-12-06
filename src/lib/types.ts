@@ -163,6 +163,7 @@ export interface PartialOrder {
   whatsappConfirmedAt?: string | null;
   whatsappDeclinedAt?: string | null;
   whatsappReply?: string | null;
+  whatsappDeclineReason?: "price" | "product" | "later" | null;
 }
 
 export interface OrganizationMember {

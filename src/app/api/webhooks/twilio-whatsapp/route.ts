@@ -55,7 +55,10 @@ export async function POST(request: NextRequest) {
 
       const partialText = describeMessage(params);
       if (!partialText) return twiml();
-      const shouldAck = await savePartialReply(partial, partialText);
+      // Once the partial became an order the agent works from the order, so the reply goes there
+      const shouldAck = partial.converted_to_order_id
+        ? await saveReply(partial.converted_to_order_id, partialText)
+        : await savePartialReply(partial, partialText);
       const ack = shouldAck ? pickTextReply(params.Body || "", Number(params.NumMedia || 0) > 0) : null;
       return twiml(ack ?? undefined);
     }

@@ -26,7 +26,7 @@ export const PARTIAL_THINK_REPLY = "În regulă! Dacă te hotărăști, ne poți
 
 const MIN_AGE_MS = 10 * 60 * 1000; // same wait as the confirm button in the partials list
 const MIN_IDLE_MS = 3 * 60 * 1000; // the customer may still be typing
-const MAX_AGE_MS = 24 * 60 * 60 * 1000;
+const MAX_AGE_MS = 13 * 60 * 60 * 1000; // covers an evening form answered at 07:00 the next morning
 const QUIET_UNTIL_HOUR = 7; // nothing is sent between 00:00 and 07:00 (Bucharest); it goes out after 07:00
 const MAX_PER_RUN = 25;
 const PHONE_COOLDOWN_MS = 24 * 60 * 60 * 1000;
@@ -99,6 +99,11 @@ async function enabledOrganizationIds(): Promise<string[]> {
   return (orgs || []).map((o: any) => o.id as string);
 }
 
+async function superadminOrganizationIds(): Promise<string[]> {
+  const { data: orgs } = await supabaseAdmin.from("organizations").select("id").eq("is_superadmin", true);
+  return (orgs || []).map((o: any) => o.id as string);
+}
+
 function isComplete(p: any): boolean {
   return [p.full_name, p.phone, p.county, p.city, p.address].every((v) => typeof v === "string" && v.trim() !== "");
 }
@@ -113,14 +118,16 @@ export interface PartialMessageRun {
   candidates: number;
   sent: number;
   skipped: Record<string, number>;
+  wouldSend?: string[]; // dry run only
 }
 
 /**
  * Sends the "finish your order?" message to complete partial orders that are still unanswered.
  * Called by the cron every minute; with the switch off (or outside the superadmin org) it does nothing.
  */
-export async function sendPartialFinalizeMessages(): Promise<PartialMessageRun> {
-  const run: PartialMessageRun = { enabled: false, candidates: 0, sent: 0, skipped: {} };
+export async function sendPartialFinalizeMessages(options: { dryRun?: boolean } = {}): Promise<PartialMessageRun> {
+  const dryRun = options.dryRun === true;
+  const run: PartialMessageRun = { enabled: false, candidates: 0, sent: 0, skipped: {}, ...(dryRun ? { wouldSend: [] } : {}) };
   const skip = (reason: string) => {
     run.skipped[reason] = (run.skipped[reason] || 0) + 1;
   };
@@ -129,14 +136,21 @@ export async function sendPartialFinalizeMessages(): Promise<PartialMessageRun> 
   const authToken = process.env.TWILIO_AUTH_TOKEN;
   const from = process.env.TWILIO_WHATSAPP_FROM;
   const contentSid = process.env.TWILIO_WA_PARTIAL_FINALIZE_SID;
-  if (!accountSid || !authToken || !from || !contentSid) return run;
+  if (!dryRun && (!accountSid || !authToken || !from || !contentSid)) return run;
 
-  const organizationIds = await enabledOrganizationIds();
+  // A dry run (tests) ignores the switch and the quiet hours and never claims or sends anything
+  const organizationIds = dryRun ? await superadminOrganizationIds() : await enabledOrganizationIds();
   if (organizationIds.length === 0) return run;
   run.enabled = true;
 
   const now = bucharestNow();
-  if (now.hour < QUIET_UNTIL_HOUR) return run;
+  if (!dryRun && now.hour < QUIET_UNTIL_HOUR) return run;
+
+  // Test mode: while WHATSAPP_PARTIAL_ONLY_PHONES is set (comma separated, 07xxxxxxxx), only those phones get the message
+  const onlyPhones = (process.env.WHATSAPP_PARTIAL_ONLY_PHONES || "")
+    .split(",")
+    .map((v) => v.replace(/\D/g, ""))
+    .filter(Boolean);
 
   const nowMs = Date.now();
   const { data: partials, error } = await supabaseAdmin
@@ -165,6 +179,7 @@ export async function sendPartialFinalizeMessages(): Promise<PartialMessageRun> 
     const national = nationalPhone(partial.phone);
     const to = toRomanianMobileE164(partial.phone);
     if (!national || !to) { skip("bad_phone"); continue; }
+    if (onlyPhones.length > 0 && !onlyPhones.includes(national)) { skip("not_in_test_list"); continue; }
 
     // The customer already ordered (same phone, same landing) after starting this form
     const { count: laterOrders } = await supabaseAdmin
@@ -216,6 +231,11 @@ export async function sendPartialFinalizeMessages(): Promise<PartialMessageRun> 
       partial.upsells || []
     );
 
+    if (dryRun) {
+      run.wouldSend!.push(partial.id);
+      continue;
+    }
+
     // Atomic claim: at most one message per partial order, even with overlapping cron runs
     const { data: claimed, error: claimError } = await supabaseAdmin
       .from("partial_orders")
@@ -248,9 +268,9 @@ export async function sendPartialFinalizeMessages(): Promise<PartialMessageRun> 
           "Content-Type": "application/x-www-form-urlencoded",
         },
         body: new URLSearchParams({
-          From: from,
+          From: from!,
           To: `whatsapp:${to}`,
-          ContentSid: contentSid,
+          ContentSid: contentSid!,
           ContentVariables: JSON.stringify(variables),
         }),
         signal: AbortSignal.timeout(10_000),

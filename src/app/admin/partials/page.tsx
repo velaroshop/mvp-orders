@@ -509,6 +509,14 @@ export default function PartialsPage() {
                     <span className={`badge ${partialStatusBadgeColor(partial.status)}`}>
                       {partialStatusLabel(partial.status)}
                     </span>
+                    {partial.whatsappSentAt && (
+                      <div className="mt-1 text-[11px] leading-tight text-zinc-400">
+                        <div>💬 WhatsApp trimis</div>
+                        {partial.whatsappConfirmedAt && <div className="text-emerald-400">A apăsat „Da”</div>}
+                        {partial.whatsappDeclinedAt && <div className="text-amber-400">Se mai gândește</div>}
+                        {partial.whatsappReply && <div className="text-zinc-300">„{partial.whatsappReply}”</div>}
+                      </div>
+                    )}
                   </td>
 
                   {/* Acțiuni */}

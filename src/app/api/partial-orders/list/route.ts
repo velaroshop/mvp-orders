@@ -148,6 +148,10 @@ export async function GET(request: Request) {
       storeUrl: storeUrlMap.get(row.landing_key) || null,
       selectedVariations: Array.isArray(row.selected_variations) ? row.selected_variations : [],
       variationOptions: variationsByLanding.get(row.landing_key) || [],
+      whatsappSentAt: row.whatsapp_sent_at ?? null,
+      whatsappConfirmedAt: row.whatsapp_confirmed_at ?? null,
+      whatsappDeclinedAt: row.whatsapp_declined_at ?? null,
+      whatsappReply: row.whatsapp_reply ?? null,
     }));
 
     return NextResponse.json({

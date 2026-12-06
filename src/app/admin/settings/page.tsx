@@ -37,6 +37,7 @@ export default function SettingsPage() {
   const [shippingMessage, setShippingMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   const [whatsappEnabled, setWhatsappEnabled] = useState(false);
+  const [whatsappPartialEnabled, setWhatsappPartialEnabled] = useState(false);
   const [isSavingWhatsapp, setIsSavingWhatsapp] = useState(false);
   const [whatsappMessage, setWhatsappMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
@@ -57,6 +58,7 @@ export default function SettingsPage() {
         setCourierCost(data.settings.courier_cost != null ? String(data.settings.courier_cost) : "");
         setPackagingCost(data.settings.packaging_cost != null ? String(data.settings.packaging_cost) : "");
         setWhatsappEnabled(data.settings.whatsapp_confirmation_enabled === true);
+        setWhatsappPartialEnabled(data.settings.whatsapp_partial_enabled === true);
       } catch (error) {
         console.error("Error loading settings:", error);
         setCredentialsMessage({ type: "error", text: "Failed to load settings" });
@@ -365,7 +367,7 @@ export default function SettingsPage() {
             const response = await fetch("/api/settings/whatsapp", {
               method: "PUT",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ enabled: whatsappEnabled }),
+              body: JSON.stringify({ enabled: whatsappEnabled, partialEnabled: whatsappPartialEnabled }),
             });
             if (!response.ok) throw new Error("Failed to save WhatsApp settings");
             setWhatsappMessage({ type: "success", text: "Setarea WhatsApp a fost salvată." });
@@ -390,6 +392,23 @@ export default function SettingsPage() {
                 <span className="block text-xs text-zinc-400 mt-0.5">
                   Clientul primește mesajul imediat după ce comanda intră în Helpship. Se trimite doar pentru landing page-urile
                   la care ai activat iconița WhatsApp în pagina Landing Pages.
+                </span>
+              </span>
+            </label>
+
+            <label className="flex items-start gap-3 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={whatsappPartialEnabled}
+                onChange={(e) => setWhatsappPartialEnabled(e.target.checked)}
+                className="mt-0.5 h-4 w-4 rounded border-zinc-600 bg-zinc-800 text-indigo-600 focus:ring-indigo-500"
+              />
+              <span>
+                <span className="block text-sm font-medium text-white">Mesaj pentru comenzile parțiale complete</span>
+                <span className="block text-xs text-zinc-400 mt-0.5">
+                  După 10 minute, clientul care a completat tot formularul dar nu a trimis comanda primește un mesaj cu butoanele
+                  „Da, finalizez comanda” și „Mă mai gândesc”. La „Da” comanda intră în Orders și e sunată ca oricare alta.
+                  Se aplică tuturor landing page-urilor; nu se trimite între 00:00 și 07:00.
                 </span>
               </span>
             </label>

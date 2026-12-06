@@ -158,6 +158,11 @@ export interface PartialOrder {
   selectedVariations?: SelectedVariation[];
   /** Variations of the landing page's product (empty when the product has none): the agent picks one when the customer did not */
   variationOptions?: { productId: string; name: string; sku: string; inStock: boolean }[];
+  /** WhatsApp "finish your order?" message: when it was sent and what the customer answered */
+  whatsappSentAt?: string | null;
+  whatsappConfirmedAt?: string | null;
+  whatsappDeclinedAt?: string | null;
+  whatsappReply?: string | null;
 }
 
 export interface OrganizationMember {

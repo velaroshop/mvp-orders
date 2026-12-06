@@ -2,7 +2,7 @@ import { after } from "next/server";
 import { supabaseAdmin } from "./supabase";
 
 const MAX_ORDER_AGE_MS = 24 * 60 * 60 * 1000;
-const MAX_PRODUCTS_TEXT = 300;
+export const MAX_PRODUCTS_TEXT = 300;
 
 const DAY_NAMES = ["duminică", "luni", "marți", "miercuri", "joi", "vineri", "sâmbătă"];
 const MONTH_NAMES = [
@@ -145,7 +145,7 @@ async function isEnabledFor(organizationId: string, landingKey: string): Promise
 }
 
 // Mirrors the order lines sent to Helpship (variations replace the main product)
-function buildLines(order: any, upsells: any[]): Line[] {
+export function buildLines(order: any, upsells: any[]): Line[] {
   const variations = Array.isArray(order.selected_variations)
     ? order.selected_variations.filter((v: any) => Number(v.quantity) > 0)
     : [];
@@ -163,7 +163,7 @@ function buildLines(order: any, upsells: any[]): Line[] {
   return [...mainLines, ...upsellLines].filter((l) => l.name);
 }
 
-function formatProducts(lines: Line[]): string {
+export function formatProducts(lines: Line[]): string {
   return lines.map((l) => (l.quantity > 1 ? `${l.quantity} x ${l.name}` : l.name)).join(" + ");
 }
 
@@ -183,7 +183,7 @@ function formatOrderNumber(orderNumber?: number | null, orderSeries?: string | n
 }
 
 // Full name on purpose: many customers type the surname first ("Popovici Mariana")
-function greetingName(fullName: string): string {
+export function greetingName(fullName: string): string {
   const name = fullName.trim().replace(/\s+/g, " ");
   if (!name) return "client";
   return name.toLowerCase().replace(/(^|[\s\-'])(\p{L})/gu, (_m, sep, ch) => sep + ch.toUpperCase());
@@ -195,7 +195,7 @@ function greeting(hour: number): string {
   return "Bună seara";
 }
 
-function bucharestNow() {
+export function bucharestNow() {
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone: "Europe/Bucharest",
     year: "numeric",
@@ -249,10 +249,10 @@ function deliveryWindow(now: { year: number; month: number; day: number }): stri
 }
 
 // WhatsApp rejects template variables containing newlines, tabs or 4+ consecutive spaces
-function sanitizeVariable(value: string): string {
+export function sanitizeVariable(value: string): string {
   return value.replace(/[\r\n\t]+/g, " ").replace(/ {2,}/g, " ").trim() || "-";
 }
 
-function truncate(value: string, max: number): string {
+export function truncate(value: string, max: number): string {
   return value.length > max ? `${value.slice(0, max - 1)}…` : value;
 }

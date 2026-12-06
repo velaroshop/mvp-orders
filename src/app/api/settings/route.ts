@@ -57,6 +57,7 @@ export async function GET() {
         courier_cost:   data?.courier_cost   ?? null,
         packaging_cost: data?.packaging_cost ?? null,
         whatsapp_confirmation_enabled: data?.whatsapp_confirmation_enabled ?? false,
+        whatsapp_partial_enabled: data?.whatsapp_partial_enabled ?? false,
       },
     });
   } catch (error) {

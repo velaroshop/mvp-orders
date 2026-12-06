@@ -2066,14 +2066,16 @@ export default function AdminPage() {
                               <button
                                 type="button"
                                 className="shrink-0 text-[#25D366] hover:brightness-125"
-                                title="Confirmat pe WhatsApp"
+                                title={order.fromPartialId ? "Finalizată de client pe WhatsApp" : "Confirmat pe WhatsApp"}
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   setWhatsAppInfo({
-                                    title: "Confirmat pe WhatsApp",
+                                    title: order.fromPartialId ? "Finalizată de client pe WhatsApp" : "Confirmat pe WhatsApp",
                                     color: "text-[#25D366]",
                                     date: new Date(order.whatsappConfirmedAt!).toLocaleString("ro-RO"),
-                                    message: "Clientul a apăsat butonul Confirm comanda.",
+                                    message: order.fromPartialId
+                                      ? "Clientul a început comanda pe site, nu a trimis-o, iar pe WhatsApp a apăsat „Da, finalizez comanda”. Comanda trebuie confirmată telefonic ca oricare alta."
+                                      : "Clientul a apăsat butonul Confirm comanda.",
                                   });
                                 }}
                               >

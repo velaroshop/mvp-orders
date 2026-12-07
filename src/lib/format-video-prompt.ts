@@ -113,7 +113,7 @@ export const BEATS = [
 
 // solo: one person speaks to the lens; interviewed: someone off camera asks, she answers; pair: two people on screen;
 // voiceover: she is seen doing everyday things and heard over them; faceless: no person at all
-type Cast = "solo" | "interviewed" | "pair" | "voiceover" | "faceless";
+export type Cast = "solo" | "interviewed" | "pair" | "voiceover" | "faceless";
 
 interface FormatTrait {
   style: string;
@@ -166,7 +166,7 @@ export const FORMAT_TRAITS: Record<string, FormatTrait> = {
   },
 };
 
-type FilmKind = "home" | "walk" | "desk" | "laptop" | "car" | "board" | "screen" | "free";
+export type FilmKind = "home" | "walk" | "desk" | "laptop" | "car" | "board" | "screen" | "free";
 
 interface FilmingTrait {
   kind: FilmKind;
@@ -283,7 +283,7 @@ export interface Ctx {
   location: string;
 }
 
-function pronouns(a: Avatar) {
+export function pronouns(a: Avatar) {
   return a.gender === "woman"
     ? { s: "she", S: "She", o: "her", p: "her", P: "Her", r: "herself", noun: "woman", pp: "hers" }
     : { s: "he", S: "He", o: "him", p: "his", P: "His", r: "himself", noun: "man", pp: "his" };
@@ -305,7 +305,7 @@ function slug(text: string): string {
 // Resolving the combination
 // ---------------------------------------------------------------------------
 
-type PlaceClass = "street" | "outdoor" | "car" | "table" | "indoor";
+export type PlaceClass = "street" | "outdoor" | "car" | "table" | "indoor";
 type MicKind = "interviewer-hand" | "desk" | "self" | null;
 
 export interface Resolved {
@@ -423,7 +423,7 @@ export interface ClipOutput {
   negative: string;
 }
 
-const AMBIENT: Record<PlaceClass, string> = {
+export const AMBIENT: Record<PlaceClass, string> = {
   street: "city street ambience, distant traffic and footsteps, a light breeze",
   outdoor: "soft outdoor ambience, light footsteps and distant traffic",
   car: "car cabin hum and faint road noise",
@@ -431,7 +431,7 @@ const AMBIENT: Record<PlaceClass, string> = {
   indoor: "quiet room tone",
 };
 
-function sceneOf(format: string, filming: string, location: string): string {
+export function sceneOf(format: string, filming: string, location: string): string {
   const fmt = FORMAT_TRAITS[format];
   const trait = FILMING_TRAITS[filming];
   const loc = location.trim();
@@ -576,22 +576,12 @@ export function buildClip(
   }
 
   // Camera block (one mode per clip)
-  const proppedOn = ({
-    car: "the dashboard",
-    desk: "a mug on the desk",
-    laptop: "the laptop screen",
-    board: "a shelf",
-    screen: "a stand on the desk",
-    home: "a mug on a shelf",
-    walk: "a mug on a shelf",
-    free: "a mug on the desk",
-  } as Record<FilmKind, string>)[FILMING_TRAITS[r.filming].kind];
   const filmer = r.cast === "interviewed" && r.asker === "offscreen"
-    ? "Filmed by a friend about one meter away, phone at chest height, reframing a beat late. The interviewer stands next to the friend, just out of frame. Handheld, never smooth. Nobody who is filming or interviewing is ever seen."
-    : "Filmed by a friend about one meter away, phone at chest height, reframing a beat late. Handheld, never smooth. The person filming is never seen.";
+    ? "Filmed by a friend about one meter away, camera at chest height, reframing a beat late. The interviewer stands next to the friend, just out of frame. Handheld, never smooth. Nobody who is filming or interviewing is ever seen."
+    : "Filmed by a friend about one meter away, camera at chest height, reframing a beat late. Handheld, never smooth. The person filming is never seen.";
   const cameraBlock = {
-    SELFIE: `${p.S} films ${p.r} with the front camera, phone at arm's length slightly above eye level, elbow bent. ${p.P} elbow keeps bending and straightening, ${p.p} wrist rotates and the frame swings, small overshoot when ${p.s} stops, then corrects. Handheld, never smooth.`,
-    PROPPED: `The phone is propped against ${proppedOn}, fixed angle, slightly tilted, ${r.secondPerson ? "both people are" : `both of ${p.p} hands are`} free. A faint hand-placed tilt, never a smooth glide.`,
+    SELFIE: `${p.S} films ${p.r} with the front camera held at arm's length slightly above eye level, elbow bent. ${p.P} elbow keeps bending and straightening, ${p.p} wrist rotates and the frame swings, small overshoot when ${p.s} stops, then corrects. Handheld, never smooth.`,
+    PROPPED: `The picture comes from a fixed camera position about 70 cm in front of ${p.o}, slightly below eye level and tilted a few degrees. The camera itself is never part of the scene: the table and shelves hold only the objects named in the scene map, with no phone, stand, tripod, cable or recording screen anywhere in the picture. ${r.secondPerson ? "both people are" : `both of ${p.p} hands are`} free. A faint hand-placed tilt, never a smooth glide.`,
     COMPANION: filmer,
     TRIPOD: `Locked-off tripod shot at eye level, ${r.secondPerson ? "both people" : p.s} framed from the chest up, steady frame, a very slight settle in the first second, no push-ins and no glides.`,
   }[mode];
@@ -726,7 +716,7 @@ export function buildClip(
     `[CREATOR]\n${expression} ${p.P} face matches image ${slotOf.avatar} exactly in every frame.`,
     hasProduct || productBlock ? `[PRODUCT]\n${productBlock}` : "",
     micLine ? `[PROPS]\n${micLine}${FILMING_TRAITS[r.filming].kind === "screen" ? " The screen in view never shows readable text." : ""}` : "",
-    `[CAMERA]\n${cameraBlock} The lens never zooms.${mode === "TRIPOD" ? " The camera is never seen." : " The filming phone is never seen."}`,
+    `[CAMERA]\n${cameraBlock} The lens never zooms.${mode === "TRIPOD" ? " The camera is never seen." : mode === "PROPPED" ? "" : " The filming phone is never seen."}`,
     `[SCENE MAP]\n${sceneMap}`,
     `[BACKGROUND]\n${background}`,
     `[OBJECTS & PHYSICS]\nSolid objects stay solid: hands, product${r.mic ? ", microphones" : ""} and furniture never pass through each other.`,
@@ -736,6 +726,7 @@ export function buildClip(
   ].filter(Boolean).join("\n\n");
 
   const negParts = [...BASE_NEGATIVE];
+  if ((mode === "PROPPED" || mode === "COMPANION") && FILMING_TRAITS[r.filming].kind !== "screen") negParts.push("visible phone", "recording screen");
   if (hasProduct) negParts.push("second product", "duplicate product", "melting label", "garbled text on the label");
   if (mode === "SELFIE") negParts.push("outstretched arm");
   if (mode === "COMPANION") negParts.push("operator's hands or knees");
@@ -751,6 +742,7 @@ export function buildClip(
     "Aceeași persoană ca în referință, cu piele cu pori, fără filtru",
     hasProduct ? "Un singur produs, aceeași formă, eticheta nu se topește" : "Niciun produs în cadru în acest clip",
     "Replicile exacte, buzele sincronizate, încap în 8 secunde",
+    ...(mode === "PROPPED" || mode === "COMPANION" ? ["Niciun telefon, trepied sau ecran de înregistrare nu apare în cadru"] : []),
     "Final în mișcare, nu înghețat",
     ...(hasQuestion ? ["Întrebarea se aude clar, în prima secundă, cu o altă voce decât a răspunsului"] : []),
   ];

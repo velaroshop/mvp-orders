@@ -3,12 +3,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import { Clapperboard, Copy, Dices, Lightbulb, Shuffle } from "lucide-react";
-import {
-  BEATS, CLIP_SECONDS, EDITING_NOTE, IDEAS, MATRIX, MAX_WORDS_PER_CLIP, MAX_WORDS_QUESTION, QUESTION_IDEAS,
-  buildClip, linesOf, resolveSetup, wordCount,
-} from "@/lib/format-video-prompt";
-import type { Avatar, RefOptions, Setup } from "@/lib/format-video-prompt";
+import { Clapperboard, Copy, Dices, Shuffle } from "lucide-react";
+import { MATRIX } from "@/lib/format-video-prompt";
+import type { Setup } from "@/lib/format-video-prompt";
+import UgcPanel from "./UgcPanel";
 
 type Camera = "phone" | "studio" | "nocam";
 type Goal = "proven" | "newformat" | "fatigue";
@@ -163,6 +161,7 @@ export default function FormatPickerPage() {
   const router = useRouter();
 
   const [tab, setTab] = useState<Tab>("picker");
+  const [panelKey, setPanelKey] = useState(0); // a new setup starts a fresh script in the clips panel
   const [camera, setCamera] = useState<Camera>("phone");
   const [goal, setGoal] = useState<Goal>("proven");
   const [speed, setSpeed] = useState<Speed>("fast");
@@ -179,12 +178,6 @@ export default function FormatPickerPage() {
     editing: INITIAL_PICK[3],
     hookTip: BLUEPRINTS[0].hookTip,
   });
-  const [avatar, setAvatar] = useState<Avatar>({ gender: "woman", age: "older" });
-  const [refOpts, setRefOpts] = useState<RefOptions>({ location: false, other: false });
-  const [clipText, setClipText] = useState<string[]>(["", "", ""]);
-  const [questionText, setQuestionText] = useState<string[]>(["", "", ""]);
-  const [ideasOpen, setIdeasOpen] = useState<number | null>(null);
-  const [questionIdeasOpen, setQuestionIdeasOpen] = useState<number | null>(null);
   const [toast, setToast] = useState("");
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -210,13 +203,6 @@ export default function FormatPickerPage() {
       .sort((a, b) => b.score - a.score)
       .slice(0, 5);
   }, [camera, goal, speed]);
-
-  const resolved = useMemo(() => resolveSetup(setup, avatar, { location }), [setup, avatar, location]);
-  const mode = resolved.mode;
-  const clips = useMemo(
-    () => [0, 1, 2].map((i) => buildClip(i, setup, avatar, refOpts, { product, problem, audience, location }, linesOf(clipText[i]), questionText[i])),
-    [setup, avatar, refOpts, product, problem, audience, location, clipText, questionText],
-  );
 
   const launchRule =
     goal === "newformat"
@@ -247,9 +233,7 @@ export default function FormatPickerPage() {
 
   function startClips(s: Setup) {
     setSetup(s);
-    setClipText(["", "", ""]);
-    setQuestionText(["", "", ""]);
-    setIdeasOpen(null);
+    setPanelKey((k) => k + 1);
     setTab("clips");
   }
 
@@ -275,31 +259,8 @@ export default function FormatPickerPage() {
     showToast("Combinație copiată");
   }
 
-  function addIdea(clip: number, idea: string) {
-    const filled = idea
-      .replace(/\{problema\}/g, problem.trim() || "problema")
-      .replace(/\{produs\}/g, product.trim() || "produsul");
-    setClipText((prev) => prev.map((t, i) => (i === clip ? (t.trim() ? `${t.trim()}\n${filled}` : filled) : t)));
-  }
-
-  function addQuestionIdea(clip: number, idea: string) {
-    const filled = idea
-      .replace(/\{problema\}/g, problem.trim() || "problema")
-      .replace(/\{produs\}/g, product.trim() || "produsul");
-    setQuestionText((prev) => prev.map((t, i) => (i === clip ? filled : t)));
-  }
-
-  function copyAll() {
-    const text = clips
-      .map((c, i) => `=== CLIP ${i + 1}/3: ${BEATS[i].name} ===\n${c.prompt}\n\nNEGATIVE: ${c.negative}`)
-      .join("\n\n");
-    copyText(text);
-    showToast("Cele 3 prompturi copiate");
-  }
-
   const selected = { camera, goal, speed } as const;
   const setters = { camera: setCamera, goal: setGoal, speed: setSpeed } as const;
-  const maxLines = mode === "SELFIE" ? 2 : 4;
 
   return (
     <div className="fp-root">
@@ -558,182 +519,19 @@ export default function FormatPickerPage() {
         )}
 
         {tab === "clips" && (
-          <>
-            <div className="fp-remix">
-              <div className="fp-eyebrow">Setup ales: {setup.title}</div>
-              <div>{[setup.camera, setup.format, setup.filming, setup.editing].join("  +  ")}</div>
-              <p className="fp-note">
-                Poți schimba setup-ul din tab-ul 1 sau 2 (butonul „Creează clipuri”). Mod de cameră ales automat: <b>{resolved.modeLabel}</b>.
-              </p>
-              {resolved.notes.map((note) => (
-                <p className="fp-note" key={note}><b>Adaptat automat:</b> {note}</p>
-              ))}
-              {setup.hookTip && (
-                <p className="fp-note"><b>Sfat pentru primele secunde (pentru tine, nu intră în prompt):</b> {setup.hookTip}</p>
-              )}
-              {resolved.secondPerson && !refOpts.other && (
-                <p className="fp-note"><b>Format cu două persoane în cadru:</b> bifează „Al doilea personaj” și încarcă poza lui, altfel generatorul inventează o persoană.</p>
-              )}
-              {EDITING_NOTE[setup.editing] && (
-                <p className="fp-note"><b>Montaj (în CapCut, nu în generator):</b> {EDITING_NOTE[setup.editing]}</p>
-              )}
-            </div>
-
-            <div className="fp-card">
-              <div className="fp-eyebrow">Avatar și referințe</div>
-              <div className="fp-row">
-                <div className="fp-field">
-                  <label>Avatar</label>
-                  <select className="fp-select" value={avatar.gender} onChange={(e) => setAvatar((a) => ({ ...a, gender: e.target.value as Avatar["gender"] }))}>
-                    <option value="woman">Femeie</option>
-                    <option value="man">Bărbat</option>
-                  </select>
-                </div>
-                <div className="fp-field">
-                  <label>Vârsta avatarului</label>
-                  <select className="fp-select" value={avatar.age} onChange={(e) => setAvatar((a) => ({ ...a, age: e.target.value as Avatar["age"] }))}>
-                    <option value="young">Tânăr</option>
-                    <option value="older">În vârstă</option>
-                  </select>
-                </div>
-                <label className="fp-check">
-                  <input type="checkbox" checked={refOpts.location} onChange={(e) => setRefOpts((r) => ({ ...r, location: e.target.checked }))} />
-                  Referință de locație
-                </label>
-                <label className="fp-check">
-                  <input type="checkbox" checked={refOpts.other} onChange={(e) => setRefOpts((r) => ({ ...r, other: e.target.checked }))} />
-                  Al doilea personaj
-                </label>
-              </div>
-              {!refOpts.location && (
-                <div className="fp-field" style={{ marginTop: 10 }}>
-                  <label>Locația (descriere scurtă, doar dacă n-ai poză de referință)</label>
-                  <input className="fp-input" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="ex: bucătărie de casă la țară, lumină de zi de la fereastră" />
-                </div>
-              )}
-              <p className="fp-note">
-                Încarci în generator, în ordine: avatarul primul, apoi produsul (doar în clipurile 2 și 3), apoi locația și al doilea personaj,
-                dacă le folosești. Avatarul și produsul <b>nu sunt descrise în prompt</b>, vin exact din pozele de referință, deci fiecare poză
-                trebuie să arate exact ce vrei pe ecran.
-              </p>
-            </div>
-
-            {BEATS.map((beat, i) => {
-              const lines = linesOf(clipText[i]);
-              const words = wordCount(clipText[i]);
-              const overWords = words > MAX_WORDS_PER_CLIP;
-              const overLines = lines.length > maxLines;
-              const clip = clips[i];
-              return (
-                <article className="fp-card" key={beat.name}>
-                  <div className="fp-card-head">
-                    <div>
-                      <div className="fp-num">Clipul {i + 1} din 3 · {CLIP_SECONDS} secunde</div>
-                      <div className="fp-title">{beat.name}</div>
-                    </div>
-                  </div>
-                  <p className="fp-note" style={{ marginTop: 6 }}>{beat.hint}</p>
-
-                  {resolved.asksQuestion && (
-                    <>
-                      <div className="fp-field" style={{ marginTop: 12 }}>
-                        <label>
-                          Întrebarea {resolved.asker === "onscreen" ? "gazdei" : "intervievatorului"}
-                          {i === 0 ? " (obligatorie în primul clip)" : " (opțională: dacă o lași goală, răspunde direct la cameră)"}
-                        </label>
-                        <input
-                          className="fp-input"
-                          value={questionText[i]}
-                          onChange={(e) => setQuestionText((prev) => prev.map((t, k) => (k === i ? e.target.value : t)))}
-                          placeholder="ex: Ce vă supără cel mai tare la durerile de picioare?"
-                        />
-                      </div>
-                      <div className={`fp-counter ${wordCount(questionText[i]) > MAX_WORDS_QUESTION ? "bad" : ""}`}>
-                        {wordCount(questionText[i])} / {MAX_WORDS_QUESTION} cuvinte
-                        {wordCount(questionText[i]) > MAX_WORDS_QUESTION && " · prea lungă, nu încape în primele 2 secunde"}
-                      </div>
-                      <div className="fp-out">
-                        <button className="fp-mini" onClick={() => setQuestionIdeasOpen(questionIdeasOpen === i ? null : i)}>
-                          <Lightbulb className="w-3 h-3" /> Idei de întrebări
-                        </button>
-                      </div>
-                      {questionIdeasOpen === i && (
-                        <div className="fp-ideas">
-                          {QUESTION_IDEAS[i].map((idea) => (
-                            <button key={idea} className="fp-idea" onClick={() => addQuestionIdea(i, idea)}>
-                              {idea.replace(/\{problema\}/g, problem.trim() || "problema").replace(/\{produs\}/g, product.trim() || "produsul")}
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                    </>
-                  )}
-                  <div className="fp-field" style={{ marginTop: 12 }}>
-                    <label>Replicile din clip (câte una pe rând, în română, cu diacritice)</label>
-                    <textarea
-                      className="fp-textarea"
-                      value={clipText[i]}
-                      onChange={(e) => setClipText((prev) => prev.map((t, k) => (k === i ? e.target.value : t)))}
-                      placeholder={i === 0 ? "ex: Sincer, mă doare de nu mai pot." : i === 1 ? "ex: Te înțeleg, ți se întâmplă și ție." : "ex: Intri pe site și plătești la livrare."}
-                    />
-                  </div>
-                  <div className={`fp-counter ${overWords || overLines ? "bad" : ""}`}>
-                    {lines.length} / {maxLines} replici · {words} / {MAX_WORDS_PER_CLIP} cuvinte
-                    {overWords && " · prea multe cuvinte pentru 8 secunde"}
-                    {overLines && ` · maximum ${maxLines} replici în acest mod`}
-                  </div>
-
-                  <div className="fp-out">
-                    <button className="fp-mini" onClick={() => setIdeasOpen(ideasOpen === i ? null : i)}>
-                      <Lightbulb className="w-3 h-3" /> Idei de replici
-                    </button>
-                  </div>
-                  {ideasOpen === i && (
-                    <div className="fp-ideas">
-                      {IDEAS[i].map((idea) => {
-                        const text = idea
-                          .replace(/\{problema\}/g, problem.trim() || "problema")
-                          .replace(/\{produs\}/g, product.trim() || "produsul");
-                        return (
-                          <button key={idea} className="fp-idea" onClick={() => addIdea(i, idea)}>
-                            {text}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-
-                  <div className="fp-out">
-                    <button className="fp-mini prompt" onClick={() => { copyText(JSON.stringify(clip.json, null, 2)); showToast(`JSON copiat: clipul ${i + 1}`); }}>
-                      <Copy className="w-3 h-3" /> Copiază JSON
-                    </button>
-                    <button className="fp-mini" onClick={() => { copyText(clip.prompt); showToast(`Prompt copiat: clipul ${i + 1}`); }}>
-                      <Copy className="w-3 h-3" /> Copiază prompt
-                    </button>
-                    <button className="fp-mini" onClick={() => { copyText(clip.negative); showToast(`Negative copiat: clipul ${i + 1}`); }}>
-                      <Copy className="w-3 h-3" /> Copiază negative
-                    </button>
-                  </div>
-
-                  <details className="fp-details">
-                    <summary>Vezi promptul</summary>
-                    <pre className="fp-pre">{clip.prompt}{"\n\nNEGATIVE: "}{clip.negative}</pre>
-                  </details>
-                </article>
-              );
-            })}
-
-            <div className="fp-actions">
-              <button className="fp-btn primary" onClick={copyAll}>
-                <Copy className="w-4 h-4" /> Copiază toate cele 3 prompturi
-              </button>
-            </div>
-            <p className="fp-note">
-              Promptul din „Copiază prompt” intră în generator. Negative-ul merge în câmpul separat. JSON-ul îl păstrezi ca fișă.
-              Sunt ciorne de testat: verifică același avatar, aceeași voce și produsul neschimbat între clipuri.
-              Tăieturile dintre clipuri se văd, e normal pentru UGC.
-            </p>
-          </>
+          <UgcPanel
+            key={panelKey}
+            setup={setup}
+            product={product}
+            problem={problem}
+            audience={audience}
+            location={location}
+            onLocation={setLocation}
+            copy={(text, message) => {
+              copyText(text);
+              showToast(message);
+            }}
+          />
         )}
       </div>
 

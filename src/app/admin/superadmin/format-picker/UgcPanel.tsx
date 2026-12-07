@@ -2,13 +2,12 @@
 
 import { useMemo, useState } from "react";
 import { Copy, Lightbulb } from "lucide-react";
-import { EDITING_NOTE, IDEAS, QUESTION_IDEAS, resolveSetup, wordCount } from "@/lib/format-video-prompt";
+import { IDEAS, wordCount } from "@/lib/format-video-prompt";
 import type { Avatar, RefOptions, Setup } from "@/lib/format-video-prompt";
 import { CAM_LABEL, LIGHT_LABEL, UGC_BEATS, buildUgc } from "@/lib/ugc-prompt";
 import type { LightKey, MotionLevel, SkinLevel, UgcModel, UgcOptions } from "@/lib/ugc-prompt";
 
 interface Props {
-  setup: Setup;
   product: string;
   problem: string;
   audience: string;
@@ -29,7 +28,16 @@ const DEFAULTS: Record<UgcModel, { clips: 1 | 2 | 3; seconds: number }> = {
 
 // Idea bank for the four beats (the older bank had three)
 const IDEAS4: string[][] = [IDEAS[0], IDEAS[1].slice(0, 2), IDEAS[1].slice(2), IDEAS[2]];
-const QUESTIONS4: string[][] = [QUESTION_IDEAS[0], QUESTION_IDEAS[1], QUESTION_IDEAS[1], QUESTION_IDEAS[2]];
+
+// Where and how the person is filmed (the filming settings of the engine that make sense for a person talking about a product)
+const PLACES = [
+  { value: "La birou", label: "La o masă, acasă" },
+  { value: "Selfie, stând pe loc", label: "În picioare, într-o cameră" },
+  { value: "Selfie, în mers", label: "În mers, pe stradă sau prin curte" },
+  { value: "În mașină", label: "În mașină" },
+  { value: "Cu obiect în mână", label: "Cu produsul în mână, de aproape" },
+  { value: "Din spatele scenei", label: "Filmat natural, de altcineva" },
+] as const;
 
 const CAM_OPTIONS = ["SELFIE", "CLOSE", "STATIC", "HANDHELD", "FOLLOW", "HANDS"] as const;
 const MOTION_LABEL: Record<MotionLevel, string> = { calm: "Calmă", natural: "Naturală", lively: "Vioaie" };
@@ -39,7 +47,8 @@ function fill(text: string, problem: string, product: string): string {
   return text.replace(/\{problema\}/g, problem.trim() || "problema").replace(/\{produs\}/g, product.trim() || "produsul");
 }
 
-export default function UgcPanel({ setup, product, problem, audience, location, onLocation, copy }: Props) {
+export default function UgcPanel({ product, problem, audience, location, onLocation, copy }: Props) {
+  const [place, setPlace] = useState<string>(PLACES[0].value);
   const [model, setModel] = useState<UgcModel>("omniflash");
   const [clipCount, setClipCount] = useState<1 | 2 | 3>(DEFAULTS.omniflash.clips);
   const [seconds, setSeconds] = useState(DEFAULTS.omniflash.seconds);
@@ -50,7 +59,6 @@ export default function UgcPanel({ setup, product, problem, audience, location, 
   const [avatar, setAvatar] = useState<Avatar>({ gender: "woman", age: "older" });
   const [refOpts, setRefOpts] = useState<RefOptions>({ location: false, other: false });
   const [lines, setLines] = useState<string[]>(["", "", "", ""]);
-  const [questions, setQuestions] = useState<string[]>(["", "", "", ""]);
   const [ideasOpen, setIdeasOpen] = useState<number | null>(null);
 
   function changeModel(next: UgcModel) {
@@ -59,6 +67,10 @@ export default function UgcPanel({ setup, product, problem, audience, location, 
     setSeconds(DEFAULTS[next].seconds);
   }
 
+  const setup: Setup = useMemo(
+    () => ({ title: "UGC", camera: "Telefon", format: "UGC", filming: place, editing: "" }),
+    [place],
+  );
   const result = useMemo(
     () =>
       buildUgc(
@@ -66,12 +78,11 @@ export default function UgcPanel({ setup, product, problem, audience, location, 
         avatar,
         refOpts,
         { product, problem, audience, location },
-        { lines: lines.map((t) => t.split("\n").map((l) => l.trim()).filter(Boolean)), questions },
+        { lines: lines.map((t) => t.split("\n").map((l) => l.trim()).filter(Boolean)), questions: ["", "", "", ""] },
         { model, clips: clipCount, seconds, camera, light, skin, motion },
       ),
-    [setup, avatar, refOpts, product, problem, audience, location, lines, questions, model, clipCount, seconds, camera, light, skin, motion],
+    [setup, avatar, refOpts, product, problem, audience, location, lines, model, clipCount, seconds, camera, light, skin, motion],
   );
-  const asksQuestion = useMemo(() => resolveSetup(setup, avatar, { location }).asksQuestion, [setup, avatar, location]);
   const totalSeconds = clipCount * seconds;
 
   function copyAll() {
@@ -83,18 +94,22 @@ export default function UgcPanel({ setup, product, problem, audience, location, 
 
   return (
     <>
-      <div className="fp-remix">
-        <div className="fp-eyebrow">Setup ales: {setup.title}</div>
-        <div>{[setup.camera, setup.format, setup.filming, setup.editing].join("  +  ")}</div>
-        <p className="fp-note">
-          Poți schimba setup-ul din tab-ul 1 sau 2 (butonul „Creează clipuri”). Mod de cameră folosit: <b>{result.modeLabel}</b>.
-        </p>
+      <div className="fp-card">
+        <div className="fp-eyebrow">Cum se filmează</div>
+        <div className="fp-row">
+          <div className="fp-field">
+            <label>Unde și cum</label>
+            <select className="fp-select" value={place} onChange={(e) => setPlace(e.target.value)}>
+              {PLACES.map((o) => (
+                <option key={o.value} value={o.value}>{o.label}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+        <p className="fp-note">Mod de cameră folosit: <b>{result.modeLabel}</b>. Îl poți schimba mai jos, la „Mod de filmare”.</p>
         {result.notes.map((n) => (
           <p className="fp-note" key={n}>• {n}</p>
         ))}
-        {EDITING_NOTE[setup.editing] && (
-          <p className="fp-note"><b>Montaj (în CapCut, nu în generator):</b> {EDITING_NOTE[setup.editing]}</p>
-        )}
       </div>
 
       <div className="fp-card">
@@ -230,15 +245,6 @@ export default function UgcPanel({ setup, product, problem, audience, location, 
               <label>
                 {b + 1}. {beat.name}: {beat.hint}
               </label>
-              {asksQuestion && (
-                <input
-                  className="fp-input"
-                  style={{ marginBottom: 6 }}
-                  value={questions[b]}
-                  onChange={(e) => setQuestions((prev) => prev.map((t, i) => (i === b ? e.target.value : t)))}
-                  placeholder="Întrebarea pusă (opțional, o altă voce)"
-                />
-              )}
               <textarea
                 className="fp-textarea"
                 value={lines[b]}
@@ -253,12 +259,6 @@ export default function UgcPanel({ setup, product, problem, audience, location, 
               </div>
               {ideasOpen === b && (
                 <div className="fp-ideas">
-                  {asksQuestion &&
-                    QUESTIONS4[b].map((q) => (
-                      <button key={q} className="fp-idea" onClick={() => setQuestions((prev) => prev.map((t, i) => (i === b ? fill(q, problem, product) : t)))}>
-                        Întrebare: {fill(q, problem, product)}
-                      </button>
-                    ))}
                   {IDEAS4[b].map((idea) => (
                     <button
                       key={idea}

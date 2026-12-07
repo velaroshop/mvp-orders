@@ -1,145 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import { Clapperboard, Copy, Dices, Shuffle } from "lucide-react";
-import { MATRIX } from "@/lib/format-video-prompt";
-import type { Setup } from "@/lib/format-video-prompt";
 import UgcPanel from "./UgcPanel";
-
-type Camera = "phone" | "studio" | "nocam";
-type Goal = "proven" | "newformat" | "fatigue";
-type Speed = "fast" | "batch" | "team";
-type Tab = "picker" | "matrix" | "clips";
-interface Blueprint extends Setup {
-  tags: string[];
-  is2026?: boolean;
-  why: string;
-  hookTip: string;
-}
-
-const BLUEPRINTS: Blueprint[] = [
-  {
-    title: "Mărturisire din mașină",
-    camera: "Telefon", format: "Vorbit direct la cameră", filming: "În mașină", editing: "Text mare în primele secunde",
-    tags: ["phone", "fast", "proven", "fatigue"],
-    why: "Arată ca un videoclip trimis de o cunoștință, nu ca o reclamă. Omul nu dă scroll pentru că nu „simte” publicitatea.",
-    hookTip: "Începe din mijlocul propoziției, cu o problemă spusă pe nume, și pune pe ecran aceeași frază scrisă mare.",
-  },
-  {
-    title: "Povestea spusă din mers",
-    camera: "Telefon", format: "Vorbit direct la cameră", filming: "Selfie, în mers", editing: "Subtitrări animate",
-    tags: ["phone", "fast", "proven", "fatigue"],
-    why: "Mișcarea și fundalul care se schimbă țin ochiul pe ecran mai mult decât un cadru fix.",
-    hookTip: "Intră în cadru vorbind, fără pauză înainte de primul cuvânt.",
-  },
-  {
-    title: "Voce din off peste viața de zi cu zi",
-    camera: "Telefon", format: "Voce peste imagini", filming: "Din spatele scenei", editing: "Inserturi cu imagini",
-    tags: ["phone", "fast", "team", "fatigue"],
-    why: "Scene reale din gospodărie sau din curte, cu o voce calmă peste ele. Pentru public mai în vârstă se simte sincer și liniștit.",
-    hookTip: "Prima imagine trebuie să arate exact momentul în care apare problema.",
-  },
-  {
-    title: "Produsul în mână, spus simplu",
-    camera: "Telefon", format: "UGC", filming: "Cu obiect în mână", editing: "Inserturi cu imagini",
-    tags: ["phone", "team", "proven", "fatigue"],
-    why: "O altă față pe ecran schimbă și cui îi este arătată reclama. Oamenii au încredere în cineva care seamănă cu ei.",
-    hookTip: "Ține produsul în cadru din prima secundă și spune ce face, într-o singură frază.",
-  },
-  {
-    title: "Mesaj vocal pus pe ecran",
-    camera: "Telefon", format: "Reel cu text pe ecran", filming: "Ecran partajat", editing: "Text mare în primele secunde",
-    tags: ["phone", "fast", "batch", "newformat"],
-    why: "Un schimb de mesaje cu un client mulțumit, citit cu voce tare, are aer de dovadă reală și se face în câteva minute.",
-    hookTip: "Arată prima replică a clientului în primele 2 secunde, cu fraza cea mai puternică subliniată.",
-  },
-  {
-    title: "Înainte și după, la tablă",
-    camera: "Telefon", format: "Vorbit direct la cameră", filming: "La tablă", editing: "Hook vizual de 3 secunde",
-    tags: ["phone", "studio", "batch", "proven", "newformat"],
-    why: "Un desen simplu cu problema și soluția explică mecanismul fără cuvinte complicate.",
-    hookTip: "Ai deja jumătate din desen făcut când începe videoclipul, ca omul să încerce să-l citească.",
-  },
-  {
-    title: "Interviu de studio cu expertul",
-    camera: "Cameră pro / studio", format: "Interviu", filming: "Cu microfon în mână", editing: "Ecran împărțit",
-    tags: ["studio", "batch", "proven", "newformat"],
-    why: "Când cineva altcineva pune întrebările, mesajul pare confirmat din exterior, nu auto-lăudat.",
-    hookTip: "Deschide cu cea mai sceptică întrebare pe care o are cumpărătorul, pusă de cineva din afara cadrului.",
-  },
-  {
-    title: "Întrebări pe stradă",
-    camera: "Telefon", format: "Întrebări pe stradă", filming: "Cu microfon în mână", editing: "Subtitrări animate",
-    tags: ["phone", "studio", "batch", "newformat", "fatigue"],
-    is2026: true,
-    why: "Răspunsurile unor oameni obișnuiți opresc scroll-ul, pentru că fiecare vrea să audă ce spun alții.",
-    hookTip: "Pune întrebarea în prima secundă și taie direct la cel mai tare răspuns.",
-  },
-  {
-    title: "Animație 3D care explică problema",
-    camera: "Fără cameră", format: "Animație 3D fără față", filming: "Scenă vizuală", editing: "Elemente 3D peste video",
-    tags: ["nocam", "team", "proven", "newformat", "fatigue"],
-    is2026: true,
-    why: "Nu cere filmare și se deosebește clar de toate reclamele cu oameni care vorbesc la cameră.",
-    hookTip: "Pune o metaforă vizuală clară în primul cadru, de exemplu durerea ca un obiect care apasă.",
-  },
-  {
-    title: "Mini-dramă cu problema clientului",
-    camera: "Fără cameră", format: "Mini-dramă AI", filming: "Scenă vizuală", editing: "Imagini generate AI",
-    tags: ["nocam", "team", "newformat", "fatigue"],
-    is2026: true,
-    why: "Se citește ca divertisment și arată exact situația în care se recunoaște cumpărătorul.",
-    hookTip: "Începe în plin conflict, cu o replică scurtă și directă, apoi treci la soluție.",
-  },
-  {
-    title: "Avatar AI cu 10 deschideri diferite",
-    camera: "Fără cameră", format: "Avatar AI", filming: "Scenă vizuală", editing: "Hook vizual de 3 secunde",
-    tags: ["nocam", "team", "fast", "fatigue"],
-    is2026: true,
-    why: "Poți testa zece deschideri și zece tipuri de persoană într-o după-amiază, fără să filmezi nimic.",
-    hookTip: "Combină avatarul din intro cu dovadă reală (poze sau mărturii) până în secunda 5.",
-  },
-  {
-    title: "Birou de expert cu elemente 3D",
-    camera: "Cameră pro / studio", format: "Vorbit direct la cameră", filming: "Birou cu laptop", editing: "Elemente 3D peste video",
-    tags: ["studio", "batch", "proven"],
-    is2026: true,
-    why: "Un cadru clasic de birou, dar cu cifre și diagrame care apar pe parcurs, ca atenția să nu scadă după secunda 30.",
-    hookTip: "Fă să apară un element vizual la fiecare 2–3 secunde, legat de o cifră sau de un mecanism concret.",
-  },
-];
-
-const CAMERA_OPTS: { val: Camera; title: string; sub: string }[] = [
-  { val: "phone", title: "Telefon", sub: "Rapid, arată ca o postare normală" },
-  { val: "studio", title: "Cameră pro / studio", sub: "Calitate mai bună, mai multă autoritate" },
-  { val: "nocam", title: "Fără cameră", sub: "Animație 3D, avatar AI, mini-dramă" },
-];
-
-const GOAL_OPTS: { val: Goal; title: string; sub: string }[] = [
-  { val: "proven", title: "Unghi care deja vinde", sub: "Vreau variație vizuală ca să scalez" },
-  { val: "newformat", title: "Format nou de testat", sub: "Vreau un rezultat clar, fără amestec" },
-  { val: "fatigue", title: "Reclamele obosesc", sub: "Frecvența crește, CPA-ul urcă" },
-];
-
-const SPEED_OPTS: { val: Speed; title: string; sub: string }[] = [
-  { val: "fast", title: "5–15 minute", sub: "Filmez singur, azi" },
-  { val: "batch", title: "1–2 ore", sub: "O sesiune cu un editor sau videograf" },
-  { val: "team", title: "Fără să filmez eu", sub: "Editor, creatori UGC sau instrumente AI" },
-];
-
-const QUESTIONS = [
-  { key: "camera", title: "Cu ce vrei să filmezi?", opts: CAMERA_OPTS },
-  { key: "goal", title: "Ce testezi acum?", opts: GOAL_OPTS },
-  { key: "speed", title: "Cât timp de producție ai?", opts: SPEED_OPTS },
-] as const;
-
-const INITIAL_PICK = ["Telefon", "Vorbit direct la cameră", "În mașină", "Text mare în primele secunde"];
-
-function pick<T>(arr: T[]): T {
-  return arr[Math.floor(Math.random() * arr.length)];
-}
 
 async function copyText(text: string) {
   try {
@@ -156,28 +20,14 @@ async function copyText(text: string) {
   }
 }
 
-export default function FormatPickerPage() {
+export default function UgcGeneratorPage() {
   const { data: session, status } = useSession();
   const router = useRouter();
 
-  const [tab, setTab] = useState<Tab>("picker");
-  const [panelKey, setPanelKey] = useState(0); // a new setup starts a fresh script in the clips panel
-  const [camera, setCamera] = useState<Camera>("phone");
-  const [goal, setGoal] = useState<Goal>("proven");
-  const [speed, setSpeed] = useState<Speed>("fast");
-  const [custom, setCustom] = useState<string[]>(INITIAL_PICK);
   const [product, setProduct] = useState("");
   const [problem, setProblem] = useState("");
   const [audience, setAudience] = useState("");
   const [location, setLocation] = useState("");
-  const [setup, setSetup] = useState<Setup>({
-    title: "Mărturisire din mașină",
-    camera: INITIAL_PICK[0],
-    format: INITIAL_PICK[1],
-    filming: INITIAL_PICK[2],
-    editing: INITIAL_PICK[3],
-    hookTip: BLUEPRINTS[0].hookTip,
-  });
   const [toast, setToast] = useState("");
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -189,26 +39,6 @@ export default function FormatPickerPage() {
     if (!isSuperadmin) router.replace("/admin/orders");
   }, [status, isSuperadmin, router]);
 
-  const top5 = useMemo(() => {
-    return BLUEPRINTS.map((bp) => {
-      let score = 0;
-      if (bp.tags.includes(camera)) score += 5;
-      if (bp.tags.includes(goal)) score += 3;
-      if (bp.tags.includes(speed)) score += 3;
-      if (camera === "nocam" && bp.camera === "Fără cameră") score += 4;
-      if (camera === "phone" && bp.camera === "Telefon") score += 2;
-      if (camera === "studio" && bp.camera === "Cameră pro / studio") score += 3;
-      return { ...bp, score };
-    })
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 5);
-  }, [camera, goal, speed]);
-
-  const launchRule =
-    goal === "newformat"
-      ? "Lansează fiecare format nou separat, în propriul ad set ABO, ca să primească buget dedicat și să ai un rezultat clar."
-      : "Pune cele 5 formate în același ad set ABO. Dacă unul cheltuiește și nu atinge CPA-ul țintă, oprește-l ca Meta să testeze restul.";
-
   if (status === "loading" || !isSuperadmin) return null;
 
   function showToast(msg: string) {
@@ -216,51 +46,6 @@ export default function FormatPickerPage() {
     if (toastTimer.current) clearTimeout(toastTimer.current);
     toastTimer.current = setTimeout(() => setToast(""), 2200);
   }
-
-  function copyBrief(c: Blueprint) {
-    const text = [
-      `BRIEF VIDEO – ${c.title}`,
-      `• Cameră: ${c.camera}`,
-      `• Format: ${c.format}`,
-      `• Filmare: ${c.filming}`,
-      `• Editare: ${c.editing}`,
-      `• Primele 3 secunde: ${c.hookTip}`,
-      `• Lansare pe Meta: ${launchRule}`,
-    ].join("\n");
-    copyText(text);
-    showToast(`Brief copiat: ${c.title}`);
-  }
-
-  function startClips(s: Setup) {
-    setSetup(s);
-    setPanelKey((k) => k + 1);
-    setTab("clips");
-  }
-
-  function surprise() {
-    setCamera(pick<Camera>(["phone", "studio", "nocam"]));
-    setGoal(pick<Goal>(["proven", "newformat", "fatigue"]));
-    setSpeed(pick<Speed>(["fast", "batch", "team"]));
-  }
-
-  function spinMatrix() {
-    setCustom(MATRIX.map((col) => pick(col.items).label));
-  }
-
-  function copyCustom() {
-    const text = [
-      "COMBINAȚIE PERSONALIZATĂ",
-      `• Cameră: ${custom[0]}`,
-      `• Format: ${custom[1]}`,
-      `• Filmare: ${custom[2]}`,
-      `• Editare: ${custom[3]}`,
-    ].join("\n");
-    copyText(text);
-    showToast("Combinație copiată");
-  }
-
-  const selected = { camera, goal, speed } as const;
-  const setters = { camera: setCamera, goal: setGoal, speed: setSpeed } as const;
 
   return (
     <div className="fp-root">
@@ -381,15 +166,15 @@ export default function FormatPickerPage() {
           </div>
         </div>
 
-        <div className="fp-eyebrow">Tool intern · 4 coloane · 3.510 combinații</div>
-        <h1 className="fp-h1">Alegere format video</h1>
+        <div className="fp-eyebrow">Tool intern</div>
+        <h1 className="fp-h1">Generator UGC</h1>
         <p className="fp-lead">
-          Același scenariu bun, filmat în 5 feluri diferite. Alege cum filmezi, ce testezi și cât timp ai, apoi transformă
-          formatul ales în clipuri gata de generat, pentru OmniFlash sau MAGI-2.
+          Prompturi realiste pentru clipuri UGC cu un om care vorbește despre produs, pentru OmniFlash (Flow) sau MAGI-2.
+          Completezi produsul, alegi cum se filmează și scrii replicile; promptul, negative-ul și setările se copiază gata de lipit.
         </p>
 
         <div className="fp-ctx">
-          <div className="fp-eyebrow">Pentru prompturi</div>
+          <div className="fp-eyebrow">Produsul</div>
           <div className="fp-ctx-grid">
             <input value={product} onChange={(e) => setProduct(e.target.value)} placeholder="Produs (ex: SlimGel)" />
             <input value={problem} onChange={(e) => setProblem(e.target.value)} placeholder="Problema pe care o rezolvă" />
@@ -397,131 +182,8 @@ export default function FormatPickerPage() {
           </div>
         </div>
 
-        <div className="fp-tabs">
-          <button className={`fp-tab ${tab === "picker" ? "active" : ""}`} onClick={() => setTab("picker")}>
-            1. Alege-mi 5 formate
-          </button>
-          <button className={`fp-tab ${tab === "matrix" ? "active" : ""}`} onClick={() => setTab("matrix")}>
-            2. Matrice interactivă
-          </button>
-          <button className={`fp-tab ${tab === "clips" ? "active" : ""}`} onClick={() => setTab("clips")}>
-            3. Generator UGC
-          </button>
-        </div>
-
-        {tab === "picker" && (
-          <>
-            {QUESTIONS.map((q, i) => (
-              <div className="fp-q" key={q.key}>
-                <h3><span>{i + 1}.</span>{q.title}</h3>
-                <div className="fp-grid">
-                  {q.opts.map((o) => (
-                    <button
-                      key={o.val}
-                      className={`fp-opt ${selected[q.key] === o.val ? "sel" : ""}`}
-                      onClick={() => (setters[q.key] as (v: string) => void)(o.val)}
-                    >
-                      <b>{o.title}</b>
-                      <small>{o.sub}</small>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ))}
-
-            <div className="fp-actions">
-              <button className="fp-btn primary" onClick={surprise}>
-                <Dices className="w-4 h-4" /> Surprinde-mă
-              </button>
-            </div>
-
-            <div className="fp-banner">
-              <div className="fp-eyebrow">Cum lansezi pe Meta</div>
-              <h4>{goal === "newformat" ? "Fiecare format nou, separat" : "Toate cele 5 formate într-un singur ad set"}</h4>
-              <p>{launchRule}</p>
-            </div>
-
-            {top5.map((c, idx) => (
-              <article className="fp-card" key={c.title}>
-                <div className="fp-card-head">
-                  <div>
-                    <div className="fp-num">Formatul 0{idx + 1}{c.is2026 ? " · NOU 2026" : ""}</div>
-                    <div className="fp-title">{c.title}</div>
-                  </div>
-                  <div className="fp-card-btns">
-                    <button className="fp-mini" onClick={() => copyBrief(c)}>
-                      <Copy className="w-3 h-3" /> Copiază brief
-                    </button>
-                    <button className="fp-mini prompt" onClick={() => startClips(c)}>
-                      <Clapperboard className="w-3 h-3" /> Creează clipuri
-                    </button>
-                  </div>
-                </div>
-                <div className="fp-chips">
-                  <div className={`fp-chip ${c.camera === "Fără cameră" ? "new" : ""}`}><small>01 Cameră</small><strong>{c.camera}</strong></div>
-                  <div className={`fp-chip ${c.is2026 ? "new" : ""}`}><small>02 Format</small><strong>{c.format}</strong></div>
-                  <div className="fp-chip"><small>03 Filmare</small><strong>{c.filming}</strong></div>
-                  <div className="fp-chip"><small>04 Editare</small><strong>{c.editing}</strong></div>
-                </div>
-                <p className="fp-why"><b>De ce merge:</b> {c.why}</p>
-                <div className="fp-tip"><b>Primele 3 secunde:</b> {c.hookTip}</div>
-              </article>
-            ))}
-          </>
-        )}
-
-        {tab === "matrix" && (
-          <>
-            <div className="fp-remix">
-              <div className="fp-eyebrow">Combinația ta</div>
-              <div>{custom.join("  +  ")}</div>
-            </div>
-            <div className="fp-actions">
-              <button className="fp-btn primary" onClick={spinMatrix}>
-                <Shuffle className="w-4 h-4" /> Combinație aleatoare
-              </button>
-              <button className="fp-btn" onClick={copyCustom}>
-                <Copy className="w-4 h-4" /> Copiază brief
-              </button>
-              <button
-                className="fp-btn"
-                onClick={() =>
-                  startClips({
-                    title: "Combinație personalizată",
-                    camera: custom[0],
-                    format: custom[1],
-                    filming: custom[2],
-                    editing: custom[3],
-                  })
-                }
-              >
-                <Clapperboard className="w-4 h-4" /> Creează clipuri
-              </button>
-            </div>
-            <div className="fp-matrix">
-              {MATRIX.map((col, ci) => (
-                <div key={col.num}>
-                  <div className="fp-col-head"><small>COLOANA {col.num}</small><strong>{col.short}</strong></div>
-                  {col.items.map((it) => (
-                    <button
-                      key={it.label}
-                      className={`fp-tile ${custom[ci] === it.label ? "picked" : ""}`}
-                      onClick={() => setCustom((prev) => prev.map((v, i) => (i === ci ? it.label : v)))}
-                    >
-                      <span>{it.label}</span>
-                      {it.is2026 && <span className="fp-b26">2026</span>}
-                    </button>
-                  ))}
-                </div>
-              ))}
-            </div>
-          </>
-        )}
-
-        {tab === "clips" && (
+        <div style={{ marginTop: 22 }}>
           <UgcPanel
-            key={panelKey}
-            setup={setup}
             product={product}
             problem={problem}
             audience={audience}
@@ -532,7 +194,7 @@ export default function FormatPickerPage() {
               showToast(message);
             }}
           />
-        )}
+        </div>
       </div>
 
       {toast && <div className="fp-toast">{toast}</div>}

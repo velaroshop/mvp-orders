@@ -622,26 +622,28 @@ export default function ConfirmPartialOrderModal({
 
         {/* Footer: call outcome on the left, confirm on the right, close alone below */}
         <div className="border-t border-zinc-700 p-3 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1.5">
-              {STATUS_ACTIONS.map((action) => (
-                <button
-                  key={action.status}
-                  type="button"
-                  onClick={() => handleStatus(action.status)}
-                  disabled={isConfirming || isChangingStatus}
-                  className={`px-2.5 py-1 text-xs font-medium border rounded-md transition-colors disabled:opacity-50 ${action.className}`}
-                >
-                  {action.label}
-                </button>
-              ))}
-              {statusLabel && <span className="text-xs text-zinc-400 ml-1">Status curent: {statusLabel}</span>}
+          <div className="flex items-end justify-between gap-3">
+            <div className="min-w-0 flex-1 space-y-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {STATUS_ACTIONS.map((action) => (
+                  <button
+                    key={action.status}
+                    type="button"
+                    onClick={() => handleStatus(action.status)}
+                    disabled={isConfirming || isChangingStatus}
+                    className={`px-2.5 py-1 text-xs font-medium border rounded-md transition-colors disabled:opacity-50 ${action.className}`}
+                  >
+                    {action.label}
+                  </button>
+                ))}
+              </div>
+              {statusLabel && <p className="text-xs text-zinc-400">Status curent: {statusLabel}</p>}
             </div>
             <button
               type="button"
               onClick={handleSubmit}
               disabled={isConfirming || isChangingStatus || addressDetails.length > 30}
-              className="w-full sm:w-auto px-5 py-2 text-sm font-bold text-white bg-emerald-600 rounded-md hover:bg-emerald-700 transition-colors disabled:opacity-50"
+              className="shrink-0 px-5 py-2 text-sm font-bold text-white bg-emerald-600 rounded-md hover:bg-emerald-700 transition-colors disabled:opacity-50"
             >
               {isConfirming ? "Se confirmă..." : "CONFIRMĂ COMANDA"}
             </button>

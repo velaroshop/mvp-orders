@@ -102,10 +102,11 @@ export default function PartialsPage() {
     }
   }, [isStatusDropdownOpen]);
 
-  async function fetchPartialOrders() {
+  // silent: refresh the rows in place after an action, without replacing the page with the loading skeleton (keeps the scroll position)
+  async function fetchPartialOrders(silent = false) {
     try {
-      if (debouncedSearch) setIsSearching(true);
-      setIsLoading(true);
+      if (debouncedSearch && !silent) setIsSearching(true);
+      if (!silent) setIsLoading(true);
       const offset = (currentPage - 1) * partialsPerPage;
       const params = new URLSearchParams({
         limit: partialsPerPage.toString(),
@@ -198,7 +199,7 @@ export default function PartialsPage() {
       }
       setIsModalOpen(false);
       setSelectedPartial(null);
-      await fetchPartialOrders();
+      await fetchPartialOrders(true);
     } catch (err) {
       alert(err instanceof Error ? err.message : "Failed to confirm partial order");
     } finally {
@@ -217,7 +218,7 @@ export default function PartialsPage() {
         const data = await response.json();
         throw new Error(data.error || "Failed to update status");
       }
-      await fetchPartialOrders();
+      await fetchPartialOrders(true);
       setOpenDropdown(null);
       return true;
     } catch (err) {
@@ -276,7 +277,7 @@ export default function PartialsPage() {
           </p>
         </div>
         <button
-          onClick={fetchPartialOrders}
+          onClick={() => fetchPartialOrders()}
           disabled={isLoading}
           className="btn btn-secondary btn-sm shrink-0"
         >

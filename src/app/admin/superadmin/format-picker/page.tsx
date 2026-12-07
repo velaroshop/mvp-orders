@@ -385,7 +385,7 @@ export default function FormatPickerPage() {
         <h1 className="fp-h1">Alegere format video</h1>
         <p className="fp-lead">
           Același scenariu bun, filmat în 5 feluri diferite. Alege cum filmezi, ce testezi și cât timp ai, apoi transformă
-          formatul ales în 3 clipuri de 8 secunde pentru OmniFlash.
+          formatul ales în clipuri gata de generat, pentru OmniFlash sau MAGI-2.
         </p>
 
         <div className="fp-ctx">
@@ -405,7 +405,7 @@ export default function FormatPickerPage() {
             2. Matrice interactivă
           </button>
           <button className={`fp-tab ${tab === "clips" ? "active" : ""}`} onClick={() => setTab("clips")}>
-            3. Clipuri 3 × 8s
+            3. Generator UGC
           </button>
         </div>
 

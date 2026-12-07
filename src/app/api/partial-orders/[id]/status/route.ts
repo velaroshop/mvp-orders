@@ -55,8 +55,9 @@ export async function PATCH(
       })
       .eq("id", id)
       .eq("organization_id", activeOrganizationId)
+      .is("converted_to_order_id", null) // a partial already turned into an order keeps its status
       .select()
-      .single();
+      .maybeSingle();
 
     if (error) {
       console.error("Error updating partial order status:", error);
@@ -68,7 +69,7 @@ export async function PATCH(
 
     if (!data) {
       return NextResponse.json(
-        { error: "Partial order not found" },
+        { error: "Partial order not found or already converted to an order" },
         { status: 404 }
       );
     }

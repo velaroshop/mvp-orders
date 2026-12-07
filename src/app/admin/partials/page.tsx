@@ -206,7 +206,7 @@ export default function PartialsPage() {
     }
   }
 
-  async function handleStatusChange(partialId: string, newStatus: PartialOrderStatus) {
+  async function handleStatusChange(partialId: string, newStatus: PartialOrderStatus): Promise<boolean> {
     try {
       const response = await fetch(`/api/partial-orders/${partialId}/status`, {
         method: "PATCH",
@@ -219,8 +219,19 @@ export default function PartialsPage() {
       }
       await fetchPartialOrders();
       setOpenDropdown(null);
+      return true;
     } catch (err) {
       alert(err instanceof Error ? err.message : "Failed to update status");
+      return false;
+    }
+  }
+
+  async function handleModalStatusChange(newStatus: PartialOrderStatus) {
+    if (!selectedPartial) return;
+    const ok = await handleStatusChange(selectedPartial.id, newStatus);
+    if (ok) {
+      setIsModalOpen(false);
+      setSelectedPartial(null);
     }
   }
 
@@ -664,6 +675,8 @@ export default function PartialsPage() {
         isOpen={isModalOpen}
         onClose={() => { setIsModalOpen(false); setSelectedPartial(null); }}
         onConfirm={handleModalConfirm}
+        onStatusChange={handleModalStatusChange}
+        statusLabel={selectedPartial ? partialStatusLabel(selectedPartial.status) : undefined}
         partialOrder={selectedPartial}
         isConfirming={confirmingId === selectedPartial?.id}
       />

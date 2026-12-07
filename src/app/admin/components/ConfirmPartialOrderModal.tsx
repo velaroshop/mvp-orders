@@ -1,12 +1,21 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import type { PartialOrder, OfferCode } from "@/lib/types";
+import type { PartialOrder, OfferCode, PartialOrderStatus } from "@/lib/types";
+
+const STATUS_ACTIONS: { status: PartialOrderStatus; label: string; className: string }[] = [
+  { status: "call_later", label: "Sună mai târziu", className: "text-amber-300 bg-amber-500/10 border-amber-500/40 hover:bg-amber-500/20" },
+  { status: "refused", label: "Refuză", className: "text-red-300 bg-red-500/10 border-red-500/40 hover:bg-red-500/20" },
+  { status: "unanswered", label: "Fără răspuns", className: "text-orange-300 bg-orange-500/10 border-orange-500/40 hover:bg-orange-500/20" },
+  { status: "duplicate", label: "Duplicat", className: "text-violet-300 bg-violet-500/10 border-violet-500/40 hover:bg-violet-500/20" },
+];
 
 interface ConfirmPartialOrderModalProps {
   isOpen: boolean;
   onClose: () => void;
   onConfirm: (data: ConfirmPartialData) => void;
+  onStatusChange: (status: PartialOrderStatus) => Promise<void>;
+  statusLabel?: string; // current status of the partial order
   partialOrder: PartialOrder | null;
   isConfirming: boolean;
 }
@@ -27,6 +36,8 @@ export default function ConfirmPartialOrderModal({
   isOpen,
   onClose,
   onConfirm,
+  onStatusChange,
+  statusLabel,
   partialOrder,
   isConfirming,
 }: ConfirmPartialOrderModalProps) {
@@ -39,6 +50,7 @@ export default function ConfirmPartialOrderModal({
   const [selectedOffer, setSelectedOffer] = useState<OfferCode>("offer_1");
   const [noteLine1, setNoteLine1] = useState("");
   const [noteLine2, setNoteLine2] = useState("");
+  const [isChangingStatus, setIsChangingStatus] = useState(false);
   const [isPhoneEditable, setIsPhoneEditable] = useState(false);
   const [variationProductId, setVariationProductId] = useState("");
   const [duplicateInfo, setDuplicateInfo] = useState<{
@@ -156,6 +168,15 @@ export default function ConfirmPartialOrderModal({
       ...prev,
       phone: phoneError,
     }));
+  }
+
+  async function handleStatus(status: PartialOrderStatus) {
+    setIsChangingStatus(true);
+    try {
+      await onStatusChange(status);
+    } finally {
+      setIsChangingStatus(false);
+    }
   }
 
   function handleSubmit() {
@@ -599,24 +620,42 @@ export default function ConfirmPartialOrderModal({
           </div>
         </div>
 
-        {/* Footer */}
-        <div className="border-t border-zinc-700 p-3 flex justify-end gap-2">
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={isConfirming}
-            className="px-3 py-1.5 text-sm font-medium text-zinc-300 bg-zinc-800 border border-zinc-700 rounded-md hover:bg-zinc-700 transition-colors disabled:opacity-50"
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            onClick={handleSubmit}
-            disabled={isConfirming || addressDetails.length > 30}
-            className="px-3 py-1.5 text-sm font-medium text-white bg-emerald-600 rounded-md hover:bg-emerald-700 transition-colors disabled:opacity-50"
-          >
-            {isConfirming ? "Confirming..." : "Save & Send"}
-          </button>
+        {/* Footer: call outcome on the left, confirm on the right, close alone below */}
+        <div className="border-t border-zinc-700 p-3 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {STATUS_ACTIONS.map((action) => (
+                <button
+                  key={action.status}
+                  type="button"
+                  onClick={() => handleStatus(action.status)}
+                  disabled={isConfirming || isChangingStatus}
+                  className={`px-2.5 py-1 text-xs font-medium border rounded-md transition-colors disabled:opacity-50 ${action.className}`}
+                >
+                  {action.label}
+                </button>
+              ))}
+              {statusLabel && <span className="text-xs text-zinc-400 ml-1">Status curent: {statusLabel}</span>}
+            </div>
+            <button
+              type="button"
+              onClick={handleSubmit}
+              disabled={isConfirming || isChangingStatus || addressDetails.length > 30}
+              className="w-full sm:w-auto px-5 py-2 text-sm font-bold text-white bg-emerald-600 rounded-md hover:bg-emerald-700 transition-colors disabled:opacity-50"
+            >
+              {isConfirming ? "Se confirmă..." : "CONFIRMĂ COMANDA"}
+            </button>
+          </div>
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={isConfirming || isChangingStatus}
+              className="px-3 py-1.5 text-sm font-medium text-zinc-300 bg-zinc-800 border border-zinc-700 rounded-md hover:bg-zinc-700 transition-colors disabled:opacity-50"
+            >
+              Închide fereastra
+            </button>
+          </div>
         </div>
       </div>
     </div>

@@ -486,6 +486,7 @@ function WidgetFormContent() {
         shippingCost: getShippingPrice(),
         total: getTotalPrice(),
         lastCompletedField: lastField,
+        tracking: trackingData,
       };
 
       navigator.sendBeacon(
@@ -774,6 +775,7 @@ function WidgetFormContent() {
         shippingCost: getShippingPrice(),
         total: getTotalPrice(),
         lastCompletedField: lastField,
+        tracking: trackingData,
       };
 
       const response = await fetch("/api/partial-orders", {

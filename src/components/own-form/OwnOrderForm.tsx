@@ -449,6 +449,7 @@ export default function OwnOrderForm({
         shippingCost: getShippingPrice(),
         total: getTotalPrice(),
         lastCompletedField: lastField,
+        tracking: trackingData,
       };
 
       navigator.sendBeacon(
@@ -737,6 +738,7 @@ export default function OwnOrderForm({
         shippingCost: getShippingPrice(),
         total: getTotalPrice(),
         lastCompletedField: lastField,
+        tracking: trackingData,
       };
 
       const response = await fetch("/api/partial-orders", {

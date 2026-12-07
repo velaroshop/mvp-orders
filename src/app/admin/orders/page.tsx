@@ -2228,6 +2228,7 @@ export default function AdminPage() {
                           {(() => {
                             // Determine traffic source
                             let trafficSource = "Organic";
+                            const fromPartial = order.source === "partial" || !!order.fromPartialId;
 
                             // Check for paid traffic sources (priority order)
                             if (order.fbclid || order.trackingData?.utm_source === 'facebook') {
@@ -2249,6 +2250,11 @@ export default function AdminPage() {
                             const modifiers = [];
                             if (order.promotedFromTesting) modifiers.push("Testare");
                             if (order.source === "partial" || order.fromPartialId) modifiers.push("Parțial");
+
+                            // A partial order saved no source before tracking was stored on partials: "Organic" would be a guess
+                            if (fromPartial && trafficSource === "Organic" && !order.trackingData?.utm_source && !order.landingUrl) {
+                              return "Parțial";
+                            }
 
                             // Combine: "Facebook" or "Facebook + Partial" or "Organic + Testing"
                             return modifiers.length > 0

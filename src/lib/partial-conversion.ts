@@ -202,6 +202,11 @@ export async function convertPartialToOrder(
     customerId = newCustomer.id;
   }
 
+  // Traffic source saved with the partial: same split as a form order (own columns + the rest in tracking_data)
+  const tracking: Record<string, any> = partialOrder.tracking && typeof partialOrder.tracking === "object" ? partialOrder.tracking : {};
+  const OWN_COLUMNS = ["fbclid", "fbc", "gclid", "ttclid", "utm_campaign", "landing_url"];
+  const extraTracking = Object.fromEntries(Object.entries(tracking).filter(([key]) => !OWN_COLUMNS.includes(key)));
+
   // Create the order from partial order with edited data
   const { data: order, error: orderError } = await supabaseAdmin
     .from("orders")
@@ -230,6 +235,13 @@ export async function convertPartialToOrder(
       order_note: orderNote || null,
       from_partial_id: partialId, // Mark that this order comes from a partial
       source: "partial", // Mark that this order was created from a partial order
+      fbclid: tracking.fbclid || null,
+      fbc: tracking.fbc || null,
+      gclid: tracking.gclid || null,
+      ttclid: tracking.ttclid || null,
+      utm_campaign: tracking.utm_campaign || null,
+      landing_url: tracking.landing_url || null,
+      tracking_data: Object.keys(extraTracking).length > 0 ? extraTracking : null,
       confirmed_by: options.confirmedBy, // Track who confirmed this order (null = the customer, from WhatsApp)
       ...(options.whatsappConfirmed ? { whatsapp_confirmed_at: new Date().toISOString() } : {}),
     })

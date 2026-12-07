@@ -1,6 +1,18 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase";
 
+const TRACKING_KEYS = ["fbclid", "fbc", "fbp", "gclid", "ttclid", "utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "landing_url"];
+
+function sanitizeTracking(raw: unknown): Record<string, string> | null {
+  if (!raw || typeof raw !== "object") return null;
+  const out: Record<string, string> = {};
+  for (const key of TRACKING_KEYS) {
+    const value = (raw as Record<string, unknown>)[key];
+    if (typeof value === "string" && value.trim()) out[key] = value.trim().slice(0, 1000);
+  }
+  return Object.keys(out).length > 0 ? out : null;
+}
+
 /**
  * POST /api/partial-orders - Save/update a partial order
  * This endpoint is called from the landing page form as user fills fields
@@ -29,7 +41,12 @@ export async function POST(request: Request) {
       shippingCost,
       total,
       lastCompletedField,
+      tracking: rawTracking,
     } = body;
+
+    // Traffic source (fbclid, utm_*, ...): only plain short strings are kept; absent = leave what is already saved
+    const tracking = sanitizeTracking(rawTracking);
+    const trackingFields = tracking ? { tracking } : {};
 
     // Calculate completion percentage based on required fields
     const requiredFields = ["phone", "fullName", "county", "city", "address"];
@@ -65,6 +82,7 @@ export async function POST(request: Request) {
           total,
           last_completed_field: lastCompletedField,
           completion_percentage: completionPercentage,
+          ...trackingFields,
           updated_at: now,
         })
         .eq("id", partialOrderId)
@@ -124,6 +142,7 @@ export async function POST(request: Request) {
               total,
               last_completed_field: lastCompletedField,
               completion_percentage: completionPercentage,
+              ...trackingFields,
               updated_at: now,
             })
             .eq("id", existing.id)
@@ -160,6 +179,7 @@ export async function POST(request: Request) {
           total,
           last_completed_field: lastCompletedField,
           completion_percentage: completionPercentage,
+          ...trackingFields,
           status: "pending",
         })
         .select()

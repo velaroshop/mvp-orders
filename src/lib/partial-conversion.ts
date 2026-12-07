@@ -1,4 +1,5 @@
 import { supabaseAdmin } from "./supabase";
+import { updateCustomerStats } from "./customer";
 import type { OfferCode } from "./types";
 
 export interface PartialConversionInput {
@@ -251,6 +252,13 @@ export async function convertPartialToOrder(
   if (orderError || !order) {
     console.error("Error creating order:", orderError);
     return fail(500, "Failed to create order");
+  }
+
+  // Same customer stats as a form order (total_orders, total_spent, last_order_date); never blocks the conversion
+  try {
+    await updateCustomerStats({ customerId, orderTotal: total });
+  } catch (statsError) {
+    console.error("Failed to update customer stats after partial conversion:", statsError);
   }
 
   // Update partial order - mark as accepted and converted

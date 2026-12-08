@@ -15,6 +15,7 @@ interface ConfirmPartialOrderModalProps {
   onClose: () => void;
   onConfirm: (data: ConfirmPartialData) => void;
   onStatusChange: (status: PartialOrderStatus) => Promise<void>;
+  onPhoneSaved?: () => void; // the corrected phone number was saved on the partial order
   statusLabel?: string; // current status of the partial order
   partialOrder: PartialOrder | null;
   isConfirming: boolean;
@@ -37,6 +38,7 @@ export default function ConfirmPartialOrderModal({
   onClose,
   onConfirm,
   onStatusChange,
+  onPhoneSaved,
   statusLabel,
   partialOrder,
   isConfirming,
@@ -52,6 +54,8 @@ export default function ConfirmPartialOrderModal({
   const [noteLine2, setNoteLine2] = useState("");
   const [isChangingStatus, setIsChangingStatus] = useState(false);
   const [isPhoneEditable, setIsPhoneEditable] = useState(false);
+  const [isSavingPhone, setIsSavingPhone] = useState(false);
+  const [phoneSaved, setPhoneSaved] = useState(false); // the duplicate check ran on a number the agent just saved
   const [variationProductId, setVariationProductId] = useState("");
   const [duplicateInfo, setDuplicateInfo] = useState<{
     hasOrders: boolean;
@@ -94,6 +98,10 @@ export default function ConfirmPartialOrderModal({
       setNoteLine1("");
       setNoteLine2("");
       setVariationProductId("");
+      // Each partial opens with the phone locked and without the previous one's duplicate result
+      setIsPhoneEditable(false);
+      setPhoneSaved(false);
+      setDuplicateInfo(null);
 
       // Validate phone immediately when modal opens
       const phoneError = validatePhone(phoneValue);
@@ -108,15 +116,49 @@ export default function ConfirmPartialOrderModal({
     }
   }, [partialOrder, isOpen]);
 
-  async function fetchDuplicateInfo(partialId: string) {
+  async function fetchDuplicateInfo(partialId: string, phoneToCheck?: string) {
     try {
-      const response = await fetch(`/api/partial-orders/${partialId}/check-duplicates`);
+      const query = phoneToCheck ? `?phone=${encodeURIComponent(phoneToCheck)}` : "";
+      const response = await fetch(`/api/partial-orders/${partialId}/check-duplicates${query}`);
       if (response.ok) {
         const data = await response.json();
         setDuplicateInfo(data);
       }
     } catch (error) {
       console.error("Error checking duplicates:", error);
+    }
+  }
+
+  // Save the corrected phone number on the partial order, then check duplicates on the new number
+  async function handleSavePhone() {
+    const phoneError = validatePhone(phone);
+    if (phoneError) {
+      setErrors((prev) => ({ ...prev, phone: phoneError }));
+      return;
+    }
+    if (!partialOrder?.id) return;
+    const digits = phone.replace(/\D/g, "");
+    setIsSavingPhone(true);
+    try {
+      const response = await fetch(`/api/partial-orders/${partialOrder.id}/phone`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone: digits }),
+      });
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.error || "Failed to save phone number");
+      }
+      setPhone(digits);
+      setIsPhoneEditable(false);
+      setDuplicateInfo(null);
+      await fetchDuplicateInfo(partialOrder.id, digits);
+      setPhoneSaved(true);
+      onPhoneSaved?.();
+    } catch (error) {
+      alert(error instanceof Error ? error.message : "Failed to save phone number");
+    } finally {
+      setIsSavingPhone(false);
     }
   }
 
@@ -255,7 +297,17 @@ export default function ConfirmPartialOrderModal({
                   <label className="text-xs font-medium text-zinc-300">
                     Phone Number
                   </label>
-                  {!isPhoneEditable && (
+                  {isPhoneEditable ? (
+                    <button
+                      type="button"
+                      onClick={handleSavePhone}
+                      disabled={isSavingPhone}
+                      className="text-xs font-medium text-emerald-400 hover:text-emerald-300 disabled:opacity-50"
+                      title="Save phone number and check for duplicate orders"
+                    >
+                      {isSavingPhone ? "Saving..." : "💾 Save"}
+                    </button>
+                  ) : (
                     <button
                       type="button"
                       onClick={() => setIsPhoneEditable(true)}
@@ -327,6 +379,14 @@ export default function ConfirmPartialOrderModal({
                   View customer orders →
                 </button>
               </div>
+            </div>
+          )}
+
+          {phoneSaved && duplicateInfo && !duplicateInfo.hasOrders && (
+            <div className="p-2.5 bg-emerald-500/10 border border-emerald-500/30 rounded-md">
+              <p className="text-xs font-medium text-emerald-400">
+                Phone number saved. No orders from this number in the last {duplicateInfo.duplicateCheckDays} days.
+              </p>
             </div>
           )}
 

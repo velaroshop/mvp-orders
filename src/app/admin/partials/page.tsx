@@ -677,6 +677,7 @@ export default function PartialsPage() {
         onClose={() => { setIsModalOpen(false); setSelectedPartial(null); }}
         onConfirm={handleModalConfirm}
         onStatusChange={handleModalStatusChange}
+        onPhoneSaved={() => fetchPartialOrders(true)}
         statusLabel={selectedPartial ? partialStatusLabel(selectedPartial.status) : undefined}
         partialOrder={selectedPartial}
         isConfirming={confirmingId === selectedPartial?.id}

@@ -40,7 +40,9 @@ export async function GET(
       );
     }
 
-    const phone = partialOrder.phone;
+    // The agent can check a corrected number before (or without) saving it: ?phone=... overrides the saved one
+    const phoneOverride = new URL(request.url).searchParams.get("phone")?.replace(/\D/g, "");
+    const phone = phoneOverride || partialOrder.phone;
 
     if (!phone) {
       return NextResponse.json({

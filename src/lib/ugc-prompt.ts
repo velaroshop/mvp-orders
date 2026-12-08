@@ -33,11 +33,12 @@ export interface UgcScript {
   questions: string[];
 }
 
+// The four beats follow AIDA (Atenție, Interes, Dorință, Acțiune); the beat index drives the video logic (product, hands, body actions)
 export const UGC_BEATS = [
-  { name: "Durerea", hint: "Începe direct în problemă. Hook în primele 2 secunde.", weight: 0.26 },
-  { name: "Identificare", hint: "„Ți se întâmplă și ție.” Omul se recunoaște.", weight: 0.22 },
-  { name: "Soluția", hint: "Apare soluția și produsul intră în mână.", weight: 0.22 },
-  { name: "Produs + CTA + cum comanzi", hint: "Produsul în mână, apelul la acțiune și pașii scurți ai comenzii.", weight: 0.3 },
+  { name: "Atenție", hint: "Primele 2 secunde: un hook care oprește scroll-ul. Alege unul din șabloane.", weight: 0.22 },
+  { name: "Interes", hint: "„Ți se întâmplă și ție.” Omul se recunoaște și vrea să afle mai departe.", weight: 0.26 },
+  { name: "Dorință", hint: "Apare soluția, produsul intră în mână și se vede ce se schimbă.", weight: 0.32 },
+  { name: "Acțiune", hint: "Produsul în mână, apoi o singură frază de final.", weight: 0.2 },
 ] as const;
 
 // Which beats go in which clip
@@ -386,7 +387,7 @@ export function buildUgc(
       }
       return [
         `${cap(p.s)} turns ${productRef} slightly toward the lens and back, a small natural gesture`,
-        `${p.p} other hand gestures downward, as if toward where to order`,
+        `${p.s} holds the product a little closer to the lens, a small warm smile`,
         `a small warm smile and a nod`,
         `${p.s} lowers the product and glances away`,
       ];
@@ -558,7 +559,7 @@ export function buildUgc(
       ? "The product keeps one fixed shape, size, color and markings from the first to the last frame, and the hand closes around it before it moves."
       : `The same ${faceless ? "scene" : p.noun}, the same room and the same light in every frame.`;
 
-    const briefLine = `${cap(avatarRef)} ${beats.map((b) => ["is caught in the problem", "recognizes it", "finds the solution", "shows the product and says how to order"][b]).join(", then ")}.`;
+    const briefLine = `${cap(avatarRef)} ${beats.map((b) => ["is caught in the problem", "recognizes it", "finds the solution", "shows the product and closes with one short line"][b]).join(", then ")}.`;
 
     const blocks: (string | false)[] = [
       `[FORMAT & LOOK]\nAUDIO ON: ${audioOn}, from the first frame to the last. ${look} Format: ${f.style}.`,

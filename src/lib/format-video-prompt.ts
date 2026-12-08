@@ -136,11 +136,58 @@ export const IDEAS: string[][] = [
     "Hai să-ți arăt ce am găsit pentru {problema}.",
   ],
   [
-    "Se numește {produs}. Intri pe site, completezi comanda și plătești abia când ți-l aduce curierul.",
-    "Nu plătești nimic acum: vine la ușă și plătești la livrare.",
-    "Apasă pe butonul de mai jos și completează comanda, durează un minut.",
-    "{produs}, comanzi pe site și plătești la livrare.",
+    "Eu l-am luat de pe Facebook.",
   ],
+];
+
+// Hook templates for the Atenție beat (first 2 seconds), by type. Plain "tu" Romanian, told as a scene or a question about a situation,
+// never as a statement about the viewer's body or condition (Meta's personal-attributes policy) and without invented results.
+export const HOOKS: { type: string; hooks: string[] }[] = [
+  {
+    type: "Oprește scroll-ul",
+    hooks: [
+      "Stai puțin, nu da mai departe!",
+      "Oprește-te o secundă, asta contează pentru {problema}.",
+      "Nu mai da bani degeaba pe ce nu merge pentru {problema}.",
+      "Nu mai face asta când e vorba de {problema}.",
+    ],
+  },
+  {
+    type: "Mărturisire",
+    hooks: [
+      "Sincer, {problema} m-a obosit de tot.",
+      "Am tot amânat {problema} și am zis că așa e și gata.",
+      "Nu-mi venea să cred ce mi-a arătat o vecină pentru {problema}.",
+      "Mi-a părut rău că n-am aflat asta mai devreme.",
+    ],
+  },
+  {
+    type: "Secret / curiozitate",
+    hooks: [
+      "Ce nu-ți spune nimeni despre {problema}.",
+      "Există un lucru simplu despre {problema} pe care puțină lume îl știe.",
+      "Am descoperit {produs} din întâmplare.",
+      "Asta n-am s-o uit: cum am aflat de {produs}.",
+    ],
+  },
+  {
+    type: "Întrebare",
+    hooks: [
+      "De ce nu ți-a spus nimeni asta despre {problema}?",
+      "Câte lucruri ai încercat pentru {problema}, fără să se schimbe ceva?",
+      "Știai că {problema} are o explicație mai simplă decât crezi?",
+      "Tu ce faci când {problema} te scoate din răbdare?",
+    ],
+  },
+  {
+    type: "Adresare directă",
+    hooks: [
+      "Dacă te lupți și tu cu {problema}, ascultă-mă un minut.",
+      "Ție ți-o spun, nu ești singurul cu {problema}.",
+      "Dacă ai încercat deja de toate pentru {problema}, uită-te până la capăt.",
+      "Mesaj pentru cine a amânat până acum {problema}.",
+    ],
+  },
 ];
 
 export interface Avatar {

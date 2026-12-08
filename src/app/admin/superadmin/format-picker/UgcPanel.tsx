@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Copy, Lightbulb } from "lucide-react";
-import { IDEAS, wordCount } from "@/lib/format-video-prompt";
+import { HOOKS, IDEAS, wordCount } from "@/lib/format-video-prompt";
 import type { Avatar, RefOptions, Setup } from "@/lib/format-video-prompt";
 import { CAM_LABEL, LIGHT_LABEL, UGC_BEATS, buildUgc } from "@/lib/ugc-prompt";
 import type { LightKey, MotionLevel, SkinLevel, UgcModel, UgcOptions } from "@/lib/ugc-prompt";
@@ -254,10 +254,30 @@ export default function UgcPanel({ product, problem, audience, location, onLocat
               <div className="fp-counter">{lineList.length} replici · {words} cuvinte · ~{(words / 2).toFixed(1)} s de vorbit</div>
               <div className="fp-out">
                 <button className="fp-mini" onClick={() => setIdeasOpen(ideasOpen === b ? null : b)}>
-                  <Lightbulb className="w-3 h-3" /> Idei de replici
+                  <Lightbulb className="w-3 h-3" /> {b === 0 ? "Hook-uri" : "Idei de replici"}
                 </button>
               </div>
-              {ideasOpen === b && (
+              {ideasOpen === b && b === 0 && (
+                <div>
+                  {HOOKS.map((group) => (
+                    <div key={group.type} style={{ marginTop: 8 }}>
+                      <p className="fp-note">{group.type}</p>
+                      <div className="fp-ideas">
+                        {group.hooks.map((hook) => (
+                          <button
+                            key={hook}
+                            className="fp-idea"
+                            onClick={() => setLines((prev) => prev.map((t, i) => (i === 0 ? (t.trim() ? `${fill(hook, problem, product)}\n${t.trim()}` : fill(hook, problem, product)) : t)))}
+                          >
+                            {fill(hook, problem, product)}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {ideasOpen === b && b !== 0 && (
                 <div className="fp-ideas">
                   {IDEAS4[b].map((idea) => (
                     <button

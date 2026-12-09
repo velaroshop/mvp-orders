@@ -19,6 +19,7 @@ const ENTITY_LABELS: Record<string, string> = {
   upsell:       "Upsell",
   store:        "Magazin",
   team_member:  "Echipă",
+  settings:     "Setări",
 };
 
 function entityBadgeClass(type: string) {
@@ -28,6 +29,7 @@ function entityBadgeClass(type: string) {
     upsell:       "badge badge-orange",
     store:        "badge badge-green",
     team_member:  "badge badge-zinc",
+    settings:     "badge badge-orange",
   };
   return map[type] || "badge badge-zinc";
 }
@@ -119,6 +121,7 @@ export default function ActivityLogPage() {
             <option value="upsell">Upsells</option>
             <option value="store">Magazin</option>
             <option value="team_member">Echipă</option>
+            <option value="settings">Setări</option>
           </select>
           <span className="text-sm text-faint">
             {total} {total === 1 ? "înregistrare" : "înregistrări"}

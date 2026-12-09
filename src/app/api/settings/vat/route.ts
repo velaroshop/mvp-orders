@@ -2,10 +2,12 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { supabaseAdmin } from "@/lib/supabase";
+import { logAudit } from "@/lib/audit-log";
+import { vatConfirmationMatches } from "@/lib/vat-confirmation";
 
 /**
  * PUT /api/settings/vat
- * Update VAT settings (vat_enabled)
+ * Update VAT settings (vat_enabled). Owner only, and the typed confirmation phrase must match the new state.
  */
 export async function PUT(request: Request) {
   try {
@@ -16,6 +18,7 @@ export async function PUT(request: Request) {
     }
 
     const activeOrganizationId = (session.user as any).activeOrganizationId;
+    const userId = (session.user as any).id;
 
     if (!activeOrganizationId) {
       return NextResponse.json(
@@ -25,7 +28,7 @@ export async function PUT(request: Request) {
     }
 
     const body = await request.json();
-    const { vatEnabled } = body;
+    const { vatEnabled, confirmText } = body;
 
     if (typeof vatEnabled !== "boolean") {
       return NextResponse.json(
@@ -34,12 +37,39 @@ export async function PUT(request: Request) {
       );
     }
 
-    // Check if settings exist
+    // Only the owner of the organization may change the VAT status
+    const { data: member } = await supabaseAdmin
+      .from("organization_members")
+      .select("role")
+      .eq("organization_id", activeOrganizationId)
+      .eq("user_id", userId)
+      .single();
+
+    if (!member || member.role !== "owner") {
+      return NextResponse.json(
+        { error: "Doar proprietarul organizației poate modifica statutul de TVA." },
+        { status: 403 }
+      );
+    }
+
+    if (!vatConfirmationMatches(vatEnabled, confirmText)) {
+      return NextResponse.json(
+        { error: "Textul de confirmare nu este corect." },
+        { status: 400 }
+      );
+    }
+
+    // Check if settings exist (and what the value was)
     const { data: existingSettings } = await supabaseAdmin
       .from("settings")
-      .select("id")
+      .select("id, vat_enabled")
       .eq("organization_id", activeOrganizationId)
-      .single();
+      .maybeSingle();
+
+    const oldValue = existingSettings?.vat_enabled ?? false;
+    if (existingSettings && oldValue === vatEnabled) {
+      return NextResponse.json({ success: true, unchanged: true });
+    }
 
     const updateData = {
       vat_enabled: vatEnabled,
@@ -67,6 +97,17 @@ export async function PUT(request: Request) {
         throw new Error(`Failed to create VAT settings: ${error.message}`);
       }
     }
+
+    await logAudit({
+      organizationId: activeOrganizationId,
+      userId,
+      userEmail: (session.user as any).email,
+      entityType: "settings",
+      entityId: activeOrganizationId,
+      action: "update",
+      changes: { vat_enabled: { old: oldValue, new: vatEnabled } },
+      metadata: { name: "Setări TVA" },
+    });
 
     return NextResponse.json({ success: true });
   } catch (error) {

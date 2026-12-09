@@ -2,15 +2,22 @@
 
 import { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
+import { vatConfirmationPhrase, vatConfirmationMatches } from "@/lib/vat-confirmation";
 
 export default function SettingsPage() {
   const { data: session } = useSession();
+  const isOwner = (session?.user as any)?.activeRole === "owner";
   const isSuperadmin = (session?.user as any)?.activeRole === "owner" && (session?.user as any)?.isSuperadminOrg;
 
   const [helpshipClientId, setHelpshipClientId] = useState("");
   const [helpshipClientSecret, setHelpshipClientSecret] = useState("");
   const [hasExistingSecret, setHasExistingSecret] = useState(false);
-  const [vatEnabled, setVatEnabled] = useState(true);
+  const [vatEnabled, setVatEnabled] = useState(false);
+  const [vatLoaded, setVatLoaded] = useState(false);
+  const [vatDialogOpen, setVatDialogOpen] = useState(false);
+  const [vatTarget, setVatTarget] = useState(false);
+  const [vatConfirmText, setVatConfirmText] = useState("");
+  const [vatDialogError, setVatDialogError] = useState<string | null>(null);
   const [isSavingCredentials, setIsSavingCredentials] = useState(false);
   const [isSavingVat, setIsSavingVat] = useState(false);
   const [vatMessage, setVatMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
@@ -48,7 +55,8 @@ export default function SettingsPage() {
         if (!response.ok) throw new Error("Failed to load settings");
         const data = await response.json();
         setHelpshipClientId(data.settings.helpship_client_id || "");
-        setVatEnabled(data.settings.vat_enabled ?? true);
+        setVatEnabled(data.settings.vat_enabled === true);
+        setVatLoaded(true);
         setHasExistingSecret(!!data.settings.helpship_client_secret);
         setHelpshipClientSecret("");
         setHasExistingMetaAdsToken(!!data.settings.meta_ads_access_token);
@@ -149,6 +157,37 @@ export default function SettingsPage() {
     }
   }
 
+  function openVatDialog() {
+    setVatTarget(!vatEnabled);
+    setVatConfirmText("");
+    setVatDialogError(null);
+    setVatDialogOpen(true);
+  }
+
+  async function confirmVatChange() {
+    setIsSavingVat(true);
+    setVatDialogError(null);
+    try {
+      const response = await fetch("/api/settings/vat", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ vatEnabled: vatTarget, confirmText: vatConfirmText }),
+      });
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        setVatDialogError(data.error || "Eroare la salvarea setărilor TVA.");
+        return;
+      }
+      setVatEnabled(vatTarget);
+      setVatDialogOpen(false);
+      setVatMessage({ type: "success", text: "Setările TVA au fost salvate." });
+    } catch {
+      setVatDialogError("Eroare la salvarea setărilor TVA.");
+    } finally {
+      setIsSavingVat(false);
+    }
+  }
+
   function MessageBox({ msg }: { msg: { type: "success" | "error"; text: string } | null }) {
     if (!msg) return null;
     return (
@@ -238,70 +277,86 @@ export default function SettingsPage() {
       </form>
 
       {/* VAT Settings */}
-      <form onSubmit={async (e) => {
-        e.preventDefault();
-        setIsSavingVat(true);
-        setVatMessage(null);
-        try {
-          const response = await fetch("/api/settings/vat", {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ vatEnabled }),
-          });
-          if (!response.ok) throw new Error("Failed to save VAT settings");
-          setVatMessage({ type: "success", text: "Setările TVA au fost salvate." });
-        } catch (error) {
-          setVatMessage({ type: "error", text: "Eroare la salvarea setărilor TVA." });
-        } finally {
-          setIsSavingVat(false);
-        }
-      }}>
-        <div className="card p-6 space-y-4">
-          <h2 className="section-title">Setări TVA</h2>
+      <div className="card p-6 space-y-4">
+        <h2 className="section-title">Setări TVA</h2>
 
-          <label className="flex items-start gap-3 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={vatEnabled}
-              onChange={(e) => setVatEnabled(e.target.checked)}
-              className="mt-0.5 h-4 w-4 rounded border-zinc-600 bg-zinc-800 text-indigo-600 focus:ring-indigo-500"
-            />
-            <span>
-              <span className="block text-sm font-medium text-white">Organizația este plătitoare de TVA</span>
-              <span className="block text-xs text-faint mt-0.5">
-                Comenzile trimise către Helpship vor include TVA de 21%.
+        {!vatLoaded ? (
+          <p className="text-sm text-muted">Se încarcă...</p>
+        ) : (
+          <>
+            <div className={`card p-3 text-sm ${vatEnabled ? "border-green-700/60 text-green-400" : "border-zinc-700/60 text-zinc-300"}`}>
+              <span className="font-medium">{vatEnabled ? "Plătitor de TVA (21%)" : "Neplătitor de TVA"}</span>
+              <span className="block text-xs mt-0.5">
+                {vatEnabled
+                  ? "Comenzile trimise către Helpship includ TVA de 21% pe produse și livrare."
+                  : "Comenzile trimise către Helpship NU includ TVA (0%)."}
               </span>
-            </span>
-          </label>
+            </div>
 
-          <div>
-            <label className="label">Cotă TVA (%)</label>
-            <div className="flex items-center gap-3">
-              <input
-                type="number"
-                value={21}
-                disabled
-                className="input w-20 opacity-50 cursor-not-allowed"
-              />
-              <span className="text-xs text-faint">Cotă standard pentru România (fixă)</span>
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-xs text-faint">
+                Modificarea afectează doar comenzile noi, cele deja trimise rămân neschimbate. Fiecare modificare este înregistrată în Activity Log.
+              </span>
+              {isOwner ? (
+                <button type="button" onClick={openVatDialog} className="btn btn-secondary shrink-0">
+                  Modifică
+                </button>
+              ) : (
+                <span className="text-xs text-faint shrink-0">Doar proprietarul poate modifica</span>
+              )}
+            </div>
+          </>
+        )}
+
+        <MessageBox msg={vatMessage} />
+      </div>
+
+      {vatDialogOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70">
+          <div className="bg-zinc-900 border border-zinc-700 rounded-xl shadow-2xl w-full max-w-md mx-4">
+            <div className="p-4 border-b border-zinc-700">
+              <h3 className="text-lg font-semibold text-white">
+                {vatTarget ? "Treci pe plătitor de TVA?" : "Treci pe neplătitor de TVA?"}
+              </h3>
+            </div>
+            <div className="p-4 space-y-3">
+              <p className="text-sm text-zinc-300">
+                {vatTarget
+                  ? "Comenzile noi vor pleca către Helpship cu TVA de 21% pe produse și livrare."
+                  : "Comenzile noi vor pleca către Helpship fără TVA (0%)."}
+              </p>
+              <p className="text-xs text-zinc-400">Comenzile deja trimise nu se schimbă.</p>
+              <div>
+                <label className="label">
+                  Pentru confirmare, scrie <span className="font-mono text-white">{vatConfirmationPhrase(vatTarget)}</span>
+                </label>
+                <input
+                  type="text"
+                  value={vatConfirmText}
+                  onChange={(e) => setVatConfirmText(e.target.value)}
+                  autoFocus
+                  autoComplete="off"
+                  className="input"
+                />
+              </div>
+              {vatDialogError && <p className="text-xs text-red-400">{vatDialogError}</p>}
+            </div>
+            <div className="flex justify-end gap-2 p-4 border-t border-zinc-700">
+              <button type="button" onClick={() => setVatDialogOpen(false)} disabled={isSavingVat} className="btn btn-secondary">
+                Renunță
+              </button>
+              <button
+                type="button"
+                onClick={confirmVatChange}
+                disabled={isSavingVat || !vatConfirmationMatches(vatTarget, vatConfirmText)}
+                className="btn btn-primary"
+              >
+                {isSavingVat ? "Se salvează..." : "Confirmă modificarea"}
+              </button>
             </div>
           </div>
-
-          <div className={`card p-3 text-xs ${vatEnabled ? "border-green-700/60 text-green-400" : "border-zinc-700/60 text-muted"}`}>
-            {vatEnabled
-              ? "Comenzile trimise către Helpship vor include TVA de 21% pe produse și livrare."
-              : "Comenzile trimise către Helpship NU vor include TVA (0%)."}
-          </div>
-
-          <MessageBox msg={vatMessage} />
-
-          <div className="flex justify-end">
-            <button type="submit" disabled={isSavingVat} className="btn btn-primary">
-              {isSavingVat ? "Se salvează..." : "Salvează"}
-            </button>
-          </div>
         </div>
-      </form>
+      )}
 
       {/* Duplicate Order Detection */}
       <form onSubmit={async (e) => {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import type { PartialOrder, OfferCode, PartialOrderStatus } from "@/lib/types";
 
 const STATUS_ACTIONS: { status: PartialOrderStatus; label: string; className: string }[] = [
@@ -9,6 +9,22 @@ const STATUS_ACTIONS: { status: PartialOrderStatus; label: string; className: st
   { status: "unanswered", label: "Fără răspuns", className: "text-orange-300 bg-orange-500/10 border-orange-500/40 hover:bg-orange-500/20" },
   { status: "duplicate", label: "Duplicat", className: "text-violet-300 bg-violet-500/10 border-violet-500/40 hover:bg-violet-500/20" },
 ];
+
+interface UpsellRow {
+  upsellId?: string | null;
+  title: string;
+  productName?: string;
+  productSku?: string | null;
+  quantity: number;
+  price: number;
+  type: string;
+}
+
+interface ProductOption {
+  id: string;
+  name: string;
+  sku: string | null;
+}
 
 interface ConfirmPartialOrderModalProps {
   isOpen: boolean;
@@ -31,6 +47,37 @@ export interface ConfirmPartialData {
   selectedOffer: OfferCode;
   orderNote?: string;
   variationProductId?: string;
+  /** Present only when the agent changed the quantity, price, shipping or products on the phone */
+  overrides?: {
+    productQuantity: number;
+    productTotal: number;
+    shippingCost: number;
+    upsells: UpsellRow[];
+  };
+}
+
+const money = (n: number) => `${n.toFixed(2)} RON`;
+const normalizeUpsells = (rows: UpsellRow[]) =>
+  JSON.stringify(rows.map((u) => [u.upsellId ?? null, u.title, u.quantity, u.price, u.productSku ?? null]));
+
+// Starting values of the order lines: what the server would charge for the offer the customer picked
+function initialLines(partial: PartialOrder) {
+  const offer = partial.offers?.find((o) => o.code === partial.offerCode);
+  const rawUpsells = Array.isArray(partial.upsells) ? (partial.upsells as any[]) : [];
+  return {
+    quantity: offer?.quantity ?? partial.productQuantity ?? 1,
+    productTotal: offer?.price ?? partial.subtotal ?? 0,
+    shippingCost: partial.landingShippingCost ?? partial.shippingCost ?? 0,
+    upsells: rawUpsells.map((u): UpsellRow => ({
+      upsellId: u.upsellId ?? u.id ?? null,
+      title: u.title || u.productName || "Upsell",
+      productName: u.productName,
+      productSku: u.productSku ?? null,
+      quantity: Number(u.quantity) || 1,
+      price: Number(u.price) || 0,
+      type: u.type || "presale",
+    })),
+  };
 }
 
 export default function ConfirmPartialOrderModal({
@@ -57,6 +104,15 @@ export default function ConfirmPartialOrderModal({
   const [isSavingPhone, setIsSavingPhone] = useState(false);
   const [phoneSaved, setPhoneSaved] = useState(false); // the duplicate check ran on a number the agent just saved
   const [variationProductId, setVariationProductId] = useState("");
+  // What the customer asked for can be corrected on the phone: quantity, price, shipping and extra products
+  const [quantity, setQuantity] = useState(1);
+  const [productTotal, setProductTotal] = useState(0);
+  const [shippingCost, setShippingCost] = useState(0);
+  const [upsells, setUpsells] = useState<UpsellRow[]>([]);
+  const [availableProducts, setAvailableProducts] = useState<ProductOption[]>([]);
+  const [isAddProductOpen, setIsAddProductOpen] = useState(false);
+  const [productSearch, setProductSearch] = useState("");
+  const addProductRef = useRef<HTMLDivElement>(null);
   const [duplicateInfo, setDuplicateInfo] = useState<{
     hasOrders: boolean;
     ordersCount: number;
@@ -85,6 +141,27 @@ export default function ConfirmPartialOrderModal({
     return undefined;
   }
 
+  // Products for "add product" (loaded once per opening)
+  useEffect(() => {
+    if (!isOpen) return;
+    fetch("/api/products/active")
+      .then((res) => res.json())
+      .then((data) => setAvailableProducts(data.products || []))
+      .catch(() => setAvailableProducts([]));
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!isAddProductOpen) return;
+    function handleClick(e: MouseEvent) {
+      if (addProductRef.current && !addProductRef.current.contains(e.target as Node)) {
+        setIsAddProductOpen(false);
+        setProductSearch("");
+      }
+    }
+    document.addEventListener("mousedown", handleClick);
+    return () => document.removeEventListener("mousedown", handleClick);
+  }, [isAddProductOpen]);
+
   // Populate form with partial order data
   useEffect(() => {
     if (partialOrder && isOpen) {
@@ -95,6 +172,13 @@ export default function ConfirmPartialOrderModal({
       setCity(partialOrder.city || "");
       setAddress(partialOrder.address || "");
       setSelectedOffer(partialOrder.offerCode || "offer_1");
+      const initial = initialLines(partialOrder);
+      setQuantity(initial.quantity);
+      setProductTotal(initial.productTotal);
+      setShippingCost(initial.shippingCost);
+      setUpsells(initial.upsells);
+      setIsAddProductOpen(false);
+      setProductSearch("");
       setNoteLine1("");
       setNoteLine2("");
       setVariationProductId("");
@@ -167,8 +251,54 @@ export default function ConfirmPartialOrderModal({
   const variationOptions = partialOrder?.variationOptions ?? [];
   const customerVariations = partialOrder?.selectedVariations ?? [];
   const customerVariationsTotal = customerVariations.reduce((sum, v) => sum + (Number(v.quantity) || 0), 0);
-  const customerChoiceValid = customerVariations.length > 0 && customerVariationsTotal === (partialOrder?.productQuantity ?? 0);
+  const customerChoiceValid = customerVariations.length > 0 && customerVariationsTotal === quantity;
   const needsVariationChoice = variationOptions.length > 0 && !customerChoiceValid;
+
+  const initial = partialOrder ? initialLines(partialOrder) : null;
+  const upsellsTotal = upsells.reduce((sum, u) => sum + u.price * u.quantity, 0);
+  const orderTotal = productTotal + upsellsTotal + shippingCost;
+  const hasEdits =
+    !!initial &&
+    (quantity !== initial.quantity ||
+      productTotal !== initial.productTotal ||
+      shippingCost !== initial.shippingCost ||
+      normalizeUpsells(upsells) !== normalizeUpsells(initial.upsells));
+  const matchingOffer = partialOrder?.offers?.find((o) => o.quantity === quantity && o.price === productTotal);
+
+  function pickOffer(offer: { code: OfferCode; quantity: number; price: number }) {
+    setQuantity(offer.quantity);
+    setProductTotal(offer.price);
+    setSelectedOffer(offer.code);
+    setVariationProductId("");
+    setErrors((prev) => ({ ...prev, variation: undefined }));
+  }
+
+  function changeQuantity(value: number) {
+    const next = Math.min(99, Math.max(1, Math.floor(value) || 1));
+    setQuantity(next);
+    setVariationProductId("");
+    setErrors((prev) => ({ ...prev, variation: undefined }));
+    // A quantity that is one of the page's offers takes that offer's price; otherwise the agent sets the price
+    const offer = partialOrder?.offers?.find((o) => o.quantity === next);
+    if (offer) {
+      setProductTotal(offer.price);
+      setSelectedOffer(offer.code);
+    }
+  }
+
+  function addProduct(product: ProductOption) {
+    setUpsells((prev) => [
+      ...prev,
+      { upsellId: product.id, title: product.name, productName: product.name, productSku: product.sku, quantity: 1, price: 0, type: "presale" },
+    ]);
+    setIsAddProductOpen(false);
+    setProductSearch("");
+  }
+
+  const filteredProducts = availableProducts.filter((p) => {
+    const q = productSearch.toLowerCase();
+    return p.name.toLowerCase().includes(q) || (p.sku && p.sku.toLowerCase().includes(q));
+  });
 
   function validateForm(): boolean {
     const newErrors: typeof errors = {};
@@ -240,6 +370,7 @@ export default function ConfirmPartialOrderModal({
       selectedOffer,
       orderNote: note || undefined,
       variationProductId: needsVariationChoice ? variationProductId : undefined,
+      overrides: hasEdits ? { productQuantity: quantity, productTotal, shippingCost, upsells } : undefined,
     });
   }
 
@@ -549,132 +680,219 @@ export default function ConfirmPartialOrderModal({
             <div className="space-y-2">
               {/* Main Product */}
               <div className="bg-zinc-800 rounded-md p-2.5">
-                <div className="flex items-start justify-between">
-                  <div className="flex-1">
-                    <div className="text-sm text-white font-medium">
-                      {partialOrder?.productName || "—"}
-                      {partialOrder?.productQuantity && (
-                        <span className="ml-1.5 text-zinc-400">
-                          × {partialOrder.productQuantity}
-                        </span>
-                      )}
-                    </div>
-                    {partialOrder?.productSku && (
-                      <div className="text-orange-400 text-xs mt-0.5">
-                        SKU: {partialOrder.productSku}
-                      </div>
-                    )}
-                    {partialOrder?.subtotal !== undefined && (
-                      <div className="text-emerald-400 text-xs mt-0.5 font-medium">
-                        {partialOrder.subtotal.toFixed(2)} RON
-                      </div>
-                    )}
-                    {variationOptions.length > 0 && customerChoiceValid && (
-                      <div className="mt-1.5 space-y-0.5">
-                        {customerVariations.map((v, idx) => (
-                          <div key={idx} className="text-xs text-sky-300">
-                            Variație: {v.name} <span className="text-zinc-400">· {v.sku} × {v.quantity}</span>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                    {needsVariationChoice && (
-                      <div className="mt-2">
-                        <div className="text-xs text-amber-400 mb-1">
-                          Variație neselectată. Întreab-o pe client și alege-o aici; cantitatea rămâne {partialOrder?.productQuantity ?? 1} buc.
-                        </div>
-                        <select
-                          value={variationProductId}
-                          onChange={(e) => {
-                            setVariationProductId(e.target.value);
-                            setErrors((prev) => ({ ...prev, variation: undefined }));
-                          }}
-                          className={`w-full bg-zinc-900 border rounded-md px-2 py-1.5 text-sm text-white ${errors.variation ? "border-red-500" : "border-zinc-600"}`}
-                        >
-                          <option value="">Alege variația…</option>
-                          {variationOptions.map((o) => (
-                            <option key={o.productId} value={o.productId} disabled={!o.inStock}>
-                              {o.name} ({o.sku}){o.inStock ? "" : " — fără stoc"}
-                            </option>
-                          ))}
-                        </select>
-                        {errors.variation && <p className="text-xs text-red-400 mt-1">{errors.variation}</p>}
-                      </div>
-                    )}
+                <div className="text-sm text-white font-medium">{partialOrder?.productName || "—"}</div>
+                {partialOrder?.productSku && (
+                  <div className="text-orange-400 text-xs mt-0.5">SKU: {partialOrder.productSku}</div>
+                )}
+
+                {partialOrder?.offers && partialOrder.offers.length > 0 && (
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {partialOrder.offers.map((offer) => (
+                      <button
+                        key={offer.code}
+                        type="button"
+                        onClick={() => pickOffer(offer)}
+                        className={`px-2 py-1 text-xs rounded-md border transition-colors ${
+                          matchingOffer?.code === offer.code
+                            ? "bg-emerald-600/20 border-emerald-500 text-emerald-300"
+                            : "bg-zinc-900 border-zinc-600 text-zinc-300 hover:border-zinc-400"
+                        }`}
+                      >
+                        {offer.quantity} buc · {money(offer.price)}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                <div className="mt-2 grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-xs text-zinc-400 mb-0.5">Cantitate</label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={99}
+                      step={1}
+                      value={quantity}
+                      onChange={(e) => changeQuantity(parseInt(e.target.value))}
+                      className="w-full bg-zinc-900 border border-zinc-600 rounded-md px-2 py-1.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-zinc-400 mb-0.5">Preț total produs (RON)</label>
+                    <input
+                      type="number"
+                      min={0}
+                      step={0.01}
+                      value={productTotal}
+                      onChange={(e) => setProductTotal(Math.max(0, parseFloat(e.target.value) || 0))}
+                      className="w-full bg-zinc-900 border border-zinc-600 rounded-md px-2 py-1.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                    />
                   </div>
                 </div>
+                {!matchingOffer && (
+                  <div className="mt-1.5 text-xs text-amber-400">
+                    Cantitatea sau prețul nu corespund unei oferte a paginii. Verifică suma spusă clientei.
+                  </div>
+                )}
+
+                {variationOptions.length > 0 && customerChoiceValid && (
+                  <div className="mt-1.5 space-y-0.5">
+                    {customerVariations.map((v, idx) => (
+                      <div key={idx} className="text-xs text-sky-300">
+                        Variație: {v.name} <span className="text-zinc-400">· {v.sku} × {v.quantity}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {needsVariationChoice && (
+                  <div className="mt-2">
+                    <div className="text-xs text-amber-400 mb-1">
+                      Variație neselectată. Întreab-o pe client și alege-o aici; cantitatea este {quantity} buc.
+                    </div>
+                    <select
+                      value={variationProductId}
+                      onChange={(e) => {
+                        setVariationProductId(e.target.value);
+                        setErrors((prev) => ({ ...prev, variation: undefined }));
+                      }}
+                      className={`w-full bg-zinc-900 border rounded-md px-2 py-1.5 text-sm text-white ${errors.variation ? "border-red-500" : "border-zinc-600"}`}
+                    >
+                      <option value="">Alege variația…</option>
+                      {variationOptions.map((o) => (
+                        <option key={o.productId} value={o.productId} disabled={!o.inStock}>
+                          {o.name} ({o.sku}){o.inStock ? "" : " — fără stoc"}
+                        </option>
+                      ))}
+                    </select>
+                    {errors.variation && <p className="text-xs text-red-400 mt-1">{errors.variation}</p>}
+                  </div>
+                )}
               </div>
 
               {/* Pre-sale Upsells */}
-              {partialOrder?.upsells && partialOrder.upsells.length > 0 && (
-                <div className="space-y-1.5">
-                  <div className="text-xs font-medium text-zinc-500 px-1">
-                    Pre-sale Offers ({partialOrder.upsells.length})
-                  </div>
-                  {partialOrder.upsells.map((upsell: any, index: number) => (
-                    <div key={index} className="bg-zinc-800 rounded-md p-2.5">
-                      <div className="flex items-start justify-between">
-                        <div className="flex-1">
-                          <div className="text-sm text-white font-medium">
-                            {upsell.title || "—"}
-                            <span className="ml-1.5 text-zinc-400">
-                              × {upsell.quantity || 1}
-                            </span>
-                          </div>
-                          <div className="text-emerald-400 text-xs mt-0.5 font-medium">
-                            {upsell.price ? `${upsell.price.toFixed(2)} RON` : "—"}
-                          </div>
-                        </div>
+              <div className="space-y-1.5">
+                <div className="text-xs font-medium text-zinc-500 px-1">
+                  Produse adiționale {upsells.length > 0 && `(${upsells.length})`}
+                </div>
+                {upsells.map((upsell, index) => (
+                  <div key={index} className="bg-zinc-800 rounded-md p-2.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0 text-sm text-white font-medium truncate">{upsell.title}</div>
+                      <button
+                        type="button"
+                        onClick={() => setUpsells((prev) => prev.filter((_, i) => i !== index))}
+                        className="shrink-0 text-xs text-red-400 hover:text-red-300"
+                      >
+                        Șterge
+                      </button>
+                    </div>
+                    <div className="mt-1.5 grid grid-cols-2 gap-2">
+                      <div>
+                        <label className="block text-xs text-zinc-400 mb-0.5">Cantitate</label>
+                        <input
+                          type="number"
+                          min={1}
+                          max={99}
+                          step={1}
+                          value={upsell.quantity}
+                          onChange={(e) => {
+                            const value = Math.min(99, Math.max(1, parseInt(e.target.value) || 1));
+                            setUpsells((prev) => prev.map((u, i) => (i === index ? { ...u, quantity: value } : u)));
+                          }}
+                          className="w-full bg-zinc-900 border border-zinc-600 rounded-md px-2 py-1 text-sm text-white focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs text-zinc-400 mb-0.5">Preț / buc (RON)</label>
+                        <input
+                          type="number"
+                          min={0}
+                          step={0.01}
+                          value={upsell.price}
+                          onChange={(e) => {
+                            const value = Math.max(0, parseFloat(e.target.value) || 0);
+                            setUpsells((prev) => prev.map((u, i) => (i === index ? { ...u, price: value } : u)));
+                          }}
+                          className="w-full bg-zinc-900 border border-zinc-600 rounded-md px-2 py-1 text-sm text-white focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                        />
                       </div>
                     </div>
-                  ))}
+                  </div>
+                ))}
+
+                <div className="relative" ref={addProductRef}>
+                  <button
+                    type="button"
+                    onClick={() => setIsAddProductOpen((open) => !open)}
+                    className="px-2.5 py-1 text-xs font-medium text-zinc-300 bg-zinc-800 border border-zinc-600 rounded-md hover:bg-zinc-700"
+                  >
+                    + Adaugă produs
+                  </button>
+                  {isAddProductOpen && (
+                    <div className="absolute z-20 mt-1 w-full max-w-sm bg-zinc-900 border border-zinc-600 rounded-md shadow-xl">
+                      <input
+                        type="text"
+                        value={productSearch}
+                        onChange={(e) => setProductSearch(e.target.value)}
+                        placeholder="Caută produs sau SKU..."
+                        autoFocus
+                        className="w-full bg-zinc-800 border-b border-zinc-700 px-2.5 py-1.5 text-sm text-white focus:outline-none"
+                      />
+                      <div className="max-h-48 overflow-y-auto">
+                        {filteredProducts.length === 0 ? (
+                          <div className="px-2.5 py-2 text-xs text-zinc-400">Niciun produs găsit</div>
+                        ) : (
+                          filteredProducts.map((product) => (
+                            <button
+                              key={product.id}
+                              type="button"
+                              onClick={() => addProduct(product)}
+                              className="w-full text-left px-2.5 py-1.5 text-sm text-white hover:bg-zinc-800"
+                            >
+                              {product.name}
+                              {product.sku && <span className="ml-1.5 text-xs text-zinc-400">{product.sku}</span>}
+                            </button>
+                          ))
+                        )}
+                      </div>
+                    </div>
+                  )}
                 </div>
-              )}
+              </div>
 
               {/* Order Summary */}
               <div className="bg-zinc-800/50 rounded-md p-2.5 mt-2 space-y-1.5">
                 <div className="flex justify-between text-xs">
                   <span className="text-zinc-400">Product Subtotal</span>
-                  <span className="text-white font-medium">
-                    {partialOrder?.subtotal !== undefined ? `${partialOrder.subtotal.toFixed(2)} RON` : "—"}
-                  </span>
+                  <span className="text-white font-medium">{money(productTotal)}</span>
                 </div>
 
-                {partialOrder?.upsells && partialOrder.upsells.length > 0 && (
+                {upsells.length > 0 && (
                   <div className="flex justify-between text-xs">
-                    <span className="text-zinc-400">Upsells</span>
-                    <span className="text-white font-medium">
-                      {(() => {
-                        const upsellsTotal = partialOrder.upsells.reduce((sum: number, upsell: any) => {
-                          return sum + ((upsell.price || 0) * (upsell.quantity || 1));
-                        }, 0);
-                        return `${upsellsTotal.toFixed(2)} RON`;
-                      })()}
-                    </span>
+                    <span className="text-zinc-400">Produse adiționale</span>
+                    <span className="text-white font-medium">{money(upsellsTotal)}</span>
                   </div>
                 )}
 
-                <div className="flex justify-between text-xs">
+                <div className="flex items-center justify-between text-xs gap-2">
                   <span className="text-zinc-400">Shipping</span>
-                  <span className="text-white font-medium">
-                    {partialOrder?.shippingCost !== undefined ? `${partialOrder.shippingCost.toFixed(2)} RON` : "—"}
-                  </span>
+                  <input
+                    type="number"
+                    min={0}
+                    step={0.01}
+                    value={shippingCost}
+                    onChange={(e) => setShippingCost(Math.max(0, parseFloat(e.target.value) || 0))}
+                    className="w-24 bg-zinc-900 border border-zinc-600 rounded-md px-2 py-1 text-xs text-white text-right focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                  />
                 </div>
 
                 <div className="pt-1.5 border-t border-zinc-700 flex justify-between">
                   <span className="text-sm text-white font-semibold">Total</span>
-                  <span className="text-emerald-400 font-bold text-base">
-                    {(() => {
-                      const productSubtotal = partialOrder?.subtotal || 0;
-                      const shipping = partialOrder?.shippingCost || 0;
-                      const upsellsTotal = partialOrder?.upsells?.reduce((sum: number, upsell: any) => {
-                        return sum + ((upsell.price || 0) * (upsell.quantity || 1));
-                      }, 0) || 0;
-                      const total = productSubtotal + shipping + upsellsTotal;
-                      return `${total.toFixed(2)} RON`;
-                    })()}
-                  </span>
+                  <span className="text-emerald-400 font-bold text-base">{money(orderTotal)}</span>
                 </div>
+                {hasEdits && (
+                  <div className="text-xs text-amber-400">Comanda se creează cu valorile modificate de tine.</div>
+                )}
               </div>
             </div>
           </div>

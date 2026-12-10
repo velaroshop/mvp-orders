@@ -12,6 +12,15 @@ export interface PartialConversionInput {
   selectedOffer: OfferCode;
   orderNote?: string;
   variationProductId?: string; // chosen by the agent when the customer did not pick a variation
+  overrides?: unknown; // quantity, price, shipping and upsells corrected by the agent on the phone (validated by parseOverrides)
+}
+
+/** What the agent corrected in the confirm modal; replaces the values derived from the offer the customer picked. */
+export interface PartialOverrides {
+  productQuantity: number;
+  productTotal: number; // total price of the main product (quantity included)
+  shippingCost?: number;
+  upsells: Record<string, any>[];
 }
 
 type VariationLine = { productId: string; name: string; sku: string; quantity: number };
@@ -77,6 +86,70 @@ export async function resolveVariations(
     return { error: `Variația „${chosen.name}” nu este în stoc.` };
   }
   return { variations: [{ productId: chosen.id, name: chosen.name, sku: chosen.sku, quantity }] };
+}
+
+const roundMoney = (n: number) => Math.round(n * 100) / 100;
+
+/**
+ * Validates what the agent sent from the confirm modal. Numbers are checked and rounded here,
+ * and the order total is always recalculated from them on the server.
+ */
+export function parseOverrides(raw: unknown): { overrides: PartialOverrides } | { error: string } {
+  if (!raw || typeof raw !== "object") return { error: "Invalid order changes" };
+  const o = raw as Record<string, any>;
+
+  const productQuantity = Number(o.productQuantity);
+  if (!Number.isInteger(productQuantity) || productQuantity < 1 || productQuantity > 99) {
+    return { error: "Cantitatea produsului trebuie să fie un număr întreg între 1 și 99" };
+  }
+  const productTotal = Number(o.productTotal);
+  if (!Number.isFinite(productTotal) || productTotal < 0 || productTotal > 100000) {
+    return { error: "Prețul produsului nu este valid" };
+  }
+  let shippingCost: number | undefined;
+  if (o.shippingCost !== undefined && o.shippingCost !== null) {
+    shippingCost = Number(o.shippingCost);
+    if (!Number.isFinite(shippingCost) || shippingCost < 0 || shippingCost > 1000) {
+      return { error: "Costul de livrare nu este valid" };
+    }
+  }
+  if (!Array.isArray(o.upsells) || o.upsells.length > 20) {
+    return { error: "Lista de produse adiționale nu este validă" };
+  }
+  const upsells: Record<string, any>[] = [];
+  for (const raw of o.upsells) {
+    const quantity = Number(raw?.quantity);
+    const price = Number(raw?.price);
+    const title = typeof raw?.title === "string" ? raw.title.trim().slice(0, 200) : "";
+    if (!title || !Number.isInteger(quantity) || quantity < 1 || quantity > 99 || !Number.isFinite(price) || price < 0 || price > 100000) {
+      return { error: "Un produs adițional nu este valid" };
+    }
+    upsells.push({
+      upsellId: typeof raw.upsellId === "string" ? raw.upsellId : null,
+      title,
+      ...(typeof raw.productName === "string" ? { productName: raw.productName.slice(0, 200) } : {}),
+      productSku: typeof raw.productSku === "string" && raw.productSku ? raw.productSku : null,
+      quantity,
+      price: roundMoney(price),
+      type: typeof raw.type === "string" ? raw.type : "presale",
+    });
+  }
+
+  return {
+    overrides: {
+      productQuantity,
+      productTotal: roundMoney(productTotal),
+      shippingCost: shippingCost === undefined ? undefined : roundMoney(shippingCost),
+      upsells,
+    },
+  };
+}
+
+/** After a correction the order records the offer whose quantity matches (the customer's own pick wins when it matches too). */
+function offerCodeForQuantity(landingPage: any, quantity: number, preferred: OfferCode): OfferCode {
+  if (offerQuantityAndPrice(landingPage, preferred).quantity === quantity) return preferred;
+  const codes: OfferCode[] = ["offer_1", "offer_2", "offer_3"];
+  return codes.find((code) => offerQuantityAndPrice(landingPage, code).quantity === quantity) ?? preferred;
 }
 
 export function partialUpsellsTotal(partialOrder: any): number {
@@ -145,7 +218,22 @@ export async function convertPartialToOrder(
     return fail(404, "Landing page not found");
   }
 
-  const { quantity, price } = offerQuantityAndPrice(landingPage, selectedOffer);
+  let { quantity, price } = offerQuantityAndPrice(landingPage, selectedOffer);
+  let shippingCost = landingPage.shipping_price || 0;
+  let orderUpsells: any[] = partialOrder.upsells || [];
+  let orderOfferCode: OfferCode = selectedOffer;
+
+  // Corrections made by the agent on the phone: the order is created with them, so what the customer is told afterwards is right
+  if (input.overrides !== undefined) {
+    const parsed = parseOverrides(input.overrides);
+    if ("error" in parsed) return fail(400, parsed.error);
+    const { overrides } = parsed;
+    quantity = overrides.productQuantity;
+    price = overrides.productTotal;
+    if (overrides.shippingCost !== undefined) shippingCost = overrides.shippingCost;
+    orderUpsells = overrides.upsells;
+    orderOfferCode = offerCodeForQuantity(landingPage, quantity, selectedOffer);
+  }
 
   const variationResult = await resolveVariations(landingPage, partialOrder, quantity, variationProductId);
   if ("error" in variationResult) {
@@ -153,9 +241,8 @@ export async function convertPartialToOrder(
   }
   const selectedVariations = variationResult.variations;
 
-  const upsellsTotal = partialUpsellsTotal(partialOrder);
+  const upsellsTotal = partialUpsellsTotal({ upsells: orderUpsells });
   const subtotal = price;
-  const shippingCost = landingPage.shipping_price || 0;
   const total = subtotal + upsellsTotal + shippingCost;
 
   // Fetch order_series from store via landing_page
@@ -215,7 +302,7 @@ export async function convertPartialToOrder(
       customer_id: customerId,
       organization_id: organizationId,
       landing_key: partialOrder.landing_key,
-      offer_code: selectedOffer,
+      offer_code: orderOfferCode,
       phone: phone,
       full_name: fullName,
       county: county,
@@ -227,7 +314,7 @@ export async function convertPartialToOrder(
       product_sku: landingPage.products?.sku || partialOrder.product_sku,
       product_quantity: quantity,
       selected_variations: selectedVariations,
-      upsells: partialOrder.upsells || [],
+      upsells: orderUpsells,
       subtotal: subtotal,
       shipping_cost: shippingCost,
       total: total,

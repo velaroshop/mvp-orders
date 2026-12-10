@@ -87,7 +87,7 @@ export async function GET(request: Request) {
     // Fetch landing pages with stores for current page only
     const { data: landingPagesData } = await supabaseAdmin
       .from("landing_pages")
-      .select("slug, product_id, stores(url)")
+      .select("slug, product_id, shipping_price, quantity_offer_1, quantity_offer_2, quantity_offer_3, price_1, price_2, price_3, stores(url)")
       .in("slug", landingKeys);
 
     // Variations of the products of these landing pages (children of the product), to show the choice or let the agent pick one
@@ -108,6 +108,21 @@ export async function GET(request: Request) {
     }
     const variationsByLanding = new Map<string, { productId: string; name: string; sku: string; inStock: boolean }[]>(
       (landingPagesData || []).map((lp: any) => [lp.slug, variationsByProduct.get(lp.product_id) || []])
+    );
+
+    // Offers of each landing page (quantity and price), so the agent can correct the order on the phone
+    const offersByLanding = new Map<string, { code: string; quantity: number; price: number }[]>(
+      (landingPagesData || []).map((lp: any) => [
+        lp.slug,
+        [
+          { code: "offer_1", quantity: lp.quantity_offer_1 || 1, price: Number(lp.price_1) || 0 },
+          { code: "offer_2", quantity: lp.quantity_offer_2 || 2, price: Number(lp.price_2) || 0 },
+          { code: "offer_3", quantity: lp.quantity_offer_3 || 3, price: Number(lp.price_3) || 0 },
+        ],
+      ])
+    );
+    const shippingByLanding = new Map<string, number>(
+      (landingPagesData || []).map((lp: any) => [lp.slug, Number(lp.shipping_price) || 0])
     );
 
     // Create a map of landing_key -> store_url
@@ -148,6 +163,8 @@ export async function GET(request: Request) {
       storeUrl: storeUrlMap.get(row.landing_key) || null,
       selectedVariations: Array.isArray(row.selected_variations) ? row.selected_variations : [],
       variationOptions: variationsByLanding.get(row.landing_key) || [],
+      offers: offersByLanding.get(row.landing_key) || [],
+      landingShippingCost: shippingByLanding.get(row.landing_key) ?? 0,
       whatsappSentAt: row.whatsapp_sent_at ?? null,
       whatsappConfirmedAt: row.whatsapp_confirmed_at ?? null,
       whatsappDeclinedAt: row.whatsapp_declined_at ?? null,

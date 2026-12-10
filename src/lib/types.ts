@@ -158,6 +158,9 @@ export interface PartialOrder {
   selectedVariations?: SelectedVariation[];
   /** Variations of the landing page's product (empty when the product has none): the agent picks one when the customer did not */
   variationOptions?: { productId: string; name: string; sku: string; inStock: boolean }[];
+  /** Offers of the landing page and its shipping price, to correct the order while on the phone */
+  offers?: { code: OfferCode; quantity: number; price: number }[];
+  landingShippingCost?: number;
   /** WhatsApp "finish your order?" message: when it was sent and what the customer answered */
   whatsappSentAt?: string | null;
   whatsappConfirmedAt?: string | null;

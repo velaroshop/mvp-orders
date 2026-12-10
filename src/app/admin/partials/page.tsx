@@ -9,6 +9,7 @@ import ConfirmPartialOrderModal, {
 import PartialConversionCard from "../components/PartialConversionCard";
 import PartialStatsCard from "../components/PartialStatsCard";
 
+import WhatsAppMediaList, { replyHasMedia } from "../components/WhatsAppMediaList";
 function partialStatusBadgeColor(status: string) {
   switch (status) {
     case "pending":    return "badge-blue";
@@ -556,6 +557,7 @@ export default function PartialsPage() {
                           </div>
                         )}
                         {partial.whatsappReply && <div className="text-zinc-300">„{partial.whatsappReply}”</div>}
+                        {replyHasMedia(partial.whatsappReply) && <WhatsAppMediaList target={{ kind: "partial", id: partial.id }} tone="dark" compact />}
                       </div>
                     )}
                   </td>

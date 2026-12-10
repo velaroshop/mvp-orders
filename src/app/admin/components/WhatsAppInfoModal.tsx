@@ -2,6 +2,8 @@
 
 import { useEffect } from "react";
 import WhatsAppIcon from "./WhatsAppIcon";
+import WhatsAppMediaList from "./WhatsAppMediaList";
+import type { TargetKind } from "@/lib/whatsapp-media";
 
 export interface WhatsAppInfo {
   title: string;
@@ -9,6 +11,7 @@ export interface WhatsAppInfo {
   date?: string;
   message: string;
   hint?: string;
+  mediaTarget?: { kind: TargetKind; id: string }; // the order or partial order whose images and voice notes are shown
 }
 
 interface WhatsAppInfoModalProps {
@@ -43,6 +46,7 @@ export default function WhatsAppInfoModal({ info, onClose }: WhatsAppInfoModalPr
         <div className="p-6">
           {info.date && <p className="text-xs text-zinc-500 mb-3">{info.date}</p>}
           <p className="text-sm text-zinc-900 whitespace-pre-wrap break-words">{info.message}</p>
+          {info.mediaTarget && <WhatsAppMediaList target={info.mediaTarget} tone="light" autoLoad />}
           {info.hint && <p className="mt-4 text-xs text-zinc-500">{info.hint}</p>}
         </div>
       </div>

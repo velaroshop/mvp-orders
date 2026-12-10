@@ -21,6 +21,8 @@ import WhatsAppIcon from "../components/WhatsAppIcon";
 import WhatsAppInfoModal, { type WhatsAppInfo } from "../components/WhatsAppInfoModal";
 import CompactRevenueChart from "../components/CompactRevenueChart";
 
+import { replyHasMedia, replyMediaKinds } from "../components/WhatsAppMediaList";
+import { Image as ImageIcon, Mic } from "lucide-react";
 export default function AdminPage() {
   const { data: session } = useSession();
   const userRole = (session?.user as any)?.activeRole;
@@ -2123,8 +2125,16 @@ export default function AdminPage() {
                             {order.whatsappReply && (
                               <button
                                 type="button"
-                                className="shrink-0 text-orange-400 hover:text-orange-300"
-                                title="Mesaj de la client pe WhatsApp"
+                                className="shrink-0 flex items-center gap-0.5 text-orange-400 hover:text-orange-300"
+                                title={
+                                  replyMediaKinds(order.whatsappReply).image && replyMediaKinds(order.whatsappReply).audio
+                                    ? "Imagine și mesaj vocal de la client pe WhatsApp"
+                                    : replyMediaKinds(order.whatsappReply).image
+                                    ? "Imagine de la client pe WhatsApp"
+                                    : replyMediaKinds(order.whatsappReply).audio
+                                    ? "Mesaj vocal de la client pe WhatsApp"
+                                    : "Mesaj de la client pe WhatsApp"
+                                }
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   setWhatsAppInfo({
@@ -2132,10 +2142,18 @@ export default function AdminPage() {
                                     color: "text-orange-400",
                                     date: new Date(order.whatsappReplyAt || order.createdAt).toLocaleString("ro-RO"),
                                     message: order.whatsappReply!,
+                                    mediaTarget: replyHasMedia(order.whatsappReply) ? { kind: "order", id: order.id } : undefined,
                                   });
                                 }}
                               >
-                                <WhatsAppIcon className="w-3.5 h-3.5" />
+                                {replyHasMedia(order.whatsappReply) ? (
+                                  <>
+                                    {replyMediaKinds(order.whatsappReply).image && <ImageIcon className="w-3.5 h-3.5" />}
+                                    {replyMediaKinds(order.whatsappReply).audio && <Mic className="w-3.5 h-3.5" />}
+                                  </>
+                                ) : (
+                                  <WhatsAppIcon className="w-3.5 h-3.5" />
+                                )}
                               </button>
                             )}
                           </div>

@@ -1,8 +1,8 @@
 import { supabaseAdmin } from "@/lib/supabase";
 import { bucharestDateKey, bucharestDayEndIso, bucharestDayStartIso, shiftDateKey } from "@/lib/romania-time";
-import { fetchAdInsights, fetchAdStatuses, fetchBudgetChanges, fetchCampaignInfo, type MetaAdInsightRow, type MetaCampaignInfo, type MetaBudgetChange } from "@/lib/meta-ads";
+import { fetchAdInsights, fetchAdStatuses, fetchAdsetInfo, fetchBudgetChanges, fetchCampaignInfo, type MetaAdInsightRow, type MetaAdsetInfo, type MetaCampaignInfo, type MetaBudgetChange } from "@/lib/meta-ads";
 import { loadBreakEven } from "@/lib/break-even-data";
-import { COOLDOWN_DAYS, buildAdIndex, cpaTrend, diagnose, judgeAd, minOrders3ForScale, normalizeKey, resolveAd, type AdThresholds, type Funnel } from "@/lib/ads-verdict";
+import { COOLDOWN_DAYS, SCALE_3D_MIN_ORDERS_ADSET, buildAdIndex, cpaTrend, diagnose, judgeAd, minOrders3ForScale, normalizeKey, resolveAd, type AdThresholds, type Funnel } from "@/lib/ads-verdict";
 
 const PAGE_SIZE = 1000;
 const MAX_ROWS = 50000;
@@ -80,12 +80,15 @@ export async function buildAds(organizationId: string, from: string, to: string,
 
     const campaignInfoOf = async () => Object.assign({}, ...(await Promise.all(accounts.map((a) => fetchCampaignInfo(token, a).catch(() => ({}))))));
 
-    const [current, recent3Rows, previous, statuses, campaignInfo, budgetChanges, prevVisits, breakEven, pages, landings, products] = await Promise.all([
+    const adsetInfoOf = async () => Object.assign({}, ...(await Promise.all(accounts.map((a) => fetchAdsetInfo(token, a).catch(() => ({}))))));
+
+    const [current, recent3Rows, previous, statuses, campaignInfo, adsetInfo, budgetChanges, prevVisits, breakEven, pages, landings, products] = await Promise.all([
       perAccount((a) => fetchAdInsights({ accessToken: token, adAccountId: a, since: from, until: to })),
       hasRecent3 ? perAccount((a) => fetchAdInsights({ accessToken: token, adAccountId: a, since: from3, until: to })) : Promise.resolve([] as MetaAdInsightRow[]),
       perAccount((a) => fetchAdInsights({ accessToken: token, adAccountId: a, since: prevFrom, until: prevTo })),
       statusesOf() as Promise<Record<string, string>>,
       campaignInfoOf() as Promise<Record<string, MetaCampaignInfo>>,
+      adsetInfoOf() as Promise<Record<string, MetaAdsetInfo>>,
       perAccount((a) => fetchBudgetChanges(token, a, Math.floor(Date.now() / 1000) - 10 * 86400)),
       fetchAdVisits(organizationId, prevFrom, prevTo),
       loadBreakEven(organizationId),
@@ -151,6 +154,18 @@ export async function buildAds(organizationId: string, from: string, to: string,
       const ids = campaignByName.get(normalizeKey(raw)) ?? campaignByName.get(normalizeKey(raw.replace(/\+/g, " ")));
       return ids && ids.size === 1 ? [...ids][0] : null;
     };
+    // Ad sets: the ad id of the link gives the ad set; a name shared by ads of several ad sets is ambiguous (null)
+    const adsetOfAd = new Map<string, string>();
+    for (const a of [...current, ...recent3Rows, ...previous]) if (a.adsetId && !adsetOfAd.has(a.adId)) adsetOfAd.set(a.adId, a.adsetId);
+    const adsetIdOf = (campaign: string | null, content: string | null): string | null => {
+      const exact = adsetOfAd.get((content ?? "").trim());
+      if (exact) return exact;
+      const ad = resolveAd(index, campaign, content);
+      if (!ad) return null;
+      const ids = new Set(ad.refs.map((r) => adsetOfAd.get(r.adId)).filter(Boolean));
+      return ids.size === 1 ? ([...ids][0] as string) : null;
+    };
+    const adsetAggs = new Map<string, AdAgg>();
     const keyOf = (campaign: string | null, content: string | null) => {
       const ad = resolveAd(index, campaign, content);
       if (ad) return { key: `ad:${ad.groupKey}`, adIds: ad.refs.map((r) => r.adId), name: ad.refs[0].adName || ad.refs[0].adId, campaign: ad.refs[0].campaignName };
@@ -168,6 +183,17 @@ export async function buildAds(organizationId: string, from: string, to: string,
       const cid = campaignIdOf(v.utm_campaign, v.utm_content);
       const isRecent = hasRecent3 && v.ordered && bucharestDateKey(new Date(v.created_at)) >= from3;
       if (isRecent && cid) bump(recentOrders, `camp:${cid}`);
+      const sid = adsetIdOf(v.utm_campaign, v.utm_content);
+      if (isRecent && sid) bump(recentOrders, `adset:${sid}`);
+      if (sid) {
+        const a = adsetAggs.get(sid) ?? emptyAgg();
+        a.visits += 1;
+        if (v.form_seen) a.formSeen += 1;
+        if (v.form_started) a.started += 1;
+        if (v.ordered) a.ordered += 1;
+        a.slugs.set(v.slug, (a.slugs.get(v.slug) ?? 0) + 1);
+        adsetAggs.set(sid, a);
+      }
       if (cid) {
         const c = campaignAggs.get(cid) ?? emptyAgg();
         c.visits += 1;
@@ -192,10 +218,13 @@ export async function buildAds(organizationId: string, from: string, to: string,
 
     const prevOrders = new Map<string, number>();
     const prevCampaignOrders = new Map<string, number>();
+    const prevAdsetOrders = new Map<string, number>();
     for (const v of prevVisits) {
       if (!v.ordered) continue;
       const cid = campaignIdOf(v.utm_campaign, v.utm_content);
       if (cid) prevCampaignOrders.set(cid, (prevCampaignOrders.get(cid) ?? 0) + 1);
+      const sid = adsetIdOf(v.utm_campaign, v.utm_content);
+      if (sid) prevAdsetOrders.set(sid, (prevAdsetOrders.get(sid) ?? 0) + 1);
       const k = keyOf(v.utm_campaign, v.utm_content);
       if (k) prevOrders.set(k.key, (prevOrders.get(k.key) ?? 0) + 1);
     }
@@ -203,6 +232,7 @@ export async function buildAds(organizationId: string, from: string, to: string,
     const sumOf = (map: Map<string, MetaAdInsightRow>, ids: string[]) => ids.reduce((sum, id) => sum + (map.get(id)?.spend ?? 0), 0);
     const rows = [...aggs.entries()].map(([key, { agg, adIds, name, campaign, campaignId }]) => {
       const adsets = [...new Set(adIds.map((id) => metaById.get(id)?.adsetName).filter(Boolean))] as string[];
+      const adsetIds = [...new Set(adIds.map((id) => adsetOfAd.get(id)).filter(Boolean))] as string[];
       const slug = [...agg.slugs.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "";
       const product = productOfPage.get(slug) ?? null;
       const thresholds = product ? thresholdsOf.get(product) ?? null : null;
@@ -218,6 +248,7 @@ export async function buildAds(organizationId: string, from: string, to: string,
         campaign,
         campaignId,
         adset: adsets.length === 1 ? adsets[0] : adsets.length > 1 ? `${adsets.length} grupuri de reclame` : "",
+        adsetId: adsetIds.length === 1 ? adsetIds[0] : null,
         slug,
         product,
         active,
@@ -270,6 +301,11 @@ export async function buildAds(organizationId: string, from: string, to: string,
       const idle = inCampaign.filter((a) => a.spend > 0 && !matchedAdIds.has(a.adId));
       return {
         key: cid,
+        kind: "campaign" as const,
+        parent: null as string | null,
+        // false = the ad sets have their own budgets (ABO): the decision is taken per ad set (see `adsets`)
+        isAbo: campaignInfo[cid] ? !campaignInfo[cid].campaignBudget : false,
+        dailyBudget: campaignInfo[cid]?.dailyBudget ?? null,
         name: campaignNames.get(cid) ?? cid,
         slug,
         product,
@@ -295,20 +331,96 @@ export async function buildAds(organizationId: string, from: string, to: string,
     });
     campaigns.sort((a, b) => b.spend - a.spend);
 
+    // Ad sets of ABO campaigns: the budget is set on the ad set, so scale / stop is decided here, with the same rules
+    // as for campaigns (3-day CPA, orders needed for the budget, cooldown after a budget change)
+    const adsetCampaign = new Map<string, string>();
+    const adsetNames = new Map<string, string>();
+    for (const a of [...current, ...recent3Rows, ...previous]) {
+      if (!a.adsetId) continue;
+      adsetCampaign.set(a.adsetId, a.campaignId);
+      if (a.adsetName) adsetNames.set(a.adsetId, a.adsetName);
+    }
+    const adsets = [...adsetAggs.entries()].flatMap(([sid, agg]) => {
+      const cid = adsetInfo[sid]?.campaignId ?? adsetCampaign.get(sid);
+      if (!cid || !campaignInfo[cid] || campaignInfo[cid].campaignBudget) return [];
+      const inAdset = current.filter((a) => a.adsetId === sid);
+      const spend = inAdset.reduce((sum, a) => sum + a.spend, 0);
+      const prevSpend = previous.filter((a) => a.adsetId === sid).reduce((sum, a) => sum + a.spend, 0);
+      const slug = [...agg.slugs.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "";
+      const product = productOfPage.get(slug) ?? null;
+      const thresholds = product ? thresholdsOf.get(product) ?? null : null;
+      const known = [...current, ...previous].filter((a) => a.adsetId === sid).map((a) => statuses[a.adId]).filter(Boolean);
+      const active = known.length > 0 ? known.some((st) => st === "ACTIVE") : null;
+      const recent3 = hasRecent3 ? { spend: recent3Rows.filter((a) => a.adsetId === sid).reduce((sum, a) => sum + a.spend, 0), orders: recentOrders.get(`adset:${sid}`) ?? 0 } : null;
+      const budgetChange = budgetChangeOf(sid);
+      const cooldown = budgetChange?.active ? { changedOn: budgetChange.date, until: budgetChange.until, oldBudget: budgetChange.oldBudget, newBudget: budgetChange.newBudget } : null;
+      const createdOn = adsetInfo[sid]?.createdTime ? bucharestDateKey(new Date(adsetInfo[sid].createdTime as string)) : null;
+      const launchedOn = createdOn && createdOn > shiftDateKey(todayKey, -3) ? createdOn : null;
+      const dailyBudget = adsetInfo[sid]?.dailyBudget ?? null;
+      const verdict = judgeAd({ spend, visits: agg.visits, orders: agg.ordered, active, thresholds, scaleOnRecent3: true, dailyBudget, minOrders3Floor: SCALE_3D_MIN_ORDERS_ADSET, launchedOn, recent3, cooldown });
+      const trend = cpaTrend(spend, agg.ordered, prevSpend, prevAdsetOrders.get(sid) ?? 0);
+      const cpa3 = recent3 && recent3.orders > 0 ? recent3.spend / recent3.orders : null;
+      const nearScale =
+        verdict.code === "watch" && thresholds !== null && cpa3 !== null && recent3 !== null && agg.ordered > 0 &&
+        cpa3 >= thresholds.scaleBelow && cpa3 <= thresholds.scaleBelow * 1.05 &&
+        recent3.orders >= minOrders3ForScale(dailyBudget, thresholds.scaleBelow, SCALE_3D_MIN_ORDERS_ADSET) &&
+        spend / agg.ordered < thresholds.cpaMax && !cooldown && !launchedOn;
+      return [{
+        key: sid,
+        kind: "adset" as const,
+        parent: campaignNames.get(cid) ?? null,
+        isAbo: true,
+        dailyBudget,
+        name: adsetNames.get(sid) ?? sid,
+        slug,
+        product,
+        active,
+        spend,
+        visits: agg.visits,
+        formSeen: agg.formSeen,
+        started: agg.started,
+        ordered: agg.ordered,
+        cpa: agg.ordered > 0 && spend > 0 ? spend / agg.ordered : null,
+        cpaMax: thresholds?.cpaMax ?? null,
+        scaleBelow: thresholds?.scaleBelow ?? null,
+        stopAbove: thresholds?.stopAbove ?? null,
+        verdict,
+        nearScale,
+        trend: trend.trend,
+        trendPct: trend.changePct,
+        recent3,
+        budgetChange,
+        adCount: inAdset.filter((a) => a.spend > 0).length,
+        idleAds: { count: 0, spend: 0 },
+      }];
+    });
+    adsets.sort((a, b) => b.spend - a.spend);
+
     rows.sort((a, b) => b.spend - a.spend || b.visits - a.visits);
     return {
       connected: true as const,
       rows,
       campaigns,
+      adsets,
       otherSpend: { total: other.reduce((sum, a) => sum + a.spend, 0), count: other.length, top: other.slice(0, 14).map((a) => ({ name: a.adName, campaign: a.campaignName, spend: a.spend })) },
     };
   } catch (error) {
     console.error("[Pages Stats] ads failed:", error);
-    return { connected: true as const, error: error instanceof Error ? error.message : "Nu am putut citi reclamele de la Meta", rows: [], campaigns: [] };
+    return { connected: true as const, error: error instanceof Error ? error.message : "Nu am putut citi reclamele de la Meta", rows: [], campaigns: [], adsets: [] };
   }
 }
 
 
+
+/** The same 7 closed days (ending yesterday) the daily email judges, with the visits already loaded: used by the email and the Break-even screen. */
+export async function loadAdsReport(organizationId: string, now = new Date()) {
+  const today = bucharestDateKey(now);
+  const to = shiftDateKey(today, -1);
+  const from = shiftDateKey(to, -6);
+  const visits = await fetchAdsVisits(organizationId, from, to);
+  const ads = await buildAds(organizationId, from, to, visits);
+  return { ads, from, to, from3: shiftDateKey(to, -2) };
+}
 
 /** Visits of a period in the shape the per-ad analysis needs (used by the daily report). */
 export async function fetchAdsVisits(organizationId: string, from: string, to: string): Promise<AdsVisit[]> {

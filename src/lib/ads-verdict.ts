@@ -30,6 +30,7 @@ export interface AdJudgeInput {
    */
   scaleOnRecent3?: boolean;
   dailyBudget?: number | null; // campaign daily budget in lei, null when unknown
+  minOrders3Floor?: number; // floor of the 3-day orders needed to scale (ad sets of ABO campaigns use a lower one: small budgets buy few orders)
   launchedOn?: string | null; // campaign created on this day (YYYY-MM-DD) when it is less than 3 days old: no stop / scale verdict yet
   stopOnRecent3?: boolean; // default true; a single ad has too few orders in 3 days to be stopped on them (inside a CBO it is noise)
 }
@@ -37,6 +38,7 @@ export interface AdJudgeInput {
 export const MIN_VISITS = 50; // below this (and a small spend) an ad is too new to judge
 export const MIN_ORDERS_SCALE = 5;
 export const SCALE_3D_MIN_ORDERS = 8; // floor of the 3-day orders needed to scale a campaign (below this the CPA is mostly noise)
+export const SCALE_3D_MIN_ORDERS_ADSET = 3; // same floor for an ad set with its own budget (50 lei a day buys ~4 orders in 3 days)
 export const SCALE_3D_MAX_ORDERS = 15; // ceiling: big budgets are not asked for more than this
 export const SCALE_3D_SHARE = 0.5; // share of the orders expected in 3 days at the scale threshold that must be reached
 export const REDUCE_CPA7_SHARE = 0.85; // reduce when the 3-day CPA is over the max and the 7-day CPA is at least this share of it
@@ -47,11 +49,11 @@ const shortDay = (key: string) => new Date(`${key}T12:00:00Z`).toLocaleDateStrin
 
 export const COOLDOWN_DAYS = 3; // after a budget change, no new change for this many days (the day of the change counts as the first)
 
-/** Orders needed in the last 3 days to scale a campaign: half of what its budget buys at the scale threshold, between 8 and 15 (15 when the budget is unknown). */
-export function minOrders3ForScale(dailyBudget: number | null | undefined, scaleBelow: number): number {
+/** Orders needed in the last 3 days to scale a campaign: half of what its budget buys at the scale threshold, between the floor (8, or 3 for ad sets) and 15 (15 when the budget is unknown). */
+export function minOrders3ForScale(dailyBudget: number | null | undefined, scaleBelow: number, floor: number = SCALE_3D_MIN_ORDERS): number {
   if (!dailyBudget || dailyBudget <= 0 || scaleBelow <= 0) return SCALE_3D_MAX_ORDERS;
   const expected = (dailyBudget * 3) / scaleBelow;
-  return Math.min(SCALE_3D_MAX_ORDERS, Math.max(SCALE_3D_MIN_ORDERS, Math.round(SCALE_3D_SHARE * expected)));
+  return Math.min(SCALE_3D_MAX_ORDERS, Math.max(floor, Math.round(SCALE_3D_SHARE * expected)));
 }
 
 export function judgeAd(a: AdJudgeInput): AdVerdict {
@@ -99,7 +101,7 @@ export function judgeAd(a: AdJudgeInput): AdVerdict {
     return { code: "stop", reason: `${cpaText} în perioadă, dar ${cpa3Text}, peste pragul de oprire (${lei(t.stopAbove)}), după ${lei(r3!.spend)} cheltuiți în 3 zile` };
   }
   if (a.scaleOnRecent3 && r3) {
-    const need = minOrders3ForScale(a.dailyBudget, t.scaleBelow);
+    const need = minOrders3ForScale(a.dailyBudget, t.scaleBelow, a.minOrders3Floor);
     if (cpa3 !== null && cpa3 < t.scaleBelow) {
       if (r3.orders < need) {
         return { code: "watch", reason: `${cpa3Text} e bun, dar sunt doar ${r3.orders} comenzi în 3 zile (pentru acest buget îți trebuie ${need}). Mai așteaptă înainte să scalezi` };

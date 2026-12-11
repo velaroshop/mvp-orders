@@ -58,15 +58,48 @@ interface Payload {
   unmappedCampaigns: { name: string; spend7: number; reason: "unmapped" | "ambiguous" }[];
 }
 
-const VERDICTS: Record<VerdictCode, { label: string; className: string }> = {
+// Same verdicts as the daily email, per campaign (CBO) or ad set (ABO)
+type UnitVerdictCode = "scale" | "watch" | "stop" | "reduce" | "early" | "paused" | "nospend" | "noprice" | "cooldown";
+
+interface Unit {
+  key: string;
+  kind: "campaign" | "adset";
+  name: string;
+  parent: string | null;
+  product: string | null;
+  active: boolean | null;
+  dailyBudget: number | null;
+  spend: number;
+  orders: number;
+  cpa: number | null;
+  recent3: { spend: number; orders: number } | null;
+  cpaMax: number | null;
+  scaleBelow: number | null;
+  stopAbove: number | null;
+  verdict: { code: UnitVerdictCode; reason: string };
+  nearScale: boolean;
+  trend: "better" | "worse" | "same" | null;
+  trendPct: number | null;
+  budgetChange: { date: string; until: string; oldBudget: number | null; newBudget: number | null; pct: number | null; active: boolean } | null;
+}
+
+interface AdsPayload {
+  connected: boolean;
+  error: string | null;
+  units: Unit[];
+  periods: { from: string; to: string; from3: string };
+}
+
+const UNIT_VERDICTS: Record<UnitVerdictCode, { label: string; className: string }> = {
   stop: { label: "Oprește", className: "bg-red-500/15 text-red-400 border-red-500/30" },
   reduce: { label: "Redu", className: "bg-orange-500/15 text-orange-400 border-orange-500/30" },
   scale: { label: "Scalează", className: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30" },
-  hold: { label: "Menține", className: "bg-zinc-700/40 text-zinc-300 border-zinc-600" },
-  insufficient: { label: "Prea puține date", className: "bg-amber-500/15 text-amber-400 border-amber-500/30" },
-  nocost: { label: "Lipsește cost", className: "bg-zinc-700/40 text-zinc-400 border-zinc-600" },
-  nohistory: { label: "Fără istoric", className: "bg-zinc-700/40 text-zinc-400 border-zinc-600" },
-  inactive: { label: "Inactiv", className: "bg-zinc-700/40 text-zinc-400 border-zinc-600" },
+  watch: { label: "Urmărește", className: "bg-amber-500/15 text-amber-400 border-amber-500/30" },
+  cooldown: { label: "Așteaptă", className: "bg-sky-500/15 text-sky-400 border-sky-500/30" },
+  early: { label: "Prea devreme", className: "bg-zinc-700/40 text-zinc-300 border-zinc-600" },
+  paused: { label: "Oprită", className: "bg-zinc-700/40 text-zinc-300 border-zinc-600" },
+  nospend: { label: "Fără cheltuială", className: "bg-zinc-700/40 text-zinc-400 border-zinc-600" },
+  noprice: { label: "Lipsește prag", className: "bg-zinc-700/40 text-zinc-400 border-zinc-600" },
 };
 
 const f0 = (x: number | null | undefined) => (x == null ? "—" : String(Math.round(x)));
@@ -79,16 +112,15 @@ function fmtDate(d: string) {
   return `${day}.${m}.${y}`;
 }
 
-function cpaCell(w: Window, row: Row, partials: number) {
-  const extra = partials > 0 ? <span className="block text-[11px] text-zinc-400 font-normal">+{partials} parțiale</span> : null;
-  if (w.cpa == null) return <span className="text-zinc-400">{w.spend > 0 ? `${f1(w.spend)} / 0` : "—"}{extra}</span>;
+function unitCpa(spend: number, orders: number, unit: Unit) {
+  if (orders === 0) return <span className="text-zinc-400">{spend > 0 ? `${f0(spend)} / 0` : "—"}</span>;
+  const cpa = spend / orders;
   let color = "text-zinc-200";
-  if (row.stopAbove != null && w.cpa > row.stopAbove) color = "text-red-400";
-  else if (row.scaleBelow != null && w.cpa < row.scaleBelow) color = "text-emerald-400";
+  if (unit.stopAbove != null && cpa > unit.stopAbove) color = "text-red-400";
+  else if (unit.scaleBelow != null && cpa < unit.scaleBelow) color = "text-emerald-400";
   return (
     <span className={`font-semibold ${color}`}>
-      {f1(w.cpa)} <span className="text-zinc-400 font-normal text-xs">({w.orders})</span>
-      {extra}
+      {f0(cpa)} <span className="text-zinc-400 font-normal text-xs">({orders})</span>
     </span>
   );
 }
@@ -97,6 +129,9 @@ export default function BreakEvenPage() {
   const { data: session, status } = useSession();
   const router = useRouter();
   const [data, setData] = useState<Payload | null>(null);
+  const [ads, setAds] = useState<AdsPayload | null>(null);
+  const [adsLoading, setAdsLoading] = useState(true);
+  const [adsError, setAdsError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
@@ -124,15 +159,30 @@ export default function BreakEvenPage() {
     }
   }
 
+  async function loadAds() {
+    setAdsLoading(true);
+    setAdsError(null);
+    try {
+      const res = await fetch("/api/superadmin/break-even/ads");
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Eroare la încărcare");
+      setAds(json);
+    } catch (e) {
+      setAdsError(e instanceof Error ? e.message : "Eroare la încărcare");
+    } finally {
+      setAdsLoading(false);
+    }
+  }
+
   useEffect(() => {
     if (status === "loading" || !isSuperadmin) return;
     load();
+    loadAds();
   }, [status, isSuperadmin]);
 
   if (status === "loading" || !isSuperadmin) return null;
 
-  const metaStale =
-    data?.meta.lastInsightDate != null && data.meta.lastInsightDate < data.periods.lastDay;
+  const units = ads?.units ?? [];
 
   return (
     <div className="space-y-4">
@@ -140,68 +190,112 @@ export default function BreakEvenPage() {
         <div>
           <h1 className="text-xl font-bold text-white">CPA Break-even</h1>
           <p className="text-sm text-zinc-400 mt-1">
-            Când scalezi sau oprești, pe produs. CPA real = cheltuiala campaniilor produsului / comenzile plasate ale produsului,
-            pe zile încheiate (fără azi).
+            Aceleași verdicte ca în emailul de dimineață, pe campanie (CBO) sau pe adset (ABO, unde se setează bugetul).
+            CPA = cheltuiala din Meta / comenzile de pe paginile proprii, pe zile încheiate (fără azi).
           </p>
         </div>
         <button
-          onClick={load}
-          disabled={loading}
+          onClick={() => { load(); loadAds(); }}
+          disabled={loading || adsLoading}
           className="flex items-center gap-2 px-3 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-sm text-zinc-300 transition-colors disabled:opacity-50"
         >
-          <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
+          <RefreshCw className={`w-4 h-4 ${loading || adsLoading ? "animate-spin" : ""}`} />
           Reîncarcă
         </button>
       </div>
 
       {error && <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-sm text-red-400">{error}</div>}
+      {adsError && <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-sm text-red-400">{adsError}</div>}
+      {ads && ads.error && <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/30 text-sm text-amber-400">{ads.error}</div>}
 
-      {data && metaStale && (
-        <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/30 text-sm text-amber-400">
-          Datele Meta ajung doar până la {fmtDate(data.meta.lastInsightDate!)}. Apasă „Actualizează” în Dashboard Ads
-          pentru ultimele zile, altfel cheltuiala e incompletă și CPA-ul iese prea mic.
-        </div>
-      )}
-      {data && data.meta.lastInsightDate == null && (
-        <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/30 text-sm text-amber-400">
-          Nu există date Meta pentru ultimele 7 zile. Actualizează din Dashboard Ads.
-        </div>
+      <div className="card overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="text-left text-xs uppercase tracking-wide text-zinc-400 border-b border-zinc-800">
+              <th className="p-3 font-semibold">Campanie / adset</th>
+              <th className="p-3 font-semibold text-right">Buget/zi</th>
+              <th className="p-3 font-semibold text-right">Cheltuit 7z</th>
+              <th className="p-3 font-semibold text-right">CPA 3z</th>
+              <th className="p-3 font-semibold text-right">CPA 7z</th>
+              <th className="p-3 font-semibold text-right">Scalare / max / oprire</th>
+              <th className="p-3 font-semibold">Verdict</th>
+            </tr>
+          </thead>
+          <tbody>
+            {adsLoading && !ads && (
+              <tr><td colSpan={7} className="p-6 text-center text-zinc-400">Se încarcă din Meta…</td></tr>
+            )}
+            {units.map((u) => {
+              const v = UNIT_VERDICTS[u.verdict.code];
+              return (
+                <tr key={u.key} className={`border-b border-zinc-800/60 align-top ${u.active === false ? "opacity-60" : ""}`}>
+                  <td className="p-3">
+                    <span className="text-white font-medium">{u.name}</span>
+                    <span className="block text-xs text-zinc-400">
+                      {u.kind === "adset" ? `Adset în ${u.parent ?? "—"}` : "Campanie CBO"}
+                      {u.product ? ` · ${u.product}` : ""}
+                      {u.active === false ? " · oprită" : ""}
+                    </span>
+                  </td>
+                  <td className="p-3 text-right text-zinc-200">{u.dailyBudget ? f0(u.dailyBudget) : "—"}</td>
+                  <td className="p-3 text-right text-zinc-200">{f0(u.spend)}</td>
+                  <td className="p-3 text-right">{u.recent3 ? unitCpa(u.recent3.spend, u.recent3.orders, u) : <span className="text-zinc-400">—</span>}</td>
+                  <td className="p-3 text-right">{unitCpa(u.spend, u.orders, u)}</td>
+                  <td className="p-3 text-right text-zinc-200 whitespace-nowrap">
+                    {u.scaleBelow ?? "—"} / {u.cpaMax ?? "—"} / {u.stopAbove ?? "—"}
+                  </td>
+                  <td className="p-3">
+                    <span className={`inline-block px-2 py-0.5 rounded border text-xs font-medium ${v.className}`}>{v.label}</span>
+                    {u.nearScale && <span className="ml-1 text-xs text-emerald-400">aproape de scalare</span>}
+                    <p className="text-xs text-zinc-400 mt-0.5 max-w-md">{u.verdict.reason}</p>
+                    {u.budgetChange?.active && (
+                      <p className="text-xs text-sky-400 mt-0.5">
+                        Buget schimbat pe {fmtDate(u.budgetChange.date)}
+                        {u.budgetChange.oldBudget != null && u.budgetChange.newBudget != null ? ` (${f0(u.budgetChange.oldBudget)} → ${f0(u.budgetChange.newBudget)})` : ""}; nu îl mai schimba până pe {fmtDate(u.budgetChange.until)}.
+                      </p>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+            {ads && units.length === 0 && (
+              <tr><td colSpan={7} className="p-6 text-center text-zinc-400">Nicio campanie sau adset cu vizite pe paginile proprii în perioadă.</td></tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      {ads && (
+        <p className="text-xs text-zinc-400">
+          CPA 7z: {fmtDate(ads.periods.from)}–{fmtDate(ads.periods.to)}, CPA 3z: {fmtDate(ads.periods.from3)}–{fmtDate(ads.periods.to)} (între paranteze: comenzile din perioadă).
+          Pragurile sunt ale produsului paginii. Oprește = după cel puțin 2× CPA maxim cheltuiți în 3 zile, CPA 7z peste maxim și CPA 3z peste pragul de oprire.
+          Redu = CPA 3z peste maxim și CPA 7z la cel puțin 85% din maxim. Scalează = CPA 3z sub pragul de scalare, destule comenzi în 3 zile pentru buget
+          (jumătate din cât cumpără bugetul, între 8 și 15 la campanii, între 3 și 15 la adset-uri) și CPA 7z sub maxim. Campaniile și adset-urile mai noi de 3 zile
+          sau cu buget schimbat în ultimele 3 zile nu primesc verdict de scalare sau oprire.
+        </p>
       )}
 
-      {data && data.unmappedCampaigns.length > 0 && (
-        <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/30 text-sm text-amber-400">
-          <p className="font-medium">Campanii care nu au fost asociate unui produs (cheltuiala lor nu e în tabel):</p>
-          <ul className="mt-1 space-y-0.5">
-            {data.unmappedCampaigns.map((c) => (
-              <li key={c.name}>
-                {c.name} — {f1(c.spend7)} lei în 7 zile
-                {c.reason === "ambiguous" && " (potrivită cu mai multe produse)"}
-              </li>
-            ))}
-          </ul>
-          <p className="mt-1 text-amber-400/90">Numele campaniei trebuie să conțină numele produsului.</p>
-        </div>
-      )}
+      <div className="pt-2">
+        <h2 className="text-base font-semibold text-white">Praguri pe produs</h2>
+        <p className="text-sm text-zinc-400 mt-1">De aici vin pragurile de mai sus. Apasă un produs pentru calcul.</p>
+      </div>
 
       <div className="card overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
             <tr className="text-left text-xs uppercase tracking-wide text-zinc-400 border-b border-zinc-800">
               <th className="p-3 font-semibold">Produs</th>
-              <th className="p-3 font-semibold text-right">CPA 3z</th>
-              <th className="p-3 font-semibold text-right">CPA 7z</th>
+              <th className="p-3 font-semibold text-right">Retur</th>
               <th className="p-3 font-semibold text-right">CPA maxim</th>
               <th className="p-3 font-semibold text-right">Oprește peste</th>
               <th className="p-3 font-semibold text-right">Scalează sub</th>
-              <th className="p-3 font-semibold">Verdict</th>
             </tr>
           </thead>
           <tbody>
             {loading && !data && (
-              <tr><td colSpan={7} className="p-6 text-center text-zinc-400">Se încarcă…</td></tr>
+              <tr><td colSpan={5} className="p-6 text-center text-zinc-400">Se încarcă…</td></tr>
             )}
-            {data?.rows.map((row) => {
-              const v = VERDICTS[row.verdict.code];
+            {data?.rows.filter((row) => row.cpaMax != null).map((row) => {
               const isOpen = open === row.product;
               return (
                 <Fragment key={row.product}>
@@ -215,22 +309,19 @@ export default function BreakEvenPage() {
                         {row.product}
                       </span>
                     </td>
-                    <td className="p-3 text-right">{cpaCell(row.w3, row, row.partials3)}</td>
-                    <td className="p-3 text-right">{cpaCell(row.w7, row, row.partials7)}</td>
+                    <td className="p-3 text-right text-zinc-200">
+                      {pct(row.detail.retRate)} <span className="text-xs text-zinc-400">({row.detail.retRateSource === "manual" ? "manual" : row.detail.retRateSource === "default" ? "implicit" : "calculat"})</span>
+                    </td>
                     <td className="p-3 text-right text-zinc-200">
                       {f0(row.cpaMax)}
                       {row.lowSample && <span title="Sub 30 de comenzi în ultimele 30 de zile sau sub 30 de comenzi cu status final pentru retur: prag nesigur" className="ml-1 text-amber-400">⚠</span>}
                     </td>
                     <td className="p-3 text-right text-zinc-200">{f0(row.stopAbove)}</td>
                     <td className="p-3 text-right text-zinc-200">{f0(row.scaleBelow)}</td>
-                    <td className="p-3">
-                      <span className={`inline-block px-2 py-0.5 rounded border text-xs font-medium ${v.className}`}>{v.label}</span>
-                      <p className="text-xs text-zinc-400 mt-0.5">{row.verdict.reason}</p>
-                    </td>
                   </tr>
                   {isOpen && (
                     <tr className="border-b border-zinc-800/60 bg-zinc-900/60">
-                      <td colSpan={7} className="p-4 text-xs text-zinc-300">
+                      <td colSpan={5} className="p-4 text-xs text-zinc-300">
                         <DetailBlock row={row} data={data} />
                       </td>
                     </tr>
@@ -238,18 +329,14 @@ export default function BreakEvenPage() {
                 </Fragment>
               );
             })}
-            {data && data.rows.length === 0 && (
-              <tr><td colSpan={7} className="p-6 text-center text-zinc-400">Nicio dată de afișat.</td></tr>
-            )}
           </tbody>
         </table>
       </div>
 
       {data && (
         <p className="text-xs text-zinc-400">
-          CPA 3z: {fmtDate(data.periods.start3)}–{fmtDate(data.periods.lastDay)}, CPA 7z: {fmtDate(data.periods.start7)}–{fmtDate(data.periods.lastDay)}
-          (între paranteze: comenzi directe plasate; comenzile introduse manual din parțiale nu intră în calcul, sunt doar menționate). Pragurile vin din comenzile {fmtDate(data.periods.matureFrom)}–{fmtDate(data.periods.matureTo)},
-          cu statusul de livrare final. Oprește = CPA 3z peste 1,5× CPA maxim și CPA 7z peste maxim. Redu = CPA 3z peste maxim și CPA 7z la cel puțin 85% din maxim. Scalează = 0,7×. Scalezi când CPA 3z e sub prag, cu minim 8-15 comenzi în 3 zile (în funcție de cheltuiala zilnică) și CPA 7z sub CPA maxim.
+          Pragurile vin din comenzile {fmtDate(data.periods.matureFrom)}–{fmtDate(data.periods.matureTo)}, cu statusul de livrare final.
+          Oprește peste = {data.params.stopMult}× CPA maxim, scalează sub = {data.params.scaleMult}× CPA maxim.
         </p>
       )}
     </div>

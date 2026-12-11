@@ -137,6 +137,7 @@ export async function fetchCampaignInsights({
 export interface MetaAdInsightRow {
   adId: string;
   adName: string;
+  adsetId: string;
   adsetName: string;
   campaignId: string;
   campaignName: string;
@@ -158,7 +159,7 @@ export async function fetchAdInsights({
   since: string;
   until: string;
 }): Promise<MetaAdInsightRow[]> {
-  const fields = ["ad_id", "ad_name", "adset_name", "campaign_id", "campaign_name", "spend", "impressions", "inline_link_clicks", "actions"].join(",");
+  const fields = ["ad_id", "ad_name", "adset_id", "adset_name", "campaign_id", "campaign_name", "spend", "impressions", "inline_link_clicks", "actions"].join(",");
   const timeRange = JSON.stringify({ since, until });
   let url = `${META_API_BASE}/${adAccountId}/insights?level=ad&fields=${fields}&time_range=${encodeURIComponent(timeRange)}&limit=500&access_token=${accessToken}`;
   const rows: MetaAdInsightRow[] = [];
@@ -177,6 +178,7 @@ export async function fetchAdInsights({
       rows.push({
         adId: row.ad_id,
         adName: row.ad_name || "",
+        adsetId: row.adset_id || "",
         adsetName: row.adset_name || "",
         campaignId: row.campaign_id,
         campaignName: row.campaign_name || "",
@@ -192,14 +194,14 @@ export async function fetchAdInsights({
 }
 
 export interface MetaBudgetChange {
-  campaignId: string;
+  campaignId: string; // id of the object whose budget changed: a campaign (CBO) or an ad set (ABO)
   campaignName: string;
   time: string; // ISO
   oldBudget: number | null; // per day, in the account currency
   newBudget: number | null;
 }
 
-/** Campaign budget changes (CBO) from the account activity log since a Unix time, newest first. */
+/** Campaign (CBO) and ad set (ABO) budget changes from the account activity log since a Unix time, newest first. */
 export async function fetchBudgetChanges(accessToken: string, adAccountId: string, sinceUnix: number): Promise<MetaBudgetChange[]> {
   const changes: MetaBudgetChange[] = [];
   let url = `${META_API_BASE}/${adAccountId}/activities?fields=event_type,event_time,object_id,object_name,extra_data&since=${sinceUnix}&limit=200&access_token=${accessToken}`;
@@ -208,7 +210,7 @@ export async function fetchBudgetChanges(accessToken: string, adAccountId: strin
     if (!res.ok) break; // the log is a convenience: without it, no waiting period is applied
     const data = await res.json();
     for (const row of data.data || []) {
-      if (row.event_type !== "update_campaign_budget") continue;
+      if (row.event_type !== "update_campaign_budget" && row.event_type !== "update_ad_set_budget") continue;
       let oldBudget: number | null = null;
       let newBudget: number | null = null;
       try {
@@ -242,19 +244,42 @@ export async function fetchAdStatuses(accessToken: string, adAccountId: string):
 export interface MetaCampaignInfo {
   /** Daily budget in lei when set at campaign level (CBO); absent for campaigns with ad set budgets */
   dailyBudget: number | null;
+  /** The budget sits on the campaign (daily or lifetime): CBO. False = ad sets have their own budgets (ABO) */
+  campaignBudget: boolean;
   createdTime: string | null;
 }
 
 /** Daily budget and creation time of every campaign of the account, by campaign id. */
 export async function fetchCampaignInfo(accessToken: string, adAccountId: string): Promise<Record<string, MetaCampaignInfo>> {
   const info: Record<string, MetaCampaignInfo> = {};
-  let url = `${META_API_BASE}/${adAccountId}/campaigns?fields=id,daily_budget,created_time&limit=500&access_token=${accessToken}`;
+  let url = `${META_API_BASE}/${adAccountId}/campaigns?fields=id,daily_budget,lifetime_budget,created_time&limit=500&access_token=${accessToken}`;
   while (url) {
     const res = await fetch(url, { signal: AbortSignal.timeout(20_000) });
     if (!res.ok) break;
     const data = await res.json();
     // Meta returns the budget in minor units (bani)
-    for (const c of data.data || []) info[c.id] = { dailyBudget: c.daily_budget ? Number(c.daily_budget) / 100 : null, createdTime: c.created_time || null };
+    for (const c of data.data || []) info[c.id] = { dailyBudget: c.daily_budget ? Number(c.daily_budget) / 100 : null, campaignBudget: Boolean(c.daily_budget || c.lifetime_budget), createdTime: c.created_time || null };
+    url = data.paging?.next || "";
+  }
+  return info;
+}
+
+export interface MetaAdsetInfo {
+  campaignId: string;
+  /** Daily budget in lei when the ad set has its own (ABO); null under a campaign budget */
+  dailyBudget: number | null;
+  createdTime: string | null;
+}
+
+/** Budget, parent campaign and creation time of every ad set of the account, by ad set id. */
+export async function fetchAdsetInfo(accessToken: string, adAccountId: string): Promise<Record<string, MetaAdsetInfo>> {
+  const info: Record<string, MetaAdsetInfo> = {};
+  let url = `${META_API_BASE}/${adAccountId}/adsets?fields=id,campaign_id,daily_budget,created_time&limit=500&access_token=${accessToken}`;
+  while (url) {
+    const res = await fetch(url, { signal: AbortSignal.timeout(20_000) });
+    if (!res.ok) break;
+    const data = await res.json();
+    for (const s of data.data || []) info[s.id] = { campaignId: s.campaign_id, dailyBudget: s.daily_budget ? Number(s.daily_budget) / 100 : null, createdTime: s.created_time || null };
     url = data.paging?.next || "";
   }
   return info;

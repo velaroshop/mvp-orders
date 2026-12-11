@@ -147,6 +147,19 @@ export async function buildAdsDigest(organizationId: string, now = new Date()): 
   const adsToRemove = ads.rows.filter((r) => r.verdict.code === "stop" && r.campaignId && activeCampaignIds.has(r.campaignId) && r.active !== false).sort((a, b) => b.spend - a.spend);
   const winners = ads.rows.filter((r) => r.verdict.code === "scale" && r.campaignId && activeCampaignIds.has(r.campaignId) && r.active !== false).sort((a, b) => b.ordered - a.ordered).slice(0, 5);
 
+  // Spend of the last 3 days that went to ads switched off since: the campaign verdict counts it, but it is no longer running
+  const pausedNote = (c: Campaign) => {
+    if (!c.recent3 || c.recent3.spend <= 0) return "";
+    const off = ads.rows.filter((r) => r.campaignId === c.key && r.active === false && r.recent3 && r.recent3.spend > 0);
+    const spend = off.reduce((s, r) => s + (r.recent3?.spend ?? 0), 0);
+    const orders = off.reduce((s, r) => s + (r.recent3?.orders ?? 0), 0);
+    if (spend < 50 || spend < c.recent3.spend * 0.25) return "";
+    const restOrders = c.recent3.orders - orders;
+    const restSpend = c.recent3.spend - spend;
+    const rest = restOrders > 0 && restSpend > 0 ? ` Fără ele, ce rulează acum are ${lei(restSpend)} · ${restOrders} ${restOrders === 1 ? "comandă" : "comenzi"} · CPA ${lei(restSpend / restOrders)}.` : "";
+    return `<div style="margin-top:8px;font-size:12px;color:#334155;line-height:1.5;border-top:1px dashed #cbd5e1;padding-top:8px;"><strong>Atenție:</strong> din ultimele 3 zile, ${lei(spend)} (${orders} ${orders === 1 ? "comandă" : "comenzi"}) sunt de la reclame oprite între timp.${rest} Verifică pe adset înainte să schimbi bugetul.</div>`;
+  };
+
   // ---- Headline ----
   const counts = { scale: toScale.length, watch: toWatch.length, stop: toStop.length, reduce: toReduce.length };
   const parts: string[] = [];
@@ -189,11 +202,11 @@ export async function buildAdsDigest(organizationId: string, now = new Date()): 
   let body = "";
   if (toStop.length) {
     body += section("De oprit", "Au cheltuit destul și ies peste pragul de oprire. Prima acțiune de azi.", "stop",
-      toStop.map((c) => card(c, "stop", `<div style="margin-top:8px;font-size:13px;font-weight:700;color:${COLORS.stop.main};">Acțiune: oprește sau scade bugetul la minim.</div>`)).join(""));
+      toStop.map((c) => card(c, "stop", `<div style="margin-top:8px;font-size:13px;font-weight:700;color:${COLORS.stop.main};">Acțiune: oprește sau scade bugetul la minim.</div>${pausedNote(c)}`)).join(""));
   }
   if (toReduce.length) {
     body += section("De redus", "Ultimele 3 zile sunt peste costul maxim, iar perioada e aproape de el. Nu opri, scade bugetul.", "reduce",
-      toReduce.map((c) => card(c, "reduce", `<div style="margin-top:8px;font-size:13px;font-weight:700;color:${COLORS.reduce.main};">Acțiune: scade bugetul cu 20%, o singură dată. Verifică din nou peste 3 zile.</div>`)).join(""));
+      toReduce.map((c) => card(c, "reduce", `<div style="margin-top:8px;font-size:13px;font-weight:700;color:${COLORS.reduce.main};">Acțiune: scade bugetul cu 20%, o singură dată. Verifică din nou peste 3 zile.</div>${pausedNote(c)}`)).join(""));
   }
   if (toScale.length) {
     body += section("De scalat", "CPA pe 3 zile sub pragul de scalare, cu destule comenzi pentru buget, iar perioada e sub costul maxim.", "scale",
@@ -207,13 +220,13 @@ export async function buildAdsDigest(organizationId: string, now = new Date()): 
       return `<div style="margin-top:8px;font-size:13px;font-weight:700;color:${COLORS.info.main};">Buget schimbat pe ${esc(dayLabel(b.date))}: ${esc(budget)}. Nu îl mai schimba până pe ${esc(dayLabel(b.until))}</div>`;
     };
     body += section("Așteaptă după schimbarea de buget", "Ai schimbat bugetul de curând (detectat automat din Meta). Le lăsăm 3 zile să se așeze, apoi le judecăm din nou.", "info",
-      waiting.map((c) => card(c, "info", noteOf(c))).join(""));
+      waiting.map((c) => card(c, "info", noteOf(c) + pausedNote(c))).join(""));
   }
   if (toWatch.length) {
     const rows = toWatch.map((c) => {
       const cpa3 = c.recent3 && c.recent3.orders > 0 ? c.recent3.spend / c.recent3.orders : null;
       return `<tr>
-        <td style="padding:9px 8px;border-bottom:1px solid #f1f5f9;font-size:13px;color:#0f172a;font-weight:600;">${esc(c.name)}<div style="font-size:11px;color:#64748b;font-weight:400;">${esc(c.product ?? c.slug)}</div>${c.nearScale && cpa3 !== null && c.scaleBelow !== null ? `<div style="font-size:11px;color:${COLORS.scale.main};font-weight:600;margin-top:2px;">La limita scalării: CPA 3 zile ${cpa3.toFixed(1).replace(".", ",")} față de ${c.scaleBelow} (prag rotunjit în jos). Restul condițiilor sunt îndeplinite; poți scala prudent, +10-15%, o singură dată.</div>` : ""}</td>
+        <td style="padding:9px 8px;border-bottom:1px solid #f1f5f9;font-size:13px;color:#0f172a;font-weight:600;">${esc(c.name)}<div style="font-size:11px;color:#64748b;font-weight:400;">${esc(c.product ?? c.slug)}</div>${c.nearScale && cpa3 !== null && c.scaleBelow !== null ? `<div style="font-size:11px;color:${COLORS.scale.main};font-weight:600;margin-top:2px;">La limita scalării: CPA 3 zile ${cpa3.toFixed(1).replace(".", ",")} față de ${c.scaleBelow} (prag rotunjit în jos). Restul condițiilor sunt îndeplinite; poți scala prudent, +10-15%, o singură dată.</div>` : ""}${pausedNote(c)}</td>
         <td style="padding:9px 8px;border-bottom:1px solid #f1f5f9;font-size:13px;color:#0f172a;text-align:right;white-space:nowrap;">${c.cpa === null ? "–" : lei(c.cpa)}</td>
         <td style="padding:9px 8px;border-bottom:1px solid #f1f5f9;font-size:13px;color:${cpa3 !== null && c.cpaMax !== null && cpa3 > c.cpaMax ? "#b91c1c" : "#0f172a"};text-align:right;white-space:nowrap;">${cpa3 === null ? "–" : lei(cpa3)}</td>
         <td style="padding:9px 8px;border-bottom:1px solid #f1f5f9;font-size:13px;color:#64748b;text-align:right;white-space:nowrap;">${c.scaleBelow ?? "–"} / ${c.cpaMax ?? "–"}</td>

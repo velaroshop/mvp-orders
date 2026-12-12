@@ -23,6 +23,9 @@ import CompactRevenueChart from "../components/CompactRevenueChart";
 
 import { replyHasMedia, replyMediaKinds } from "../components/WhatsAppMediaList";
 import { Image as ImageIcon, Mic } from "lucide-react";
+/** Mobile numbers (07xxxxxxxx) are shown as 07xx xxx xxx; anything else (landlines, foreign numbers) stays as stored */
+const displayPhone = (phone: string) => (/^07\d{8}$/.test(phone) ? `${phone.slice(0, 4)} ${phone.slice(4, 7)} ${phone.slice(7)}` : phone);
+
 export default function AdminPage() {
   const { data: session } = useSession();
   const userRole = (session?.user as any)?.activeRole;
@@ -2157,7 +2160,7 @@ export default function AdminPage() {
                               </button>
                             )}
                           </div>
-                          <p className="text-zinc-400 text-xs">{order.phone}</p>
+                          <p className="text-zinc-400 text-sm">{displayPhone(order.phone)}</p>
                           {order.customerIsLoyal && (
                             <p className="text-emerald-400 text-[10px] font-semibold">
                               FIDEL · {order.customerDeliveredCount} {order.customerDeliveredCount === 1 ? "livrată" : "livrate"}

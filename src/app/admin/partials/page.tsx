@@ -455,7 +455,7 @@ export default function PartialsPage() {
                     {partial.phone ? (
                       <a
                         href={`/admin/customers?phone=${partial.phone}`}
-                        className="text-indigo-400 hover:text-indigo-300 hover:underline text-xs"
+                        className="text-indigo-400 hover:text-indigo-300 hover:underline text-sm"
                       >
                         {partial.phone}
                       </a>

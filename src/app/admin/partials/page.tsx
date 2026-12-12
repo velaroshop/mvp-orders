@@ -10,6 +10,7 @@ import PartialConversionCard from "../components/PartialConversionCard";
 import PartialStatsCard from "../components/PartialStatsCard";
 
 import WhatsAppMediaList, { replyHasMedia } from "../components/WhatsAppMediaList";
+import { displayPhone } from "@/lib/display-phone";
 function partialStatusBadgeColor(status: string) {
   switch (status) {
     case "pending":    return "badge-blue";
@@ -457,7 +458,7 @@ export default function PartialsPage() {
                         href={`/admin/customers?phone=${partial.phone}`}
                         className="text-indigo-400 hover:text-indigo-300 hover:underline text-sm"
                       >
-                        {partial.phone}
+                        {displayPhone(partial.phone)}
                       </a>
                     ) : (
                       <span className="text-faint text-xs">—</span>

@@ -48,6 +48,7 @@ export async function GET() {
         meta_test_mode: data?.meta_test_mode || false,
         meta_test_event_code: data?.meta_test_event_code || "",
         vat_enabled: data?.vat_enabled ?? false,
+        show_helpship_postcode: data?.show_helpship_postcode ?? false,
         vapi_api_key: hasVapiKey ? "configured" : "",
         vapi_phone_number_id: data?.vapi_phone_number_id || "",
         vapi_assistant_id: data?.vapi_assistant_id || "",

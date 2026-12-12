@@ -18,6 +18,10 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
     const organizationId = (session.user as any).activeOrganizationId;
     if (!organizationId) return NextResponse.json({ error: "No active organization" }, { status: 400 });
 
+    // Off by default: each organization turns it on in Settings, and when off Helpship is not called at all
+    const { data: setting } = await supabaseAdmin.from("settings").select("show_helpship_postcode").eq("organization_id", organizationId).maybeSingle();
+    if (setting?.show_helpship_postcode !== true) return NextResponse.json({ suggestions: [], isConfident: false, disabled: true });
+
     const { data: order } = await supabaseAdmin
       .from("orders")
       .select("helpship_order_id, organization_id")

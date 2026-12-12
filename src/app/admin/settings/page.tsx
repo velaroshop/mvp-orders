@@ -43,6 +43,10 @@ export default function SettingsPage() {
   const [isSavingShipping, setIsSavingShipping] = useState(false);
   const [shippingMessage, setShippingMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
+  const [showHelpshipPostcode, setShowHelpshipPostcode] = useState(false);
+  const [isSavingHelpshipPostcode, setIsSavingHelpshipPostcode] = useState(false);
+  const [helpshipPostcodeMessage, setHelpshipPostcodeMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
+
   const [whatsappEnabled, setWhatsappEnabled] = useState(false);
   const [whatsappPartialEnabled, setWhatsappPartialEnabled] = useState(false);
   const [isSavingWhatsapp, setIsSavingWhatsapp] = useState(false);
@@ -65,6 +69,7 @@ export default function SettingsPage() {
         setMetaAdsTokenExpiresAt(data.settings.meta_ads_token_expires_at || null);
         setCourierCost(data.settings.courier_cost != null ? String(data.settings.courier_cost) : "");
         setPackagingCost(data.settings.packaging_cost != null ? String(data.settings.packaging_cost) : "");
+        setShowHelpshipPostcode(data.settings.show_helpship_postcode === true);
         setWhatsappEnabled(data.settings.whatsapp_confirmation_enabled === true);
         setWhatsappPartialEnabled(data.settings.whatsapp_partial_enabled === true);
       } catch (error) {
@@ -407,6 +412,54 @@ export default function SettingsPage() {
           <div className="flex justify-end">
             <button type="submit" disabled={isSavingDuplicateDays} className="btn btn-primary">
               {isSavingDuplicateDays ? "Se salvează..." : "Salvează"}
+            </button>
+          </div>
+        </div>
+      </form>
+
+      {/* Post code suggested by Helpship in the confirm modal */}
+      <form onSubmit={async (e) => {
+        e.preventDefault();
+        setIsSavingHelpshipPostcode(true);
+        setHelpshipPostcodeMessage(null);
+        try {
+          const response = await fetch("/api/settings/helpship-postcode", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ enabled: showHelpshipPostcode }),
+          });
+          if (!response.ok) throw new Error("Failed to save");
+          setHelpshipPostcodeMessage({ type: "success", text: "Setarea a fost salvată." });
+        } catch (error) {
+          setHelpshipPostcodeMessage({ type: "error", text: "Eroare la salvare." });
+        } finally {
+          setIsSavingHelpshipPostcode(false);
+        }
+      }}>
+        <div className="card p-6 space-y-4">
+          <h2 className="section-title">Cod poștal sugerat de Helpship</h2>
+
+          <label className="flex items-start gap-3 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={showHelpshipPostcode}
+              onChange={(e) => setShowHelpshipPostcode(e.target.checked)}
+              className="mt-0.5 h-4 w-4 rounded border-zinc-600 bg-zinc-800 text-indigo-600 focus:ring-indigo-500"
+            />
+            <span>
+              <span className="block text-sm font-medium text-white">Arată în fereastra de confirmare codul poștal sugerat de Helpship</span>
+              <span className="block text-xs text-zinc-400 mt-0.5">
+                Apare sub sugestiile aplicației, cu eticheta HELPSHIP; la click, codul se pune în câmpul Post Code. Helpship caută pe stradă,
+                fără număr, deci în orașe poate diferi de codul aplicației. Nu schimbă nimic în comandă.
+              </span>
+            </span>
+          </label>
+
+          <MessageBox msg={helpshipPostcodeMessage} />
+
+          <div className="flex justify-end">
+            <button type="submit" disabled={isSavingHelpshipPostcode} className="btn btn-primary">
+              {isSavingHelpshipPostcode ? "Se salvează..." : "Salvează"}
             </button>
           </div>
         </div>

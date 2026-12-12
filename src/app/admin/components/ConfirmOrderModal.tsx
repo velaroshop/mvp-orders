@@ -61,6 +61,8 @@ export default function ConfirmOrderModal({
   const [postalCodes, setPostalCodes] = useState<PostalCodeResult[]>([]);
   const [isLoadingPostalCodes, setIsLoadingPostalCodes] = useState(false);
   const [postalCodeError, setPostalCodeError] = useState<string | null>(null);
+  // Post code suggested by Helpship for the address as sent to it (an extra option under our own suggestions)
+  const [hsPostcode, setHsPostcode] = useState<{ suggestions: { code: string; locality: string; province: string; street: string | null }[]; isConfident: boolean; searchedAddress?: { address: string; city: string; county: string } } | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [noteLine1, setNoteLine1] = useState("");
   const [noteLine2, setNoteLine2] = useState("");
@@ -151,6 +153,7 @@ export default function ConfirmOrderModal({
 
   // Populează formularul când se deschide modalul (instant din DB, fără fetch Helpship)
   useEffect(() => {
+    let cancelled = false;
     if (order && isOpen) {
       // Initialize note from existing order note
       const existingNote = order.orderNote || "";
@@ -174,12 +177,23 @@ export default function ConfirmOrderModal({
       setFormData(initialData);
       setPostalCodes([]);
       setPostalCodeError(null);
+      setHsPostcode(null);
       setSubmitError(null);
       setCustomerOrderCount(null);
       setLoyalDelivered(null);
 
       if (initialData.address && initialData.city && initialData.county) {
         searchPostalCodes(initialData.address, initialData.city, initialData.county);
+      }
+
+      // Helpship's own suggestion (non-blocking; the modal works without it)
+      if (!readOnly && order.id) {
+        fetch(`/api/orders/${order.id}/helpship-postcode`)
+          .then((res) => (res.ok ? res.json() : null))
+          .then((data) => {
+            if (!cancelled && data?.suggestions?.length) setHsPostcode({ suggestions: data.suggestions, isConfident: data.isConfident === true, searchedAddress: data.searchedAddress });
+          })
+          .catch(() => {/* non-critical */});
       }
 
       // Fetch customer order count (non-blocking)
@@ -197,6 +211,9 @@ export default function ConfirmOrderModal({
           .catch(() => {/* non-critical */});
       }
     }
+    return () => {
+      cancelled = true;
+    };
   }, [order, isOpen]);
 
   if (!isOpen || !order) return null;
@@ -809,6 +826,51 @@ export default function ConfirmOrderModal({
                     <p className="text-xs text-zinc-500">
                       Apasă "Reload" pentru a căuta coduri poștale
                     </p>
+                  )}
+
+                  {/* Suggested by Helpship: one click puts the code in the field */}
+                  {hsPostcode && hsPostcode.suggestions.length > 0 && (
+                    <div className="mt-2 space-y-1.5">
+                      <p className="text-xs font-medium text-violet-300">
+                        Sugerat de Helpship{hsPostcode.isConfident ? "" : " (nesigur, adresă neclară)"}:
+                      </p>
+                      {hsPostcode.suggestions.slice(0, 3).map((hs) => {
+                        const isSelected = formData.postalCode === hs.code;
+                        const sameAsOurs = postalCodes.some((r) => r.postal_code === hs.code);
+                        return (
+                          <div
+                            key={`hs-${hs.code}`}
+                            className={`p-2 border rounded-md transition-all ${readOnly ? "" : "cursor-pointer"} ${
+                              isSelected
+                                ? 'border-emerald-500 bg-emerald-500/10'
+                                : 'border-violet-500/60 bg-violet-500/10 hover:border-violet-400 hover:bg-violet-500/20'
+                            }`}
+                            onClick={() => {
+                              if (!readOnly) setFormData((prev) => ({ ...prev, postalCode: hs.code }));
+                            }}
+                          >
+                            <div className="flex items-center gap-2">
+                              <span className="text-xs font-medium text-violet-300 bg-violet-500/20 px-1.5 py-0.5 rounded">
+                                HELPSHIP
+                              </span>
+                              <span className="text-sm font-bold text-white">{hs.code}</span>
+                              <span className="text-xs text-zinc-500">—</span>
+                              <span className="text-xs text-zinc-300 flex-1 truncate">
+                                {hs.locality}
+                                {hs.street ? ` / ${hs.street}` : ""}
+                                {hs.province ? `, ${hs.province}` : ""}
+                              </span>
+                              {sameAsOurs && <span className="text-xs text-emerald-400 shrink-0">✓ la fel ca a noastră</span>}
+                            </div>
+                          </div>
+                        );
+                      })}
+                      {hsPostcode.searchedAddress && (
+                        <p className="text-xs text-zinc-400">
+                          Pentru adresa trimisă la Helpship: {[hsPostcode.searchedAddress.address, hsPostcode.searchedAddress.city, hsPostcode.searchedAddress.county].filter(Boolean).join(", ")}
+                        </p>
+                      )}
+                    </div>
                   )}
                 </div>
               </div>

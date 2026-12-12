@@ -565,6 +565,34 @@ class HelpshipClient {
   }
 
   /**
+   * Post codes Helpship suggests for an address (by the id of the address of an order). Read only: the address is not changed.
+   * Helpship matches on the street without the house number, so on cities it can differ from the number-level codes of our own data.
+   */
+  async searchPostCode(addressId: string): Promise<{
+    suggestions: { code: string; locality: string; province: string; street: string | null }[];
+    isConfident: boolean;
+  }> {
+    const response = await this.makeAuthenticatedRequest(`/api/AddressPostCode/${addressId}/searchPostCode`, {
+      method: "POST",
+      body: "{}",
+    });
+    if (!response.ok) throw new Error(`Helpship searchPostCode failed: ${response.status}`);
+    const data = await response.json();
+    const results: any[] = data?.value?.results ?? [];
+    return {
+      suggestions: results
+        .filter((r) => r?.code)
+        .map((r) => ({
+          code: String(r.code),
+          locality: r.locality ?? "",
+          province: r.province ?? "",
+          street: r.streetName ? `${r.streetType ?? ""} ${r.streetName}`.trim() : null,
+        })),
+      isConfident: data?.value?.isConfident === true,
+    };
+  }
+
+  /**
    * Obține status-ul unei comenzi din Helpship
    */
   async getOrderStatus(helpshipOrderId: string): Promise<{ status: number; statusName: string } | null> {

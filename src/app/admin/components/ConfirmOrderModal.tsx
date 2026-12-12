@@ -187,7 +187,7 @@ export default function ConfirmOrderModal({
       }
 
       // Helpship's own suggestion (non-blocking; the modal works without it)
-      if (!readOnly && order.id) {
+      if (order.id) {
         fetch(`/api/orders/${order.id}/helpship-postcode`)
           .then((res) => (res.ok ? res.json() : null))
           .then((data) => {

@@ -128,7 +128,7 @@ export default function DashboardPage() {
 
       case "wtd": {
         const weekStart = new Date(today);
-        weekStart.setDate(weekStart.getDate() - weekStart.getDay());
+        weekStart.setDate(weekStart.getDate() - ((weekStart.getDay() + 6) % 7));
         const weekStartStr = formatLocalDate(weekStart);
         return { start: weekStartStr, end: todayStr };
       }

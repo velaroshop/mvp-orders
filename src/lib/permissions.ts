@@ -26,7 +26,6 @@ export const ROUTE_PERMISSIONS: Record<string, UserRole[]> = {
   "/admin/superadmin/roas-calculator": ["owner", "admin"],
   "/admin/superadmin/returns-map": ["owner", "admin"],
   "/admin/superadmin/break-even": ["owner"], // page also checks isSuperadminOrg
-  "/admin/superadmin/format-picker": ["owner"], // page also checks isSuperadminOrg
   "/admin/superadmin/ugc-prompts": ["owner"], // page also checks isSuperadminOrg
 };
 

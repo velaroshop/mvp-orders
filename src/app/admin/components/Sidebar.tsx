@@ -61,7 +61,7 @@ const iconMap: Record<string, React.ReactNode> = {
   "/admin/superadmin/billing":              <Receipt className="w-4 h-4" />,
   "/admin/superadmin/image-compress":       <ImageDown className="w-4 h-4" />,
   "/admin/superadmin/video-convert":        <Film className="w-4 h-4" />,
-  "/admin/superadmin/format-picker":        <Clapperboard className="w-4 h-4" />,
+  "/admin/superadmin/ugc-prompts":          <Clapperboard className="w-4 h-4" />,
   "/admin/tools":                           <Wrench className="w-4 h-4" />,
   "/admin/tutorial":                        <BookOpen className="w-4 h-4" />,
   "/admin/superadmin/roas-calculator":      <Calculator className="w-4 h-4" />,
@@ -110,8 +110,7 @@ const menuGroups = [
     items: [
       { name: "Convertor Imagini", href: "/admin/superadmin/image-compress" },
       { name: "Convertor Video", href: "/admin/superadmin/video-convert", superadminOnly: true },
-      { name: "Generator UGC", href: "/admin/superadmin/format-picker", superadminOnly: true },
-      { name: "Generator UGC (nou)", href: "/admin/superadmin/ugc-prompts", superadminOnly: true },
+      { name: "Generator UGC", href: "/admin/superadmin/ugc-prompts", superadminOnly: true },
     ],
   },
   {

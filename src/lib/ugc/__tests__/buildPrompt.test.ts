@@ -11,7 +11,7 @@ const GOLDEN = `UGC-style phone-camera footage, raw ungraded phone look, natural
 [TIMELINE] 0-0.5s: she is looking out of the window, then turns slowly toward the lens. 4-6.5s: she glances away mid-sentence and comes back to the lens. 8.5-10s: she stays in place, small breathing movements, never completely still.
 [BACKGROUND] A person walks past in the background without pulling focus.
 [SCENE] Inside a parked car on a quiet street. Light: daylight through the windshield, the same light throughout.
-[AUDIO] Ambient: inside-car room tone, muffled street sounds. Voice: warm, slightly husky voice of a woman in her late fifties, natural Romanian, normal speaking volume, low, a little embarrassed, unhurried, clear natural lip sync, first line at 0.5s, a short natural pause between lines, one person speaks at a time.
+[AUDIO] Ambient: inside-car room tone, muffled street sounds. Voice: warm, slightly husky voice of a woman in her late fifties, natural Romanian, normal speaking volume, low, a little embarrassed, unhurried, natural conversational pace, clear natural lip sync, first line at 0.5s, a short natural pause between lines, one person speaks at a time.
 [SPOKEN LINES]
 1. The woman: "Îmi e greu să vorbesc despre asta."
 2. The woman: "Nepoata m-a întrebat de ce arăt mereu supărată."

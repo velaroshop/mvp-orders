@@ -6,7 +6,7 @@ import { buildPrompt } from "@/lib/ugc/buildPrompt";
 import { buildSummary, summaryToText } from "@/lib/ugc/buildSummary";
 import { BEAT_LABEL_RO } from "@/lib/ugc/defaults";
 import { computeDuration } from "@/lib/ugc/duration";
-import { OMNIFLASH_1_2 } from "@/lib/ugc/modelProfiles";
+import { profileFor } from "@/lib/ugc/modelProfiles";
 import { validateShot } from "@/lib/ugc/validate";
 import type { Beat, Issue, Library, ProjectInput, ShotInput, ShotSettings } from "@/lib/ugc/types";
 import AdvancedPanel from "./AdvancedPanel";
@@ -46,17 +46,18 @@ export default function ShotCard({
   const [copied, setCopied] = useState("");
 
   const input: ShotInput = useMemo(() => ({ idx: shot.idx, lineText: shot.line_text, durationS: shot.duration_s, settings: shot.settings }), [shot]);
-  const dur = useMemo(() => computeDuration(shot.line_text, OMNIFLASH_1_2), [shot.line_text]);
+  const profile = useMemo(() => profileFor(project.global), [project.global]);
+  const dur = useMemo(() => computeDuration(shot.line_text, profile), [shot.line_text, profile]);
   const out = useMemo(() => {
-    const prompt = buildPrompt(project, input, lib, OMNIFLASH_1_2);
+    const prompt = buildPrompt(project, input, lib, profile);
     const negative = buildNegative(project, input, lib);
     return {
       prompt,
       negative,
-      summary: buildSummary(project, input, lib, OMNIFLASH_1_2),
-      issues: [...validateShot(project, input, lib, OMNIFLASH_1_2), ...crossIssues],
+      summary: buildSummary(project, input, lib, profile),
+      issues: [...validateShot(project, input, lib, profile), ...crossIssues],
     };
-  }, [project, input, lib, crossIssues]);
+  }, [project, input, lib, crossIssues, profile]);
 
   const errors = out.issues.filter((i) => i.level === "error");
   const hasLine = shot.line_text.trim().length > 0;
@@ -67,7 +68,7 @@ export default function ShotCard({
     onChange({ ...shot, settings: { ...shot.settings, [key]: value }, touched: { ...shot.touched, [key]: true } });
 
   const setLine = (text: string) => {
-    const auto = shot.touched.duration ? shot.duration_s : computeDuration(text, OMNIFLASH_1_2).durationS;
+    const auto = shot.touched.duration ? shot.duration_s : computeDuration(text, profile).durationS;
     onChange({ ...shot, line_text: text, duration_s: auto });
   };
 

@@ -21,6 +21,7 @@ export function defaultGlobalSettings(): GlobalSettings {
     lockLocation: true,
     lockLight: true,
     lockFilming: true,
+    speechWpm: 170,
   };
 }
 

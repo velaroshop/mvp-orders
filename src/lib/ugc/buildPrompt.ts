@@ -4,6 +4,7 @@ import { splitSentences } from "./normalize";
 import { planTimeline } from "./timeline";
 import { cap, clause, fmt, makeFiller, sentence, speakerLabel } from "./text";
 import type { Library, ModelProfile, ProjectInput, ShotInput } from "./types";
+import { paceWording } from "./modelProfiles";
 
 /** The sentences the main character says, with their estimated time (the user may have edited the split) */
 export function spokenSentences(shot: ShotInput, profile: ModelProfile) {
@@ -121,7 +122,7 @@ export function buildPrompt(project: ProjectInput, shot: ShotInput, lib: Library
   if (speaks) {
     const voice = pick("voice", g.voice);
     const tone = pick("voiceTone", s.voiceTone);
-    const voiceParts = [voice, g.dialect ?? "", tone].filter(Boolean).join(", ");
+    const voiceParts = [voice, g.dialect ?? "", tone, paceWording(profile.wordsPerSecond)].filter(Boolean).join(", ");
     audio.push(`Voice: ${voiceParts ? `${voiceParts}, ` : ""}clear natural lip sync, first line at 0.5s, a short natural pause between lines, one person speaks at a time.`);
   }
   if (audio.length) blocks.push(`[AUDIO] ${audio.join(" ")}`);

@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { buildExport } from "@/lib/ugc/export";
-import { OMNIFLASH_1_2 } from "@/lib/ugc/modelProfiles";
+import { profileFor } from "@/lib/ugc/modelProfiles";
 import type { Library, ProjectInput, ShotInput } from "@/lib/ugc/types";
 import { copyText } from "./shared";
 
@@ -10,7 +10,7 @@ import { copyText } from "./shared";
 export default function ExportPanel({ project, shots, lib, fileName }: { project: ProjectInput; shots: ShotInput[]; lib: Library; fileName: string }) {
   const [withNegative, setWithNegative] = useState(false);
   const [copied, setCopied] = useState("");
-  const out = useMemo(() => buildExport(project, shots, lib, OMNIFLASH_1_2, { withNegative }), [project, shots, lib, withNegative]);
+  const out = useMemo(() => buildExport(project, shots, lib, profileFor(project.global), { withNegative }), [project, shots, lib, withNegative]);
   const ok = out.blocked.length === 0 && out.prompts.length > 0;
 
   const copy = async (what: string, text: string) => {

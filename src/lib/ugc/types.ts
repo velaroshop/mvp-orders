@@ -137,6 +137,8 @@ export type GlobalSettings = {
   lockFilming: boolean;
   /** Free note appended to the voice (e.g. "Moldovan accent") */
   dialect?: string;
+  /** Speaking pace in words per minute (150-200): drives the auto duration and the pace wording of the voice */
+  speechWpm?: number;
 };
 
 /** What the engine needs to know about the project */

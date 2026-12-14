@@ -6,20 +6,20 @@ import { applySuggestion, suggestAll, type ShotSuggestion } from "@/lib/ugc/sugg
 import { defaultShotSettings } from "@/lib/ugc/defaults";
 import { computeDuration } from "@/lib/ugc/duration";
 import { mergeLibrary } from "@/lib/ugc/library";
-import { OMNIFLASH_1_2 } from "@/lib/ugc/modelProfiles";
+import { DEFAULT_WPM, MAX_WPM, MIN_WPM, profileFor } from "@/lib/ugc/modelProfiles";
 import { validateAcross, validateShot } from "@/lib/ugc/validate";
-import type { CustomOption, GlobalSettings, ProjectInput, ShotInput } from "@/lib/ugc/types";
+import type { CustomOption, GlobalSettings, ModelProfile, ProjectInput, ShotInput } from "@/lib/ugc/types";
 import ExportPanel from "./ExportPanel";
 import ShotCard, { type ShotState } from "./ShotCard";
 import { PickSelect, api, inputCls, labelCls } from "./shared";
 
 type Props = { projectId: string; customOptions: CustomOption[]; presets: UgcPresetRow[]; onPresetsChanged: () => void; onBack: () => void; onRenamed: () => void; onOpen: (id: string) => void };
 
-const toShotState = (r: UgcShotRow): ShotState => ({
+const toShotState = (r: UgcShotRow, profile: ModelProfile): ShotState => ({
   idx: r.idx,
   line_text: r.line_text,
   // Auto durations follow the current speech-rate calibration, not the value saved earlier
-  duration_s: r.touched?.duration ? r.duration_s : computeDuration(r.line_text, OMNIFLASH_1_2).durationS,
+  duration_s: r.touched?.duration ? r.duration_s : computeDuration(r.line_text, profile).durationS,
   settings: { ...defaultShotSettings(r.idx), ...r.settings },
   touched: r.touched ?? {},
 });
@@ -34,12 +34,13 @@ export default function ProjectEditor({ projectId, customOptions, presets, onPre
   const timers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
 
   const lib = useMemo(() => mergeLibrary(customOptions), [customOptions]);
+  const profile = useMemo(() => profileFor(project?.global ?? {}), [project?.global]);
 
   useEffect(() => {
     api<{ project: UgcProjectRow; shots: UgcShotRow[] }>(`/api/superadmin/ugc/projects/${projectId}`)
       .then((d) => {
         setProject(d.project);
-        setShots(d.shots.map(toShotState));
+        setShots(d.shots.map((r) => toShotState(r, profileFor(d.project.global))));
       })
       .catch((e) => setError(e.message));
   }, [projectId]);
@@ -81,6 +82,16 @@ export default function ProjectEditor({ projectId, customOptions, presets, onPre
 
   const patchGlobal = (patch: Partial<GlobalSettings>) => project && patchProject({ global: { ...project.global, ...patch } });
 
+  // A new pace changes the auto durations of every shot whose duration was not fixed by hand
+  const setWpm = (wpm: number) => {
+    if (!project) return;
+    const next = profileFor({ speechWpm: wpm });
+    patchGlobal({ speechWpm: wpm });
+    const updated = shots.map((s) => (s.touched.duration ? s : { ...s, duration_s: computeDuration(s.line_text, next).durationS }));
+    setShots(updated);
+    updated.forEach((s, i) => s !== shots[i] && saveShot(s));
+  };
+
   const projectInput: ProjectInput | null = useMemo(
     () => (project ? { productName: project.product_name, landingUrl: project.landing_url ?? undefined, packagingName: project.packaging_name ?? undefined, global: project.global } : null),
     [project],
@@ -96,10 +107,10 @@ export default function ProjectEditor({ projectId, customOptions, presets, onPre
     if (!projectInput) return [];
     return shots.map((s) => {
       const input: ShotInput = { idx: s.idx, lineText: s.line_text, durationS: s.duration_s, settings: s.settings };
-      const issues = [...validateShot(projectInput, input, lib, OMNIFLASH_1_2), ...crossIssues.filter((i) => (i as { shot?: number }).shot === s.idx)];
+      const issues = [...validateShot(projectInput, input, lib, profile), ...crossIssues.filter((i) => (i as { shot?: number }).shot === s.idx)];
       return { idx: s.idx, empty: !s.line_text.trim(), errors: issues.filter((i) => i.level === "error").length, warnings: issues.filter((i) => i.level === "warning").length, seconds: s.duration_s };
     });
-  }, [projectInput, shots, lib, crossIssues]);
+  }, [projectInput, shots, lib, crossIssues, profile]);
 
   const duplicate = async () => {
     try {
@@ -113,7 +124,7 @@ export default function ProjectEditor({ projectId, customOptions, presets, onPre
   const suggestAllShots = () => {
     if (!projectInput) return;
     const sorted = [...shots].sort((a, b) => a.idx - b.idx);
-    const sugg: ShotSuggestion[] = suggestAll(projectInput, sorted.map((s) => s.line_text), lib, OMNIFLASH_1_2, sorted.map((s) => (s.touched.duration ? s.duration_s : undefined)));
+    const sugg: ShotSuggestion[] = suggestAll(projectInput, sorted.map((s) => s.line_text), lib, profile, sorted.map((s) => (s.touched.duration ? s.duration_s : undefined)));
     const nextReasons: Record<number, Record<string, string>> = {};
     const nextMentioned: Record<number, string[]> = {};
     const next = sorted.map((s, i) => {
@@ -121,7 +132,7 @@ export default function ProjectEditor({ projectId, customOptions, presets, onPre
       nextReasons[s.idx] = sugg[i].reasons;
       nextMentioned[s.idx] = sugg[i].mentioned;
       const settings = applySuggestion(s.settings, touched, sugg[i]);
-      const duration_s = s.touched.duration ? s.duration_s : computeDuration(s.line_text, OMNIFLASH_1_2).durationS;
+      const duration_s = s.touched.duration ? s.duration_s : computeDuration(s.line_text, profile).durationS;
       return { ...s, settings, duration_s };
     });
     setReasons(nextReasons);
@@ -182,6 +193,13 @@ export default function ProjectEditor({ projectId, customOptions, presets, onPre
           </div>
           <PickSelect label="Vocea" category="voice" lib={lib} pick={g.voice} onChange={(p) => patchGlobal({ voice: p })} />
           <PickSelect label="Stilul video" category="look" lib={lib} pick={g.look} onChange={(p) => patchGlobal({ look: p })} />
+        </div>
+        <div>
+          <label className={labelCls}>
+            Viteza vorbirii: {profile.wordsPerSecond * 60 | 0} cuvinte/minut <span className="text-zinc-400 font-normal">· ≈ {profile.wordsPerSecond.toFixed(1)} cuvinte/s</span>
+          </label>
+          <input type="range" min={MIN_WPM} max={MAX_WPM} step={5} value={g.speechWpm ?? DEFAULT_WPM} onChange={(e) => setWpm(Number(e.target.value))} className="w-full max-w-md" />
+          <p className="text-xs text-zinc-300 mt-1">Mai repede = mai multe cuvinte în aceeași durată și mai puține pauze. Modelul nu respectă exact cifra: o reglezi după cât durează vorbirea în clipurile generate.</p>
         </div>
         <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-zinc-200">
           <label className="flex items-center gap-2">

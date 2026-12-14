@@ -1,18 +1,18 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { UgcProjectRow, UgcShotRow } from "@/lib/ugc-data";
+import type { UgcPresetRow, UgcProjectRow, UgcShotRow } from "@/lib/ugc-data";
 import { applySuggestion, suggestAll, type ShotSuggestion } from "@/lib/ugc/suggest";
 import { defaultShotSettings } from "@/lib/ugc/defaults";
 import { computeDuration } from "@/lib/ugc/duration";
 import { mergeLibrary } from "@/lib/ugc/library";
 import { OMNIFLASH_1_2 } from "@/lib/ugc/modelProfiles";
-import { validateAcross } from "@/lib/ugc/validate";
+import { validateAcross, validateShot } from "@/lib/ugc/validate";
 import type { CustomOption, GlobalSettings, ProjectInput, ShotInput } from "@/lib/ugc/types";
 import ShotCard, { type ShotState } from "./ShotCard";
 import { PickSelect, api, inputCls, labelCls } from "./shared";
 
-type Props = { projectId: string; customOptions: CustomOption[]; onBack: () => void; onRenamed: () => void };
+type Props = { projectId: string; customOptions: CustomOption[]; presets: UgcPresetRow[]; onPresetsChanged: () => void; onBack: () => void; onRenamed: () => void; onOpen: (id: string) => void };
 
 const toShotState = (r: UgcShotRow): ShotState => ({
   idx: r.idx,
@@ -22,7 +22,7 @@ const toShotState = (r: UgcShotRow): ShotState => ({
   touched: r.touched ?? {},
 });
 
-export default function ProjectEditor({ projectId, customOptions, onBack, onRenamed }: Props) {
+export default function ProjectEditor({ projectId, customOptions, presets, onPresetsChanged, onBack, onRenamed, onOpen }: Props) {
   const [project, setProject] = useState<UgcProjectRow | null>(null);
   const [shots, setShots] = useState<ShotState[]>([]);
   const [reasons, setReasons] = useState<Record<number, Record<string, string>>>({});
@@ -90,6 +90,24 @@ export default function ProjectEditor({ projectId, customOptions, onBack, onRena
     return validateAcross(projectInput, inputs, lib);
   }, [projectInput, shots, lib]);
 
+  const summary = useMemo(() => {
+    if (!projectInput) return [];
+    return shots.map((s) => {
+      const input: ShotInput = { idx: s.idx, lineText: s.line_text, durationS: s.duration_s, settings: s.settings };
+      const issues = [...validateShot(projectInput, input, lib, OMNIFLASH_1_2), ...crossIssues.filter((i) => (i as { shot?: number }).shot === s.idx)];
+      return { idx: s.idx, empty: !s.line_text.trim(), errors: issues.filter((i) => i.level === "error").length, warnings: issues.filter((i) => i.level === "warning").length, seconds: s.duration_s };
+    });
+  }, [projectInput, shots, lib, crossIssues]);
+
+  const duplicate = async () => {
+    try {
+      const d = await api<{ project: UgcProjectRow }>(`/api/superadmin/ugc/projects/${projectId}/duplicate`, "POST");
+      onOpen(d.project.id);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Nu am putut duplica.");
+    }
+  };
+
   const suggestAllShots = () => {
     if (!projectInput) return;
     const sorted = [...shots].sort((a, b) => a.idx - b.idx);
@@ -119,6 +137,9 @@ export default function ProjectEditor({ projectId, customOptions, onBack, onRena
       <div className="flex flex-wrap items-center gap-3">
         <button className="text-sm text-zinc-300 hover:text-white" onClick={onBack}>
           ← Proiecte
+        </button>
+        <button className="text-sm text-zinc-300 hover:text-white" onClick={duplicate}>
+          Duplică proiectul
         </button>
         <span className="ml-auto text-xs text-zinc-400">{saving > 0 ? "Se salvează…" : "Salvat"}</span>
       </div>
@@ -181,8 +202,17 @@ export default function ProjectEditor({ projectId, customOptions, onBack, onRena
         <span className="text-xs text-zinc-300">Nu atinge ce ai schimbat tu de mână.</span>
       </div>
 
+      <div className="card p-3 flex flex-wrap items-center gap-2 text-sm">
+        {summary.map((x) => (
+          <a key={x.idx} href={`#cadru-${x.idx}`} className={`rounded-lg border px-3 py-1.5 ${x.empty ? "border-zinc-700 text-zinc-300" : x.errors ? "border-red-500/40 bg-red-500/10 text-red-300" : x.warnings ? "border-amber-500/40 bg-amber-500/10 text-amber-300" : "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"}`}>
+            C{x.idx} · {x.seconds} s · {x.empty ? "fără replică" : x.errors ? `${x.errors} erori` : x.warnings ? `${x.warnings} atenționări` : "gata"}
+          </a>
+        ))}
+        <span className="ml-auto text-zinc-300">Total {summary.reduce((n, x) => n + x.seconds, 0)} s montat</span>
+      </div>
+
       {shots.map((s) => (
-        <ShotCard key={s.idx} project={projectInput} shot={s} lib={lib} reasons={reasons[s.idx] ?? {}} mentioned={mentioned[s.idx] ?? []} crossIssues={crossIssues.filter((i) => (i as { shot?: number }).shot === s.idx)} onChange={updateShot} />
+        <ShotCard key={s.idx} project={projectInput} shot={s} lib={lib} reasons={reasons[s.idx] ?? {}} mentioned={mentioned[s.idx] ?? []} crossIssues={crossIssues.filter((i) => (i as { shot?: number }).shot === s.idx)} presets={presets} onPresetsChanged={onPresetsChanged} onChange={updateShot} />
       ))}
     </div>
   );

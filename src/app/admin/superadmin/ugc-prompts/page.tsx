@@ -4,8 +4,9 @@ import { useCallback, useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { Copy, Plus, Trash2 } from "lucide-react";
-import type { UgcProjectRow } from "@/lib/ugc-data";
+import type { UgcPresetRow, UgcProjectRow } from "@/lib/ugc-data";
 import type { CustomOption } from "@/lib/ugc/types";
+import CustomOptionsManager from "./CustomOptionsManager";
 import ProjectEditor from "./ProjectEditor";
 import { api, inputCls } from "./shared";
 
@@ -14,6 +15,7 @@ export default function UgcPromptsPage() {
   const router = useRouter();
   const [projects, setProjects] = useState<UgcProjectRow[]>([]);
   const [customOptions, setCustomOptions] = useState<CustomOption[]>([]);
+  const [presets, setPresets] = useState<UgcPresetRow[]>([]);
   const [openId, setOpenId] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [product, setProduct] = useState("");
@@ -33,6 +35,9 @@ export default function UgcPromptsPage() {
       .catch((e) => setError(e.message));
     api<{ options: CustomOption[] }>("/api/superadmin/ugc/options")
       .then((d) => setCustomOptions(d.options))
+      .catch(() => {});
+    api<{ presets: UgcPresetRow[] }>("/api/superadmin/ugc/presets")
+      .then((d) => setPresets(d.presets))
       .catch(() => {});
   }, []);
 
@@ -67,6 +72,12 @@ export default function UgcPromptsPage() {
           key={openId}
           projectId={openId}
           customOptions={customOptions}
+          presets={presets}
+          onPresetsChanged={load}
+          onOpen={(id) => {
+            setOpenId(id);
+            load();
+          }}
           onBack={() => {
             setOpenId(null);
             load();
@@ -127,6 +138,7 @@ export default function UgcPromptsPage() {
               </div>
             ))}
           </div>
+          <CustomOptionsManager options={customOptions} onChanged={load} />
         </>
       )}
     </div>

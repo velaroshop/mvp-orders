@@ -11,6 +11,8 @@ import { validateShot } from "@/lib/ugc/validate";
 import type { Beat, Issue, Library, ProjectInput, ShotInput, ShotSettings } from "@/lib/ugc/types";
 import AdvancedPanel from "./AdvancedPanel";
 import HookPicker from "./HookPicker";
+import PresetBar from "./PresetBar";
+import type { UgcPresetRow } from "@/lib/ugc-data";
 import { PickSelect, copyText, inputCls, labelCls } from "./shared";
 
 const BEATS: Beat[] = ["hook", "pain", "demo", "cta"];
@@ -24,6 +26,8 @@ export default function ShotCard({
   reasons,
   mentioned,
   crossIssues,
+  presets,
+  onPresetsChanged,
   onChange,
 }: {
   project: ProjectInput;
@@ -32,6 +36,8 @@ export default function ShotCard({
   reasons: Record<string, string>;
   mentioned: string[];
   crossIssues: Issue[];
+  presets: UgcPresetRow[];
+  onPresetsChanged: () => void;
   onChange: (next: ShotState) => void;
 }) {
   const [withNegative, setWithNegative] = useState(false);
@@ -72,7 +78,7 @@ export default function ShotCard({
   };
 
   return (
-    <div className="card p-4 space-y-4">
+    <div id={`cadru-${shot.idx}`} className="card p-4 space-y-4 scroll-mt-4">
       <div className="flex flex-wrap items-center gap-3">
         <h3 className="text-base font-bold text-white">C{shot.idx}</h3>
         <select className="rounded-lg bg-zinc-900 border border-zinc-700 px-2 py-1 text-sm text-zinc-100" value={shot.settings.beat} onChange={(e) => setField("beat", e.target.value as Beat)}>
@@ -158,7 +164,19 @@ export default function ShotCard({
           </button>
         )}
         {showAdvanced && (
-          <div className="mt-2">
+          <div className="mt-2 space-y-3">
+            <PresetBar
+              presets={presets}
+              settings={shot.settings}
+              onChanged={onPresetsChanged}
+              onApply={(patch) =>
+                onChange({
+                  ...shot,
+                  settings: { ...shot.settings, ...patch },
+                  touched: { ...shot.touched, ...Object.fromEntries(Object.keys(patch).map((k) => [k, true])) },
+                })
+              }
+            />
             <AdvancedPanel settings={shot.settings} durationS={shot.duration_s} lib={lib} reasons={reasons} mentioned={mentioned} setField={setField} />
           </div>
         )}

@@ -89,6 +89,14 @@ export type ImageBlock = {
   /** Widest the image may get, in px, centered (null = the whole width of the page). For tall images on wide pages. */
   maxWidth: number | null;
   href: string | null;
+  /** Colored band glued under the image (empty = no band). **bold** works inside. */
+  caption: string;
+  captionBg: string;
+  captionColor: string;
+  captionSize: number;
+  captionAlign: "left" | "center" | "right";
+  /** The whole band text in bold */
+  captionBold: boolean;
 };
 export type TextBlock = {
   type: "text";
@@ -730,6 +738,12 @@ function normalizeVariant(b: Record<string, unknown>): BlockVariant | null {
         ...radiusAndInset(b),
         maxWidth: typeof b.maxWidth === "number" && Number.isFinite(b.maxWidth) && b.maxWidth >= 100 ? Math.min(1200, Math.round(b.maxWidth)) : null,
         href: typeof b.href === "string" && SAFE_HREF.test(b.href.trim()) ? b.href.trim() : null,
+        caption: str(b.caption).replace(/\s+/g, " ").trim().slice(0, 200),
+        captionBg: color(b.captionBg, "#111827"),
+        captionColor: color(b.captionColor, "#ffffff"),
+        captionSize: typeof b.captionSize === "number" && Number.isFinite(b.captionSize) ? Math.min(40, Math.max(10, Math.round(b.captionSize))) : 16,
+        captionAlign: b.captionAlign === "left" || b.captionAlign === "right" ? b.captionAlign : "center",
+        captionBold: b.captionBold === true,
       };
     }
 

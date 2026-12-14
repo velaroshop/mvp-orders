@@ -284,6 +284,22 @@ export const BLOCK_DEFS: BlockDef[] = [
       { kind: "number", key: "inset", label: "Margini laterale (px)", min: 0, max: 32, help: "0 = imaginea umple tot ecranul pe lățime" },
       { kind: "number", key: "maxWidth", label: "Lățime maximă (px)", min: 100, max: 1200, help: "Gol = toată lățimea paginii. Util la imagini înalte pe pagini largi: se centrează, fără să se întindă pe tot desktop-ul" },
       { kind: "url", key: "href", label: "Link la apăsare (opțional)" },
+      { kind: "heading", key: "captionHeading", label: "Bandă cu text sub imagine" },
+      { kind: "text", key: "caption", label: "Text bandă", maxLength: 200, help: "Gol = fără bandă. **îngroșat** pentru o parte din text" },
+      { kind: "color", key: "captionBg", label: "Culoarea benzii" },
+      { kind: "color", key: "captionColor", label: "Culoarea textului" },
+      { kind: "number", key: "captionSize", label: "Mărimea textului (px)", min: 10, max: 40 },
+      {
+        kind: "select",
+        key: "captionAlign",
+        label: "Aliniere text",
+        options: [
+          { value: "left", label: "Stânga" },
+          { value: "center", label: "Centru" },
+          { value: "right", label: "Dreapta" },
+        ],
+      },
+      { kind: "toggle", key: "captionBold", label: "Tot textul îngroșat" },
     ],
   },
   {

@@ -153,6 +153,8 @@ function Block({
       );
 
     case "image": {
+      const hasCaption = block.caption !== "";
+      // With a band the corners are rounded on the whole image + band, so the band stays glued to the picture
       const img = (
         // eslint-disable-next-line @next/next/no-img-element
         <img
@@ -165,10 +167,29 @@ function Block({
           fetchPriority={index === firstImageIndex ? "high" : "low"}
           decoding="async"
           className="block h-auto w-full"
-          style={block.radius > 0 ? { borderRadius: block.radius } : undefined}
+          style={block.radius > 0 && !hasCaption ? { borderRadius: block.radius } : undefined}
         />
       );
-      const wrapped = block.href ? <a href={block.href}>{img}</a> : img;
+      const body = hasCaption ? (
+        <div style={block.radius > 0 ? { borderRadius: block.radius, overflow: "hidden" } : undefined}>
+          {img}
+          <div
+            className="px-3 py-2 leading-snug"
+            style={{
+              backgroundColor: block.captionBg,
+              color: block.captionColor,
+              fontSize: block.captionSize,
+              textAlign: block.captionAlign,
+              fontWeight: block.captionBold ? 700 : undefined,
+            }}
+          >
+            {renderInline(block.caption)}
+          </div>
+        </div>
+      ) : (
+        img
+      );
+      const wrapped = block.href ? <a href={block.href}>{body}</a> : body;
       return (
         <div style={insetStyle(block.inset)}>
           {block.maxWidth ? <div className="mx-auto w-full" style={{ maxWidth: block.maxWidth }}>{wrapped}</div> : wrapped}

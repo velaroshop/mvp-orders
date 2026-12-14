@@ -32,7 +32,9 @@ export function makeFiller(project: ProjectInput, shot: ShotInput) {
   const map: Record<string, string> = {
     subj: `the ${label}${charRef}`,
     she: man ? "he" : "she",
+    She: man ? "He" : "She",
     her,
+    Her: cap(her),
     herself: man ? "himself" : "herself",
     her_husband: man ? "his wife" : "her husband",
     her_daughter: man ? "his daughter" : "her daughter",

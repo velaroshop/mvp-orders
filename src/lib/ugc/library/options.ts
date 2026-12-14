@@ -17,8 +17,8 @@ const o = (category: Category, key: string, label_ro: string, prompt_en: string,
 
 const look = (k: string, l: string, p: string) => o("look", k, l, p);
 const L: Option[] = [
-  look("phone_raw", "Telefon, filmare brută", "UGC creator, handheld phone footage, raw ungraded phone look, natural colors with slight white-balance drift, mild compression, casual slightly off-center framing."),
-  look("phone_raw_clean", "Telefon, mai curat", "UGC phone footage, natural ungraded colors, everyday framing."),
+  look("phone_raw", "Telefon, filmare brută", "UGC-style phone-camera footage, raw ungraded phone look, natural colors with slight white-balance drift, mild compression, casual slightly off-center framing."),
+  look("phone_raw_clean", "Telefon, mai curat", "UGC-style phone-camera footage, natural ungraded colors, everyday framing."),
   look("old_camcorder", "Casetă video veche (hook creativ)", "Home video shot on an old consumer camcorder: warm cast, faint grain, focus occasionally hunting."),
   look("cctv", "Cameră de supraveghere (hook creativ)", "Fixed high-angle security camera view, cold low-bitrate texture, people mid-activity."),
 ];
@@ -79,8 +79,8 @@ const AMBIENTS: Option[] = [
 const film = (k: string, l: string, p: string, meta: OptionMeta, tags: string[] = []) => o("filming", k, l, p, tags, meta);
 const FILMING: Option[] = [
   film("companion_husband", "O filmează soțul", "{her_husband} films {subj} with a phone from about 1.2 m away, framing face and shoulders from a slight side angle, small natural handheld reframes that correct a beat late.", { seniorOk: true, negativeAdds: ["posing", "tripod shot"] }),
-  film("companion_daughter", "O filmează fiica", "{her_daughter} stands about 1.2 m in front of {subj} and films with a phone, chest-up framing, natural handheld reframes.", { seniorOk: true, negativeAdds: ["posing", "tripod shot"] }),
-  film("companion_car_driver", "Filmată de pe scaunul șoferului", "{her_husband} sits in the driver's seat of the parked car and films {subj} in the passenger seat with a phone, face and shoulders, slight side angle, small handheld reframes.", { seniorOk: true, negativeAdds: ["posing", "tripod shot", "moving car", "steering wheel in her hands"] }, ["car"]),
+  film("companion_daughter", "O filmează fiica", "{her_daughter} stands about 1.2 m in front of {subj} and films {her} with a phone, chest-up framing, natural handheld reframes. {She} does not hold the phone; it is held only by {her_daughter} and never appears in the picture.", { seniorOk: true, negativeAdds: ["posing", "tripod shot", "selfie framing", "phone in her hand"] }),
+  film("companion_car_driver", "Filmată de pe scaunul șoferului", "{her_husband} sits in the driver's seat of the parked car and films {subj} in the passenger seat with a phone, face and shoulders, slight side angle, small handheld reframes. {She} does not hold the phone; it is held only by {her_husband} and never appears in the picture.", { seniorOk: true, negativeAdds: ["posing", "tripod shot", "moving car", "steering wheel in her hands", "selfie framing", "phone in her hand"] }, ["car"]),
   film("propped_table", "Telefon sprijinit pe masă", "The camera is a fixed vertical phone view from the table, static with small vibrations when the table is touched, slightly low and tilted up. All movement comes from {her} body.", { seniorOk: true, staticMount: true, negativeAdds: ["operator's hands", "visible recording phone"] }),
   film("selfie_close", "Selfie de aproape", "{subj} films {herself} with the front camera held about 30 to 40 centimeters from {her} face, the filming arm out of frame and never visible, three-quarter angle slightly from below, horizon tilted a few degrees, wide front lens with slight edge distortion.", { seniorOk: false, needsHands: 1, negativeAdds: ["outstretched arm", "visible arm", "selfie stick", "straight-on framing"] }),
   film("hands_pov", "Prim-plan pe mâini", "A person standing close films {her} hands at chest height, close framing, small natural handheld reframes.", { seniorOk: true }),
@@ -97,7 +97,7 @@ const CAMERA_MOVES: Option[] = [
   cam("lateral_track", "Travelling lateral", "the camera tracks slowly sideways, keeping {her} in frame"),
   cam("follow", "Urmărește persoana", "the camera follows {her} at a steady distance with small handheld bounces"),
   cam("whip_pan", "Rotire bruscă spre subiect", "a quick whip pan lands on {her} face"),
-  cam("top_down", "De sus, spre masă", "the camera looks down at the table from above"),
+  cam("top_down", "De sus, spre masă (doar cu produsul pe masă)", "the camera looks down at the table from above", { needsProduct: true, forbiddenWith: ["companion_husband", "companion_daughter", "companion_car_driver", "selfie_close", "mirror_pov"] }),
   cam("macro_glide", "Macro pe produs", "the camera glides in close over the surface of {product}", { needsProduct: true }),
   cam("breathing_sway", "Doar respirația celui care filmează", "the camera only moves with the filmer's breathing", { beats: ["hook", "pain", "demo", "cta"] }),
   cam("static_propped", "Fixă (doar telefon sprijinit / oglindă)", "the camera stays fixed on the propped phone, with small vibrations", { staticOnly: true }),

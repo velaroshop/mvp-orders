@@ -4,9 +4,9 @@ import { buildPrompt } from "../buildPrompt";
 import { buildSummary } from "../buildSummary";
 import { goldenShot, lib, profile, project, shot } from "./fixtures";
 
-const GOLDEN = `UGC creator, handheld phone footage, raw ungraded phone look, natural colors with slight white-balance drift, mild compression, casual slightly off-center framing.
+const GOLDEN = `UGC-style phone-camera footage, raw ungraded phone look, natural colors with slight white-balance drift, mild compression, casual slightly off-center framing.
 [REFERENCES] Image 1: the woman, reproduce her exactly as shown: face, hair, accessories and outfit.
-[CAMERA] Her husband sits in the driver's seat of the parked car and films the woman from image 1 in the passenger seat with a phone, face and shoulders, slight side angle, small handheld reframes. The camera only moves with the filmer's breathing.
+[CAMERA] Her husband sits in the driver's seat of the parked car and films the woman from image 1 in the passenger seat with a phone, face and shoulders, slight side angle, small handheld reframes. She does not hold the phone; it is held only by her husband and never appears in the picture. The camera only moves with the filmer's breathing.
 [CREATOR] Her gaze drops for a moment before she finds the lens again, a small nervous breath.
 [TIMELINE] 0-0.5s: she is looking out of the window, then turns slowly toward the lens. 4-6.5s: she glances away mid-sentence and comes back to the lens. 8.5-10s: she stays in place, small breathing movements, never completely still.
 [BACKGROUND] A person walks past in the background without pulling focus.

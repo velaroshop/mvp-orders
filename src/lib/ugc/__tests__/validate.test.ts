@@ -79,3 +79,13 @@ describe("validateAcross", () => {
     expect(msgs).toMatch(/trecerea C1→C2/);
   });
 });
+
+describe("camera move vs who films", () => {
+  it("rejects a top-down table view when someone else films the person", () => {
+    const s = goldenShot();
+    s.settings.filming = { key: "companion_daughter" };
+    s.settings.cameraMove = { key: "top_down" };
+    const issues = validateShot(project(), s, lib, profile);
+    expect(issues.some((i) => i.level === "error" && i.field === "cameraMove")).toBe(true);
+  });
+});

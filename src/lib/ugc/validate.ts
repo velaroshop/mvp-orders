@@ -78,6 +78,10 @@ export function validateShot(project: ProjectInput, shot: ShotInput, lib: Librar
     add("warning", "cameraMove", "Telefonul e sprijinit, deci camera nu se poate mișca: alege «Fixă».");
   }
 
+  if (cam?.meta?.forbiddenWith && film && cam.meta.forbiddenWith.includes(film.key)) {
+    add("error", "cameraMove", `«${cam.label_ro}» nu se potrivește cu «${film.label_ro}»: alege altă mișcare de cameră.`);
+  }
+
   // --- the product is only shown ---
   const entries = planTimeline(shot, lib);
   if (!s.product.present && (entries.some((e) => e.option?.meta?.needsProduct) || cam?.meta?.needsProduct)) {

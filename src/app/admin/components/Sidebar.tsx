@@ -111,6 +111,7 @@ const menuGroups = [
       { name: "Convertor Imagini", href: "/admin/superadmin/image-compress" },
       { name: "Convertor Video", href: "/admin/superadmin/video-convert", superadminOnly: true },
       { name: "Generator UGC", href: "/admin/superadmin/format-picker", superadminOnly: true },
+      { name: "Generator UGC (nou)", href: "/admin/superadmin/ugc-prompts", superadminOnly: true },
     ],
   },
   {

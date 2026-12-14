@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeDuration } from "../duration";
+import { calibrateWpm, computeDuration } from "../duration";
 import { countWords, normalize, splitSentences } from "../normalize";
 import { profileFor } from "../modelProfiles";
 import { GOLDEN_LINE, profile } from "./fixtures";
@@ -67,5 +67,16 @@ describe("speaking pace", () => {
     const { goldenShot, project, lib } = await import("./fixtures");
     expect(buildPrompt(project(), goldenShot(), lib, profileFor({ speechWpm: 200 }))).toContain("fast energetic pace");
     expect(buildPrompt(project(), goldenShot(), lib, profileFor({ speechWpm: 150 }))).toContain("unhurried natural pace");
+  });
+});
+
+describe("calibrateWpm", () => {
+  const line = "Cea mai mare greșeală a fost să cred că pungile de sub ochi apar de la oboseală.";
+  it("finds the pace that matches the measured end of the speech", () => {
+    expect(calibrateWpm(line, 6.5)).toBe(170);
+  });
+  it("is null for nonsense", () => {
+    expect(calibrateWpm("", 5)).toBeNull();
+    expect(calibrateWpm(line, 0.7)).toBeNull();
   });
 });

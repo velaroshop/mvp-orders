@@ -56,3 +56,16 @@ export function computeDuration(line: string, profile: ModelProfile, forcedS?: n
     targetWords: Math.floor((profile.maxDurationS - START_S - TAIL_S) * wps),
   };
 }
+
+/**
+ * The pace (words per minute) that matches a generated clip: `endS` is when the last word ended, counted from the
+ * start of the clip. Same model as computeDuration: 0.5 s before the first word, 0.4 s between sentences.
+ * Returns null when the numbers do not make sense.
+ */
+export function calibrateWpm(line: string, endS: number): number | null {
+  const sentences = splitSentences(line);
+  const words = sentences.reduce((n, s) => n + countWords(s), 0);
+  const speaking = endS - START_S - PAUSE_S * Math.max(0, sentences.length - 1);
+  if (words === 0 || !(speaking > 0.5)) return null;
+  return Math.round(((words / speaking) * 60) / 5) * 5;
+}

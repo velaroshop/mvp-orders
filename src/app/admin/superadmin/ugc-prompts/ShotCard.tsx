@@ -112,7 +112,7 @@ export default function ShotCard({
 
       <div>
         <label className={labelCls}>
-          Replica (română) <span className="text-zinc-400 font-normal">· {dur.words} cuvinte, țintă ≈ {dur.targetWords}</span>
+          Replica (română) <span className="text-zinc-400 font-normal" title="Câte cuvinte încap într-un clip de 10 s (maximul modelului), la viteza setată, lăsând 0,5 s la început și 1 s liber la final">· {dur.words} cuvinte · încap cel mult {dur.targetWords} într-un clip de {profile.maxDurationS} s</span>
         </label>
         <textarea className={`${inputCls} min-h-[84px]`} value={shot.line_text} onChange={(e) => setLine(e.target.value)} placeholder="Scrie replica pe care o spune personajul în acest cadru" />
         <div className="mt-2">

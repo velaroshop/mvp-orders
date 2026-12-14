@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { UgcPresetRow, UgcProjectRow, UgcShotRow } from "@/lib/ugc-data";
 import { applySuggestion, suggestAll, type ShotSuggestion } from "@/lib/ugc/suggest";
 import { defaultShotSettings } from "@/lib/ugc/defaults";
-import { computeDuration } from "@/lib/ugc/duration";
+import { calibrateWpm, computeDuration } from "@/lib/ugc/duration";
 import { mergeLibrary } from "@/lib/ugc/library";
 import { DEFAULT_WPM, MAX_WPM, MIN_WPM, profileFor } from "@/lib/ugc/modelProfiles";
 import { validateAcross, validateShot } from "@/lib/ugc/validate";
@@ -30,6 +30,8 @@ export default function ProjectEditor({ projectId, customOptions, presets, onPre
   const [reasons, setReasons] = useState<Record<number, Record<string, string>>>({});
   const [mentioned, setMentioned] = useState<Record<number, string[]>>({});
   const [error, setError] = useState("");
+  const [calShot, setCalShot] = useState(1);
+  const [calEnd, setCalEnd] = useState("");
   const [saving, setSaving] = useState(0);
   const timers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
 
@@ -121,6 +123,12 @@ export default function ProjectEditor({ projectId, customOptions, presets, onPre
     }
   };
 
+  const calibrated = (() => {
+    const line = shots.find((s) => s.idx === calShot)?.line_text ?? "";
+    const end = Number(calEnd.replace(",", "."));
+    return calEnd && line ? calibrateWpm(line, end) : null;
+  })();
+
   const suggestAllShots = () => {
     if (!projectInput) return;
     const sorted = [...shots].sort((a, b) => a.idx - b.idx);
@@ -200,6 +208,29 @@ export default function ProjectEditor({ projectId, customOptions, presets, onPre
           </label>
           <input type="range" min={MIN_WPM} max={MAX_WPM} step={5} value={g.speechWpm ?? DEFAULT_WPM} onChange={(e) => setWpm(Number(e.target.value))} className="w-full max-w-md" />
           <p className="text-xs text-zinc-300 mt-1">Mai repede = mai multe cuvinte în aceeași durată și mai puține pauze. Modelul nu respectă exact cifra: o reglezi după cât durează vorbirea în clipurile generate.</p>
+        </div>
+        <div className="rounded-lg border border-zinc-800 p-3 space-y-2">
+          <label className={labelCls}>Potrivește viteza după un clip generat</label>
+          <div className="flex flex-wrap items-end gap-2 text-sm text-zinc-200">
+            <select className={`${inputCls} w-28`} value={calShot} onChange={(e) => setCalShot(Number(e.target.value))}>
+              {shots.map((s) => (
+                <option key={s.idx} value={s.idx}>
+                  Cadrul C{s.idx}
+                </option>
+              ))}
+            </select>
+            <span>ultimul cuvânt se termină la secunda</span>
+            <input className={`${inputCls} w-24`} inputMode="decimal" placeholder="ex. 6,5" value={calEnd} onChange={(e) => setCalEnd(e.target.value)} />
+            {calibrated !== null && (
+              <>
+                <span>→ {calibrated} cuvinte/minut{calibrated < MIN_WPM || calibrated > MAX_WPM ? ` (în afara intervalului ${MIN_WPM}-${MAX_WPM}, se va rotunji)` : ""}</span>
+                <button className="rounded-lg bg-zinc-800 px-3 py-2 text-zinc-100 hover:bg-zinc-700" onClick={() => setWpm(Math.min(MAX_WPM, Math.max(MIN_WPM, calibrated)))}>
+                  Aplică
+                </button>
+              </>
+            )}
+          </div>
+          <p className="text-xs text-zinc-300">Folosește replica cadrului scrisă în aplicație. Secunda o iei din clip, de la început până când se termină ultimul cuvânt.</p>
         </div>
         <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-zinc-200">
           <label className="flex items-center gap-2">

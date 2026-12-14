@@ -9,6 +9,7 @@ import { mergeLibrary } from "@/lib/ugc/library";
 import { OMNIFLASH_1_2 } from "@/lib/ugc/modelProfiles";
 import { validateAcross, validateShot } from "@/lib/ugc/validate";
 import type { CustomOption, GlobalSettings, ProjectInput, ShotInput } from "@/lib/ugc/types";
+import ExportPanel from "./ExportPanel";
 import ShotCard, { type ShotState } from "./ShotCard";
 import { PickSelect, api, inputCls, labelCls } from "./shared";
 
@@ -214,6 +215,13 @@ export default function ProjectEditor({ projectId, customOptions, presets, onPre
       {shots.map((s) => (
         <ShotCard key={s.idx} project={projectInput} shot={s} lib={lib} reasons={reasons[s.idx] ?? {}} mentioned={mentioned[s.idx] ?? []} crossIssues={crossIssues.filter((i) => (i as { shot?: number }).shot === s.idx)} presets={presets} onPresetsChanged={onPresetsChanged} onChange={updateShot} />
       ))}
+
+      <ExportPanel
+        project={projectInput}
+        shots={shots.map((s) => ({ idx: s.idx, lineText: s.line_text, durationS: s.duration_s, settings: s.settings }))}
+        lib={lib}
+        fileName={project.name}
+      />
     </div>
   );
 }

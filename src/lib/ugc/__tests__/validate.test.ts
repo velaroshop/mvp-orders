@@ -9,9 +9,9 @@ describe("validateShot", () => {
     expect(fields(validateShot(project(), goldenShot(), lib, profile), "error")).toEqual([]);
   });
   it("a line that is too long is an error with the word count", () => {
-    const long = shot(1, Array(22).fill("cuvânt").join(" ") + ".", 10);
+    const long = shot(1, Array(30).fill("cuvânt").join(" ") + ".", 10);
     const i = validateShot(project(), long, lib, profile).find((x) => x.field === "lineText" && x.level === "error");
-    expect(i?.message_ro).toMatch(/22 cuvinte/);
+    expect(i?.message_ro).toMatch(/30 cuvinte/);
   });
   it("selfie with a senior avatar is an error", () => {
     const s = shot(1, "Scurt.", 6, { filming: { key: "selfie_close" } });
@@ -47,7 +47,7 @@ describe("validateShot", () => {
     expect(fields(validateShot(project(), s, lib, profile), "warning")).toContain("timeline");
   });
   it("warns when the last sentence ends too close to the end", () => {
-    const s = shot(1, "Una două trei patru cinci șase șapte opt nouă zece.", 6);
+    const s = shot(1, "Una două trei patru cinci șase șapte opt nouă zece unsprezece doisprezece treisprezece paisprezece.", 6);
     expect(fields(validateShot(project(), s, lib, profile), "warning")).toContain("lineText");
   });
   it("warns about AI testimonials and about Romanian free text", () => {

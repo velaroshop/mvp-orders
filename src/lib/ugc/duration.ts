@@ -34,7 +34,7 @@ export function timeSentences(texts: string[], profile: ModelProfile): SentenceT
 }
 
 /**
- * Duration of a shot from its line: 0.5 s before the first word, ~2 words/s, 0.4 s between sentences
+ * Duration of a shot from its line: 0.5 s before the first word, ~2.8 words/s (see the model profile), 0.4 s between sentences
  * and 1 s free at the end (the model cuts a line that runs to the last frame). Clamped to the model's range.
  */
 export function computeDuration(line: string, profile: ModelProfile, forcedS?: number): DurationResult {

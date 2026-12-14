@@ -39,7 +39,7 @@ export function buildPrompt(project: ProjectInput, shot: ShotInput, lib: Library
   const refs: string[] = [];
   if (g.references.character.enabled) {
     const her = g.references.character.label === "man" ? "him" : "her";
-    refs.push(`Image ${g.references.character.slot}: the ${g.references.character.label}, reproduce ${her} exactly as shown: face, hair, accessories and outfit.`);
+    refs.push(`Image ${g.references.character.slot}: the ${g.references.character.label}, reproduce ${her} exactly as shown: face, hair, accessories and outfit. Take only ${her} identity from it; the framing, pose, distance and background come from this prompt, not from the image.`);
   }
   if (g.references.product.enabled && s.product.present) {
     refs.push(`Image ${g.references.product.slot}: the product, reproduce it exactly as shown.`);

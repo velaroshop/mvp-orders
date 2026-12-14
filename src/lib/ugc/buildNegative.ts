@@ -39,7 +39,8 @@ export function buildNegative(_project: ProjectInput, shot: ShotInput, lib: Libr
   const base = NEGATIVE_BASE.filter((t) => !removed.has(t.toLowerCase()));
   const product = s.product.present ? PRODUCT_TERMS : [];
 
-  const fromOptions: string[] = [];
+  // The beat's smile term goes first among the options so the 20-term cut never drops it
+  const fromOptions: string[] = s.beat === "cta" ? ["big smile"] : [];
   const chosen: [Parameters<typeof resolve>[1], Parameters<typeof resolve>[2]][] = [
     ["filming", s.filming],
     ["cameraMove", s.cameraMove],
@@ -51,7 +52,6 @@ export function buildNegative(_project: ProjectInput, shot: ShotInput, lib: Libr
     const r = resolve(lib, cat, p);
     for (const t of r?.option?.meta?.negativeAdds ?? []) fromOptions.push(t);
   }
-  if (s.beat === "cta") fromOptions.push("big smile");
 
   const own = s.negativeExtra.map((t) => t.trim()).filter(Boolean);
 

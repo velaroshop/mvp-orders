@@ -6,7 +6,7 @@ export const OMNIFLASH_1_2: ModelProfile = {
   label: "OmniFlash 1.2 (Google Flow)",
   maxDurationS: 10,
   minDurationS: 6,
-  wordsPerSecond: 2.0,
+  wordsPerSecond: 2.8, // measured: a 17-word Romanian line is spoken in 6-7 s
   maxSpokenSentencesPer10s: 4,
   maxSpokenSentencesSelfie: 2,
   maxBodyActionsPer10s: 4,

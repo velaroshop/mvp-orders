@@ -18,7 +18,8 @@ type Props = { projectId: string; customOptions: CustomOption[]; presets: UgcPre
 const toShotState = (r: UgcShotRow): ShotState => ({
   idx: r.idx,
   line_text: r.line_text,
-  duration_s: r.duration_s,
+  // Auto durations follow the current speech-rate calibration, not the value saved earlier
+  duration_s: r.touched?.duration ? r.duration_s : computeDuration(r.line_text, OMNIFLASH_1_2).durationS,
   settings: { ...defaultShotSettings(r.idx), ...r.settings },
   touched: r.touched ?? {},
 });

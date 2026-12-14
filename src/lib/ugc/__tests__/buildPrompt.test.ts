@@ -5,7 +5,7 @@ import { buildSummary } from "../buildSummary";
 import { goldenShot, lib, profile, project, shot } from "./fixtures";
 
 const GOLDEN = `UGC-style phone-camera footage, raw ungraded phone look, natural colors with slight white-balance drift, mild compression, casual slightly off-center framing.
-[REFERENCES] Image 1: the woman, reproduce her exactly as shown: face, hair, accessories and outfit.
+[REFERENCES] Image 1: the woman, reproduce her exactly as shown: face, hair, accessories and outfit. Take only her identity from it; the framing, pose, distance and background come from this prompt, not from the image.
 [CAMERA] Her husband sits in the driver's seat of the parked car and films the woman from image 1 in the passenger seat with a phone, face and shoulders, slight side angle, small handheld reframes. She does not hold the phone; it is held only by her husband and never appears in the picture. The camera only moves with the filmer's breathing.
 [CREATOR] Her gaze drops for a moment before she finds the lens again, a small nervous breath.
 [TIMELINE] 0-0.5s: she is looking out of the window, then turns slowly toward the lens. 4-6.5s: she glances away mid-sentence and comes back to the lens. 8.5-10s: she stays in place, small breathing movements, never completely still.
@@ -111,7 +111,7 @@ describe("buildNegative", () => {
   it("adds product terms, filming terms and the CTA smile", () => {
     const s = shot(4, "", 6, { beat: "cta", filming: { key: "companion_husband" }, product: { present: true, hand: "right", placement: { key: "in_hand_tilted" } } });
     const n = buildNegative(project(), s, lib);
-    expect(n.terms).toEqual(expect.arrayContaining(["duplicate product", "melting label", "tripod shot", "posing", "big smile"]));
+    expect(n.terms).toEqual(expect.arrayContaining(["duplicate product", "melting label", "selfie framing", "phone in her hand", "posing", "big smile"]));
     expect(n.terms.length).toBeLessThanOrEqual(20);
   });
   it("blocks a phone drawn in the frame when the phone is propped", () => {
@@ -139,7 +139,7 @@ describe("buildSummary", () => {
     const x = buildSummary(project(), goldenShot(), lib, profile);
     expect(x.header).toBe("C1 · Hook · 10 s · Mașină parcată, Lumină prin parbriz · Filmată de pe scaunul șoferului · Emoție: jenată");
     expect(x.lines[0]).toBe("0-0,5 s — Se întoarce de la geam spre cameră");
-    expect(x.lines[1]).toBe("0,5-4 s — Spune: „Îmi e greu să vorbesc despre asta.”");
+    expect(x.lines[1]).toBe("0,5-3 s — Spune: „Îmi e greu să vorbesc despre asta.”");
     expect(x.footer).toContain("Produs: nu apare (nu atașa imaginea produsului)");
   });
 });

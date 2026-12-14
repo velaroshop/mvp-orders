@@ -26,6 +26,7 @@ export default function ProjectEditor({ projectId, customOptions, onBack, onRena
   const [project, setProject] = useState<UgcProjectRow | null>(null);
   const [shots, setShots] = useState<ShotState[]>([]);
   const [reasons, setReasons] = useState<Record<number, Record<string, string>>>({});
+  const [mentioned, setMentioned] = useState<Record<number, string[]>>({});
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(0);
   const timers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
@@ -94,14 +95,17 @@ export default function ProjectEditor({ projectId, customOptions, onBack, onRena
     const sorted = [...shots].sort((a, b) => a.idx - b.idx);
     const sugg: ShotSuggestion[] = suggestAll(projectInput, sorted.map((s) => s.line_text), lib, OMNIFLASH_1_2, sorted.map((s) => (s.touched.duration ? s.duration_s : undefined)));
     const nextReasons: Record<number, Record<string, string>> = {};
+    const nextMentioned: Record<number, string[]> = {};
     const next = sorted.map((s, i) => {
       const touched = Object.keys(s.touched).filter((k) => s.touched[k]);
       nextReasons[s.idx] = sugg[i].reasons;
+      nextMentioned[s.idx] = sugg[i].mentioned;
       const settings = applySuggestion(s.settings, touched, sugg[i]);
       const duration_s = s.touched.duration ? s.duration_s : computeDuration(s.line_text, OMNIFLASH_1_2).durationS;
       return { ...s, settings, duration_s };
     });
     setReasons(nextReasons);
+    setMentioned(nextMentioned);
     setShots(next);
     next.forEach(saveShot);
   };
@@ -178,7 +182,7 @@ export default function ProjectEditor({ projectId, customOptions, onBack, onRena
       </div>
 
       {shots.map((s) => (
-        <ShotCard key={s.idx} project={projectInput} shot={s} lib={lib} reasons={reasons[s.idx] ?? {}} crossIssues={crossIssues.filter((i) => (i as { shot?: number }).shot === s.idx)} onChange={updateShot} />
+        <ShotCard key={s.idx} project={projectInput} shot={s} lib={lib} reasons={reasons[s.idx] ?? {}} mentioned={mentioned[s.idx] ?? []} crossIssues={crossIssues.filter((i) => (i as { shot?: number }).shot === s.idx)} onChange={updateShot} />
       ))}
     </div>
   );

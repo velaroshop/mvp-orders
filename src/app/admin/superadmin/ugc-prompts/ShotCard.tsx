@@ -9,6 +9,7 @@ import { computeDuration } from "@/lib/ugc/duration";
 import { OMNIFLASH_1_2 } from "@/lib/ugc/modelProfiles";
 import { validateShot } from "@/lib/ugc/validate";
 import type { Beat, Issue, Library, ProjectInput, ShotInput, ShotSettings } from "@/lib/ugc/types";
+import AdvancedPanel from "./AdvancedPanel";
 import HookPicker from "./HookPicker";
 import { PickSelect, copyText, inputCls, labelCls } from "./shared";
 
@@ -21,6 +22,7 @@ export default function ShotCard({
   shot,
   lib,
   reasons,
+  mentioned,
   crossIssues,
   onChange,
 }: {
@@ -28,11 +30,13 @@ export default function ShotCard({
   shot: ShotState;
   lib: Library;
   reasons: Record<string, string>;
+  mentioned: string[];
   crossIssues: Issue[];
   onChange: (next: ShotState) => void;
 }) {
   const [withNegative, setWithNegative] = useState(false);
   const [showSummary, setShowSummary] = useState(true);
+  const [showAdvanced, setShowAdvanced] = useState(false);
   const [copied, setCopied] = useState("");
 
   const input: ShotInput = useMemo(() => ({ idx: shot.idx, lineText: shot.line_text, durationS: shot.duration_s, settings: shot.settings }), [shot]);
@@ -140,6 +144,22 @@ export default function ShotCard({
                 <option value="none">Nu ține în mână</option>
               </select>
             </div>
+          </div>
+        )}
+      </div>
+
+      <div>
+        <button className="text-sm text-zinc-300 hover:text-white" onClick={() => setShowAdvanced((v) => !v)}>
+          {showAdvanced ? "▾" : "▸"} Control fin (timeline, gesturi, personaje secundare, negativ)
+        </button>
+        {Object.values(shot.touched).some(Boolean) && (
+          <button className="ml-3 text-xs text-zinc-300 underline" onClick={() => onChange({ ...shot, touched: {} })}>
+            Lasă sugestiile să suprascrie tot
+          </button>
+        )}
+        {showAdvanced && (
+          <div className="mt-2">
+            <AdvancedPanel settings={shot.settings} durationS={shot.duration_s} lib={lib} reasons={reasons} mentioned={mentioned} setField={setField} />
           </div>
         )}
       </div>

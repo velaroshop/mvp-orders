@@ -3,6 +3,7 @@ import { createOrder } from "@/lib/store";
 import { HelpshipClient } from "@/lib/helpship";
 import { supabaseAdmin } from "@/lib/supabase";
 import { getHelpshipCredentials } from "@/lib/helpship-credentials";
+import { cleanFullName } from "@/lib/clean-name";
 import { findOrCreateCustomer, updateCustomerStats } from "@/lib/customer";
 import { checkRateLimit, getClientIP, getRateLimitHeaders } from "@/lib/rate-limit";
 import { detectBot } from "@/lib/bot-detection";
@@ -94,6 +95,8 @@ export async function POST(request: NextRequest) {
 
     // Clean phone: keep only digits
     const cleanPhone = String(phone).replace(/\D/g, '');
+    // Name without the phone glued to it, with each repeated word kept once
+    const orderName = cleanFullName(fullName, cleanPhone);
 
     // Validare lungime câmpuri pentru a preveni abuse
     if (String(fullName).length > 200) {
@@ -242,7 +245,7 @@ export async function POST(request: NextRequest) {
         landingKey,
         offerCode,
         phone,
-        fullName,
+        fullName: orderName,
         county,
         city,
         address,
@@ -286,7 +289,7 @@ export async function POST(request: NextRequest) {
       landingKey,
       offerCode,
       phone,
-      fullName,
+      fullName: orderName,
       county,
       city,
       address,

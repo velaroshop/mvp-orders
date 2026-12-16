@@ -1,5 +1,6 @@
 "use client";
 
+import { nameHasDigits } from "@/lib/clean-name";
 import { useState, useEffect } from "react";
 import type { Order } from "@/lib/types";
 import { ScoreBanner } from "./CustomerScoreBadge";
@@ -354,6 +355,9 @@ export default function ConfirmOrderModal({
                     className={`w-full rounded-md border border-zinc-700 bg-zinc-800 px-2.5 py-1.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 ${readOnly ? "opacity-60 cursor-default" : ""}`}
                     placeholder="Full Name"
                   />
+                  {nameHasDigits(formData.fullName, formData.phone) && (
+                    <p className="mt-1 text-xs text-amber-300">⚠️ Numele conține cifre, verifică-l</p>
+                  )}
                 </div>
 
                 <div>

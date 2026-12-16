@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase";
+import { cleanFullName } from "@/lib/clean-name";
 
 const TRACKING_KEYS = ["fbclid", "fbc", "fbp", "gclid", "ttclid", "utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "landing_url"];
 
@@ -27,7 +28,7 @@ export async function POST(request: Request) {
       landingKey,
       offerCode,
       phone,
-      fullName,
+      fullName: rawFullName,
       county,
       city,
       address,
@@ -43,6 +44,8 @@ export async function POST(request: Request) {
       lastCompletedField,
       tracking: rawTracking,
     } = body;
+
+    const fullName = typeof rawFullName === "string" ? cleanFullName(rawFullName, phone) : rawFullName;
 
     // Traffic source (fbclid, utm_*, ...): only plain short strings are kept; absent = leave what is already saved
     const tracking = sanitizeTracking(rawTracking);

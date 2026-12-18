@@ -93,6 +93,7 @@ const menuGroups = [
       { name: "Ads", href: "/admin/ads-dashboard", superadminOnly: true },
       { name: "CPA Break-even", href: "/admin/superadmin/break-even", superadminOnly: true },
       { name: "Profit net", href: "/admin/superadmin/profit", superadminOnly: true },
+      { name: "Hartă retururi", href: "/admin/superadmin/returns-map" },
     ],
   },
   {

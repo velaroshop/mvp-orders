@@ -20,12 +20,9 @@ export async function PUT(request: Request) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
-    const { enabled, partialEnabled } = await request.json();
+    const { enabled } = await request.json();
     if (typeof enabled !== "boolean") {
       return NextResponse.json({ error: "enabled must be a boolean" }, { status: 400 });
-    }
-    if (partialEnabled !== undefined && typeof partialEnabled !== "boolean") {
-      return NextResponse.json({ error: "partialEnabled must be a boolean" }, { status: 400 });
     }
 
     const { data: existing } = await supabaseAdmin
@@ -36,7 +33,6 @@ export async function PUT(request: Request) {
 
     const updateData = {
       whatsapp_confirmation_enabled: enabled,
-      ...(partialEnabled !== undefined ? { whatsapp_partial_enabled: partialEnabled } : {}),
       updated_at: new Date().toISOString(),
     };
 

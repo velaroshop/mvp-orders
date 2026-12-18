@@ -165,11 +165,6 @@ export async function GET(request: Request) {
       variationOptions: variationsByLanding.get(row.landing_key) || [],
       offers: offersByLanding.get(row.landing_key) || [],
       landingShippingCost: shippingByLanding.get(row.landing_key) ?? 0,
-      whatsappSentAt: row.whatsapp_sent_at ?? null,
-      whatsappConfirmedAt: row.whatsapp_confirmed_at ?? null,
-      whatsappDeclinedAt: row.whatsapp_declined_at ?? null,
-      whatsappReply: row.whatsapp_reply ?? null,
-      whatsappDeclineReason: row.whatsapp_decline_reason ?? null,
     }));
 
     return NextResponse.json({

@@ -13,10 +13,6 @@
       "schedule": "0 3 * * *"
     },
     {
-      "path": "/api/cron/whatsapp-partials",
-      "schedule": "* * * * *"
-    },
-    {
       "path": "/api/cron/retry-sync-errors",
       "schedule": "*/10 * * * *"
     },

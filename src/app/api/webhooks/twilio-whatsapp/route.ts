@@ -2,18 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
 import { supabaseAdmin } from "@/lib/supabase";
 import { pickTextReply } from "@/lib/whatsapp-reply-rules";
-import {
-  FINALIZE_PAYLOAD,
-  PARTIAL_ALREADY_REPLY,
-  REASON_PAYLOADS,
-  THINK_PAYLOAD,
-  findPartialByPhone,
-  findPartialBySid,
-  handlePartialFinalize,
-  handlePartialReason,
-  handlePartialThink,
-  savePartialReply,
-} from "@/lib/whatsapp-partial";
 
 const CONFIRM_PAYLOAD = "confirm_order";
 const CONFIRM_REPLY = "Mulțumim! Comanda ta a fost confirmată și o pregătim pentru trimitere. 📦";
@@ -44,29 +32,6 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    // Answers to the "finish your order?" message sent for a complete partial order
-    const isPartialButton =
-      params.ButtonPayload === FINALIZE_PAYLOAD || params.ButtonPayload === THINK_PAYLOAD || Object.hasOwn(REASON_PAYLOADS, params.ButtonPayload ?? "");
-    const partialBySid = await findPartialBySid(params.OriginalRepliedMessageSid);
-    if (isPartialButton || partialBySid) {
-      const partial = partialBySid ?? (await findPartialByPhone(params.From));
-      // The partial is gone when the customer placed the order in the meantime
-      if (!partial) return twiml(isPartialButton ? PARTIAL_ALREADY_REPLY : undefined);
-
-      if (params.ButtonPayload === FINALIZE_PAYLOAD) return twiml(await handlePartialFinalize(partial));
-      if (params.ButtonPayload === THINK_PAYLOAD) return twiml((await handlePartialThink(partial)) ?? undefined);
-      if (Object.hasOwn(REASON_PAYLOADS, params.ButtonPayload ?? "")) return twiml(await handlePartialReason(partial, params.ButtonPayload));
-
-      const partialText = describeMessage(params);
-      if (!partialText) return twiml();
-      // Once the partial became an order the agent works from the order, so the reply goes there
-      const shouldAck = partial.converted_to_order_id
-        ? await saveReply(partial.converted_to_order_id, partialText)
-        : await savePartialReply(partial, partialText);
-      const ack = shouldAck ? pickTextReply(params.Body || "", Number(params.NumMedia || 0) > 0) : null;
-      return twiml(ack ?? undefined);
-    }
-
     const orderId = await findOrderId(params.OriginalRepliedMessageSid, params.From);
     if (!orderId) {
       console.warn("[WhatsApp Webhook] No order found for incoming message:", {

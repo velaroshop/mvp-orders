@@ -162,11 +162,6 @@ export interface PartialOrder {
   offers?: { code: OfferCode; quantity: number; price: number }[];
   landingShippingCost?: number;
   /** WhatsApp "finish your order?" message: when it was sent and what the customer answered */
-  whatsappSentAt?: string | null;
-  whatsappConfirmedAt?: string | null;
-  whatsappDeclinedAt?: string | null;
-  whatsappReply?: string | null;
-  whatsappDeclineReason?: "price" | "product" | "later" | null;
 }
 
 export interface OrganizationMember {

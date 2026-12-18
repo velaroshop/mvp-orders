@@ -850,7 +850,15 @@ export default function ConfirmOrderModal({
                                 : 'border-violet-500/60 bg-violet-500/10 hover:border-violet-400 hover:bg-violet-500/20'
                             }`}
                             onClick={() => {
-                              if (!readOnly) setFormData((prev) => ({ ...prev, postalCode: hs.code }));
+                              // Like picking a code from our own list: the county and the locality of the code are filled in too
+                              if (!readOnly) {
+                                setFormData((prev) => ({
+                                  ...prev,
+                                  postalCode: hs.code,
+                                  county: hs.province ? removeDiacritics(hs.province) : prev.county,
+                                  city: hs.locality ? removeDiacritics(hs.locality) : prev.city,
+                                }));
+                              }
                             }}
                           >
                             <div className="flex items-center gap-2">

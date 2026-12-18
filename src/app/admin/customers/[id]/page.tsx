@@ -27,6 +27,7 @@ export default function CustomerDetailsPage() {
     trackingStatus: string | null;
     trackingNumber: string | null;
     deliveryService: string | null;
+    trackingEvents: { recordedOn: string; location: string | null; description: string | null }[] | null;
   } | null>(null);
 
   // Order Details Modal state
@@ -181,9 +182,10 @@ export default function CustomerDetailsPage() {
           trackingStatus: result.trackingStatus,
           trackingNumber: result.trackingNumber,
           deliveryService: result.deliveryService,
+          trackingEvents: result.trackingEvents ?? null,
         });
         // Update local order state if tracking status changed
-        if (result.updated) {
+        if (result.changed) {
           setOrders(prev => prev.map(o =>
             o.id === order.id ? { ...o, trackingStatus: result.trackingStatus } : o
           ));
@@ -815,6 +817,35 @@ export default function CustomerDetailsPage() {
                     <span className="text-white text-sm">
                       {trackingModalData.deliveryService || "-"}
                     </span>
+                  </div>
+
+                  {/* Tracking History (live from Helpship, not stored) */}
+                  <div className="p-3 bg-zinc-800 rounded-lg">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-zinc-400 text-sm">Istoric tracking</span>
+                      {trackingModalData.trackingEvents && trackingModalData.trackingEvents.length > 0 && (
+                        <span className="text-xs text-zinc-400">{trackingModalData.trackingEvents.length} evenimente</span>
+                      )}
+                    </div>
+                    {trackingModalData.trackingEvents === null ? (
+                      <div className="text-sm text-zinc-400">Istoricul nu a putut fi încărcat</div>
+                    ) : trackingModalData.trackingEvents.length === 0 ? (
+                      <div className="text-sm text-zinc-400">Fără istoric încă</div>
+                    ) : (
+                      <ul className="max-h-64 overflow-y-auto space-y-2 pr-1">
+                        {trackingModalData.trackingEvents.map((event, i) => (
+                          <li
+                            key={`${event.recordedOn}-${i}`}
+                            className={`pl-3 border-l-2 ${i === 0 ? "border-cyan-500" : "border-zinc-600"}`}
+                          >
+                            <div className={`text-sm ${i === 0 ? "text-white font-medium" : "text-zinc-300"}`}>
+                              {event.description || "-"}
+                            </div>
+                            {event.location && <div className="text-xs text-zinc-400">{event.location}</div>}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                   </div>
 
                   {/* Last Updated */}

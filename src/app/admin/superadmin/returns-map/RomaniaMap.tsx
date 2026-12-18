@@ -145,7 +145,7 @@ export default function RomaniaMap({ stats, onCountyClick }: Props) {
                   {tooltip.stat.returnRate.toFixed(1)}%
                 </span>
               </p>
-              <p className="text-zinc-400">{tooltip.stat.returnedOrders} / {tooltip.stat.totalOrders} comenzi</p>
+              <p className="text-zinc-400">{tooltip.stat.returnedOrders} / {tooltip.stat.totalOrders} colete finalizate</p>
               {tooltip.stat.returnedValue > 0 && (
                 <p className="text-zinc-400">
                   {tooltip.stat.returnedValue.toLocaleString("ro-RO", { maximumFractionDigits: 0 })} RON pierdut

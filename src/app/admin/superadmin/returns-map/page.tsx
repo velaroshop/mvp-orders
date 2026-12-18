@@ -7,33 +7,44 @@ import { ChevronDown, ChevronUp, RefreshCw, Download } from "lucide-react";
 import RomaniaMap from "./RomaniaMap";
 import type { CountyStat } from "@/app/api/admin/returns-map/route";
 
-type Period = "30" | "90" | "180" | "365" | "all" | "custom";
+const MONTHS_SHOWN = 12;
 
-const PERIOD_LABELS: Record<Period, string> = {
-  "30": "30 zile",
-  "90": "90 zile",
-  "180": "6 luni",
-  "365": "1 an",
-  "all": "Tot timpul",
-  "custom": "Custom",
-};
+/** "YYYY-MM" of today in Romania */
+function currentMonthKey(): string {
+  return new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Bucharest" }).slice(0, 7);
+}
+
+/** The current month and the ones before it, newest first */
+function recentMonths(count: number): string[] {
+  const [year, month] = currentMonthKey().split("-").map(Number);
+  return Array.from({ length: count }, (_, i) => {
+    const d = new Date(Date.UTC(year, month - 1 - i, 1));
+    return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+  });
+}
+
+function monthLabel(key: string): string {
+  if (key === "all") return "Toate lunile";
+  const [year, month] = key.split("-").map(Number);
+  const text = new Date(Date.UTC(year, month - 1, 1)).toLocaleDateString("ro-RO", { month: "long", year: "numeric", timeZone: "UTC" });
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
 
 interface Summary {
   totalOrders: number;
   totalReturned: number;
   overallRate: number;
   totalReturnedValue: number;
-  syncedOrders: number;
-  noHelpshipOrders: number;
-  unsyncedOrders: number;
+  pendingOrders: number;
+  unmappedOrders: number;
 }
 
 export default function ReturnsMapPage() {
   const { data: session, status } = useSession();
   const router = useRouter();
 
-  const [period, setPeriod] = useState<Period>("90");
-  const [customDays, setCustomDays] = useState("60");
+  const [month, setMonth] = useState<string>(currentMonthKey);
+  const [isPartial, setIsPartial] = useState(false);
   const [minOrders, setMinOrders] = useState(5);
   const [productName, setProductName] = useState("");
   const [productNames, setProductNames] = useState<string[]>([]);
@@ -49,25 +60,23 @@ export default function ReturnsMapPage() {
     if (!session?.user) router.replace("/admin/orders");
   }, [status, session, router]);
 
-  const effectivePeriod = period === "custom" ? customDays : period;
-
   const fetchData = useCallback(async () => {
-    if (period === "custom" && (!customDays || Number(customDays) < 1)) return;
     setLoading(true);
     try {
-      const params = new URLSearchParams({ period: effectivePeriod, minOrders: String(minOrders) });
+      const params = new URLSearchParams({ month, minOrders: String(minOrders) });
       if (productName) params.set("productName", productName);
       const res = await fetch(`/api/admin/returns-map?${params}`);
       const data = await res.json();
       if (res.ok) {
         setStats(data.stats);
         setSummary(data.summary);
+        setIsPartial(data.isPartial === true);
         if (data.productNames) setProductNames(data.productNames);
       }
     } finally {
       setLoading(false);
     }
-  }, [period, customDays, minOrders, productName, effectivePeriod]);
+  }, [month, minOrders, productName]);
 
   useEffect(() => { fetchData(); }, [fetchData]);
 
@@ -97,7 +106,7 @@ export default function ReturnsMapPage() {
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
           <h1 className="page-title">Hartă Retururi</h1>
-          <p className="text-sm text-zinc-400 mt-1">Rata de retur per județ — bazat pe tracking_status din Helpship</p>
+          <p className="text-sm text-zinc-400 mt-1">Rata de retur per județ și lună — returnate / (livrate + returnate), din statusul coletului în Helpship</p>
         </div>
         <button
           onClick={handleBulkSync}
@@ -120,33 +129,14 @@ export default function ReturnsMapPage() {
 
       {/* Filters */}
       <div className="card p-3 flex items-center gap-4 flex-wrap">
-        <div className="flex items-center gap-1 flex-wrap">
-          {(Object.keys(PERIOD_LABELS) as Period[]).map((p) => (
-            <button
-              key={p}
-              onClick={() => setPeriod(p)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                period === p ? "bg-indigo-600 text-white" : "text-zinc-400 hover:text-white"
-              }`}
-            >
-              {PERIOD_LABELS[p]}
-            </button>
-          ))}
-          {period === "custom" && (
-            <div className="flex items-center gap-1 ml-1">
-              <input
-                type="number"
-                min={1}
-                max={3650}
-                value={customDays}
-                onChange={(e) => setCustomDays(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && fetchData()}
-                className="input py-1 text-xs w-20 text-center"
-                placeholder="zile"
-              />
-              <span className="text-xs text-zinc-400">zile</span>
-            </div>
-          )}
+        <div className="flex items-center gap-2">
+          <label className="text-xs text-zinc-400">Luna:</label>
+          <select value={month} onChange={(e) => setMonth(e.target.value)} className="input py-1 text-xs w-44">
+            {recentMonths(MONTHS_SHOWN).map((m) => (
+              <option key={m} value={m}>{monthLabel(m)}</option>
+            ))}
+            <option value="all">{monthLabel("all")}</option>
+          </select>
         </div>
         <div className="flex items-center gap-4 ml-auto flex-wrap">
           {productNames.length > 0 && (
@@ -165,7 +155,7 @@ export default function ReturnsMapPage() {
             </div>
           )}
           <div className="flex items-center gap-2">
-            <label className="text-xs text-zinc-400">Min. comenzi:</label>
+            <label className="text-xs text-zinc-400">Min. colete:</label>
             <select
               value={minOrders}
               onChange={(e) => setMinOrders(Number(e.target.value))}
@@ -185,8 +175,9 @@ export default function ReturnsMapPage() {
       {summary && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div className="card p-3">
-            <p className="text-[10px] text-zinc-400 uppercase tracking-wide">Total comenzi</p>
+            <p className="text-[10px] text-zinc-400 uppercase tracking-wide">Colete finalizate</p>
             <p className="text-xl font-bold text-white mt-0.5">{summary.totalOrders.toLocaleString("ro-RO")}</p>
+            <p className="text-[10px] text-zinc-500 mt-0.5">livrate + returnate</p>
           </div>
           <div className="card p-3">
             <p className="text-[10px] text-zinc-400 uppercase tracking-wide">Total retururi</p>
@@ -208,23 +199,22 @@ export default function ReturnsMapPage() {
         </div>
       )}
 
-      {/* Unsynced warning */}
-      {summary && summary.unsyncedOrders > 0 && (
+      {/* The month in progress has parcels still travelling */}
+      {summary && isPartial && (
         <div className="flex items-center gap-2 p-3 rounded-lg bg-amber-950/40 border border-amber-700/40 text-sm text-amber-400">
           <span>⚠</span>
           <span>
-            {summary.unsyncedOrders > summary.noHelpshipOrders ? (
-              <>
-                <strong>{summary.unsyncedOrders - summary.noHelpshipOrders}</strong> comenzi pot fi sincronizate — apasă &ldquo;Import date istorice&rdquo;.
-                {summary.noHelpshipOrders > 0 && (
-                  <span className="text-amber-500/70"> · {summary.noHelpshipOrders} fără expediere Helpship (nu pot fi sincronizate).</span>
-                )}
-              </>
-            ) : (
-              <><strong>{summary.noHelpshipOrders}</strong> comenzi fără expediere Helpship — tracking indisponibil (comenzi anulate sau neexpediate).</>
-            )}
+            <strong>Date parțiale.</strong>{" "}
+            {month === "all" ? "Include luna în curs, " : "Luna în curs, "}
+            cu <strong>{summary.pendingOrders.toLocaleString("ro-RO")}</strong> colete încă în livrare. Rata se poate schimba până se închid toate coletele.
           </span>
         </div>
+      )}
+
+      {summary && summary.unmappedOrders > 0 && (
+        <p className="text-xs text-zinc-400">
+          {summary.unmappedOrders.toLocaleString("ro-RO")} colete expediate nu au putut fi încadrate într-un județ (județ scris neclar) și nu apar pe hartă.
+        </p>
       )}
 
       {/* Map */}
@@ -275,7 +265,7 @@ export default function ReturnsMapPage() {
           <div className="space-y-2">
             <div className="grid grid-cols-4 gap-2 text-[10px] text-zinc-500 uppercase tracking-wide px-1 pb-1 border-b border-zinc-800">
               <span>Județ</span>
-              <span className="text-right">Comenzi</span>
+              <span className="text-right">Colete</span>
               <span className="text-right">Retururi</span>
               <span className="text-right">Rată</span>
             </div>
@@ -309,7 +299,10 @@ function CountyRow({ rank, stat, mode }: { rank: number; stat: CountyStat; mode:
       <span className="text-zinc-600 text-xs w-4 shrink-0">{rank}</span>
       <div className="flex-1 min-w-0">
         <p className="text-sm text-zinc-200 truncate">{stat.county}</p>
-        <p className="text-[10px] text-zinc-500">{stat.returnedOrders} / {stat.totalOrders} comenzi</p>
+        <p className="text-[10px] text-zinc-500">
+          {stat.returnedOrders} / {stat.totalOrders} colete finalizate
+          {stat.pendingOrders > 0 && <span> · +{stat.pendingOrders} în livrare</span>}
+        </p>
       </div>
       <span className={`text-sm font-bold shrink-0 ${rateColor}`}>
         {stat.returnRate.toFixed(1)}%

@@ -1027,7 +1027,7 @@ class HelpshipClient {
    * Obține tracking status pentru mai multe comenzi (batch)
    * Mai eficient pentru cron job decât apeluri individuale
    */
-  async getTrackingStatusBatch(helpshipOrderIds: string[]): Promise<Map<string, {
+  async getTrackingStatusBatch(helpshipOrderIds: string[], batchSize = 10): Promise<Map<string, {
     trackingStatus: string | null;
     trackingNumber: string | null;
     deliveryService: string | null;
@@ -1039,8 +1039,7 @@ class HelpshipClient {
     }>();
 
     // Helpship nu pare să aibă endpoint batch, deci facem apeluri individuale
-    // Dar le facem în paralel pentru eficiență (max 10 simultan pentru a evita rate limiting)
-    const batchSize = 10;
+    // Dar le facem în paralel pentru eficiență (10 simultan implicit, pentru a evita rate limiting)
 
     for (let i = 0; i < helpshipOrderIds.length; i += batchSize) {
       const batch = helpshipOrderIds.slice(i, i + batchSize);

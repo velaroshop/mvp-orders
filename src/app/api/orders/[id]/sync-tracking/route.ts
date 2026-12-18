@@ -50,7 +50,11 @@ export async function POST(
     const helpshipClient = new HelpshipClient(credentials);
 
     // Obținem tracking status
-    const tracking = await helpshipClient.getTrackingStatus(order.helpship_order_id);
+    // Istoricul e doar pentru afișare în modal; dacă nu vine, restul funcționează la fel
+    const [tracking, trackingEvents] = await Promise.all([
+      helpshipClient.getTrackingStatus(order.helpship_order_id),
+      helpshipClient.getTrackingEvents(order.helpship_order_id),
+    ]);
 
     if (!tracking) {
       return NextResponse.json(
@@ -88,6 +92,7 @@ export async function POST(
       trackingStatus: tracking.trackingStatus,
       trackingNumber: tracking.trackingNumber,
       deliveryService: tracking.deliveryService,
+      trackingEvents,
       changed,
     });
   } catch (error) {

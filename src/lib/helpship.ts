@@ -1024,6 +1024,41 @@ class HelpshipClient {
   }
 
   /**
+   * Istoricul evenimentelor de tracking al unei comenzi (GET /api/Order/track?ids=).
+   * Doar pentru afișare, nu se salvează. Returnează null la eroare, ca modalul să rămână utilizabil.
+   */
+  async getTrackingEvents(helpshipOrderId: string): Promise<{
+    recordedOn: string;
+    location: string | null;
+    description: string | null;
+  }[] | null> {
+    try {
+      const response = await this.makeAuthenticatedRequest(
+        `/api/Order/track?ids=${encodeURIComponent(helpshipOrderId)}`,
+        { method: "GET" },
+      );
+      if (!response.ok) {
+        console.error(`[Helpship] Failed to get tracking events: ${response.status}`);
+        return null;
+      }
+      const result = await response.json();
+      const events = Array.isArray(result) ? result[0]?.trackingEvents : null;
+      if (!Array.isArray(events)) return [];
+      return events
+        .filter((e: { recordedOn?: string }) => !!e.recordedOn)
+        .map((e: { recordedOn: string; location?: string | null; description?: string | null; message?: string | null }) => ({
+          recordedOn: e.recordedOn,
+          location: e.location ?? null,
+          description: e.description ?? e.message ?? null,
+        }))
+        .sort((a: { recordedOn: string }, b: { recordedOn: string }) => b.recordedOn.localeCompare(a.recordedOn));
+    } catch (err) {
+      console.error(`[Helpship] Error getting tracking events:`, err);
+      return null;
+    }
+  }
+
+  /**
    * Obține tracking status pentru mai multe comenzi (batch)
    * Mai eficient pentru cron job decât apeluri individuale
    */

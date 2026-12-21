@@ -104,6 +104,17 @@ export async function POST(
             console.log(`[Uncancel] Uncanceling order ${order.helpship_order_id} in Helpship...`);
             await helpshipClient.uncancelOrder(order.helpship_order_id);
             console.log(`[Uncancel] Order ${order.helpship_order_id} uncanceled successfully in Helpship.`);
+
+            // Helpship brings it back as Pending and flags it Incomplete (no postal code before confirmation).
+            // An order not yet confirmed must sit OnHold, like a new order, until it is confirmed here.
+            if (previousStatus === "pending" || previousStatus === "hold") {
+              try {
+                await helpshipClient.setOrderStatus(order.helpship_order_id, "OnHold");
+                console.log(`[Uncancel] Order ${order.helpship_order_id} set to OnHold in Helpship.`);
+              } catch (holdError) {
+                console.error(`[Uncancel] Failed to set order ${order.helpship_order_id} to OnHold:`, holdError);
+              }
+            }
           }
         } else {
           console.error(`[Uncancel] Failed to get order status from Helpship for ${order.helpship_order_id}`);

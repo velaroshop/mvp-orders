@@ -229,6 +229,7 @@ class HelpshipClient {
       city: string;
       address: string;
       addressDetails?: string | null; // Detalii adresă (bloc, scara, apt)
+      postalCode?: string | null; // Cod poștal deja confirmat pe comandă (la recrearea unei comenzi modificate)
       offerCode: string;
       productSku?: string | null; // SKU-ul produsului pentru Helpship (folosit dacă nu există variații)
       productName?: string | null; // Numele produsului din baza noastră
@@ -290,7 +291,7 @@ class HelpshipClient {
         addressLine2: addressLine2 || undefined,
         street: orderData.address,
         number: addressLine2 || "",
-        zip: "", // TODO: adăugați cod poștal dacă îl aveți
+        zip: orderData.postalCode || "", // gol la prima trimitere; codul îl pune confirmarea
         city: orderData.city,
         province: orderData.county,
         countryId: countryId, // GUID pentru România (sau null dacă nu s-a găsit)

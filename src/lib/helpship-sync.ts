@@ -158,6 +158,7 @@ export async function syncOrderToHelpship(
       city: order.city,
       address: order.address,
       addressDetails: order.address_details || undefined,
+      postalCode: order.postal_code || undefined,
       offerCode: order.offer_code,
       productSku: order.product_sku || null,
       productName: order.product_name || null,

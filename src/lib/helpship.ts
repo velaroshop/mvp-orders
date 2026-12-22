@@ -74,6 +74,9 @@ const REQUEST_TIMEOUT_MS = 30000;
 const isTimeoutError = (err: unknown) =>
   err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
 
+// Orders per /api/Order/track call (verified with 40 ids)
+const TRACK_IDS_PER_CALL = 40;
+
 class HelpshipClient {
   private clientId: string;
   private clientSecret: string;
@@ -1061,7 +1064,7 @@ class HelpshipClient {
 
   /**
    * Obține tracking status pentru mai multe comenzi (batch)
-   * Mai eficient pentru cron job decât apeluri individuale
+   * Mai eficient pentru cron job decât apeluri individuale: un apel /api/Order/track pentru mai multe comenzi
    */
   async getTrackingStatusBatch(helpshipOrderIds: string[], batchSize = 10): Promise<Map<string, {
     trackingStatus: string | null;
@@ -1074,24 +1077,45 @@ class HelpshipClient {
       deliveryService: string | null;
     }>();
 
-    // Helpship nu pare să aibă endpoint batch, deci facem apeluri individuale
-    // Dar le facem în paralel pentru eficiență (10 simultan implicit, pentru a evita rate limiting)
+    // GET /api/Order/track?ids=a&ids=b... answers for many orders at once (TRACK_IDS_PER_CALL per call).
+    // `batchSize` is how many such calls run in parallel. A call that fails falls back to one request per order.
+    const chunks: string[][] = [];
+    for (let i = 0; i < helpshipOrderIds.length; i += TRACK_IDS_PER_CALL) {
+      chunks.push(helpshipOrderIds.slice(i, i + TRACK_IDS_PER_CALL));
+    }
 
-    for (let i = 0; i < helpshipOrderIds.length; i += batchSize) {
-      const batch = helpshipOrderIds.slice(i, i + batchSize);
-      const promises = batch.map(async (orderId) => {
-        const tracking = await this.getTrackingStatus(orderId);
-        if (tracking) {
-          results.set(orderId, tracking);
+    const fetchChunk = async (ids: string[]) => {
+      try {
+        const query = ids.map((id) => `ids=${encodeURIComponent(id)}`).join("&");
+        const response = await this.makeAuthenticatedRequest(`/api/Order/track?${query}`, { method: "GET" });
+        if (response.ok) {
+          const rows = await response.json();
+          if (Array.isArray(rows)) {
+            for (const row of rows) {
+              if (!row?.id) continue;
+              results.set(row.id, {
+                trackingStatus: row.trackingStatusName ?? null,
+                trackingNumber: row.trackingNumber ?? null,
+                deliveryService: row.carrierName ?? null,
+              });
+            }
+            return;
+          }
+        } else {
+          console.error(`[Helpship] Batch tracking call failed: ${response.status}`);
         }
-      });
-
-      await Promise.all(promises);
-
-      // Small delay between batches to avoid rate limiting
-      if (i + batchSize < helpshipOrderIds.length) {
-        await new Promise(resolve => setTimeout(resolve, 100));
+      } catch (err) {
+        console.error(`[Helpship] Batch tracking call error:`, err);
       }
+      // Fallback: one request per order
+      for (const orderId of ids) {
+        const tracking = await this.getTrackingStatus(orderId);
+        if (tracking) results.set(orderId, tracking);
+      }
+    };
+
+    for (let i = 0; i < chunks.length; i += batchSize) {
+      await Promise.all(chunks.slice(i, i + batchSize).map(fetchChunk));
     }
 
     return results;

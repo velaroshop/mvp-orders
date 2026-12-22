@@ -4,11 +4,11 @@ import { getHelpshipCredentials } from "@/lib/helpship-credentials";
 import { HelpshipClient } from "@/lib/helpship";
 import { recalcCustomerLoyalty } from "@/lib/loyalty";
 
-// One Helpship call per order, so a full run takes minutes
+// Helpship answers for ~40 orders per call, so a run is short; maxDuration stays as a safety margin
 export const maxDuration = 300;
 
 const PAGE_SIZE = 1000;
-const CONCURRENCY = 15; // Helpship calls at once
+const CONCURRENCY = 5; // batch calls at once (each covers ~40 orders)
 const CHUNK_SIZE = 100; // orders per round; also the size of the "checked" update, kept small for the URL length
 // No new round starts after this, so the run ends before maxDuration; the orders left are the first ones next time
 const TIME_BUDGET_MS = 250_000;
@@ -21,7 +21,7 @@ const EXCLUDED_ORG_IDS = ["70b85f98-b22c-40bb-a368-68985baf7e73"];
 
 /**
  * Cron job pentru sincronizarea tracking status din Helpship
- * Rulează zilnic (vezi vercel.json)
+ * Rulează de două ori pe zi, dimineața și seara (vezi vercel.json)
  * Procesează comenzile cu helpship_order_id din ultimele 6 luni, fără status final și neanulate la noi, pentru toate organizațiile în afară de cele excluse.
  * Începe cu cele verificate cel mai demult (tracking_checked_at, migrația 120), deci o rulare oprită de limita de timp continuă data viitoare.
  */

@@ -68,7 +68,7 @@ function summary(data: Obj): string {
 }
 
 const buttonBase = "rounded-md px-3 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50";
-const iconButton = "rounded border border-zinc-600 px-1.5 py-0.5 text-xs text-zinc-300 hover:bg-zinc-700 disabled:opacity-30";
+const iconButton = "ed-btn rounded border border-zinc-600 px-1.5 py-0.5 text-xs text-zinc-300 hover:bg-zinc-700 disabled:opacity-30";
 
 // Look of the editor chrome. "classic" is exactly what the editor always had; "next" is for organizations on the new interface.
 // Only class names differ: the behavior of the editor is the same for both.
@@ -291,7 +291,7 @@ export default function PageEditor({ kind, initial, onSave, backHref, backLabel,
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Titlul paginii"
-              className="min-w-[160px] flex-1 rounded-md border border-zinc-600 bg-zinc-900 px-3 py-2 text-sm text-white"
+              className="ed-input min-w-[160px] flex-1 rounded-md border border-zinc-600 bg-zinc-900 px-3 py-2 text-sm text-white"
             />
             <div className="flex items-center gap-1 text-sm text-zinc-400">
               {domains && (
@@ -302,7 +302,7 @@ export default function PageEditor({ kind, initial, onSave, backHref, backLabel,
                     // The homepage mark belongs to the old domain
                     setIsHome(false);
                   }}
-                  className="mr-1 rounded-md border border-zinc-600 bg-zinc-900 px-2 py-2 text-sm text-white"
+                  className="ed-input mr-1 rounded-md border border-zinc-600 bg-zinc-900 px-2 py-2 text-sm text-white"
                   aria-label="Domeniu"
                 >
                   <option value="">Alege domeniul…</option>
@@ -317,7 +317,7 @@ export default function PageEditor({ kind, initial, onSave, backHref, backLabel,
               <input
                 value={slug}
                 onChange={(e) => setSlug(e.target.value.toLowerCase())}
-                className="w-40 rounded-md border border-zinc-600 bg-zinc-900 px-2 py-2 text-sm text-white"
+                className="ed-input w-40 rounded-md border border-zinc-600 bg-zinc-900 px-2 py-2 text-sm text-white"
                 aria-label="Slug"
               />
             </div>
@@ -399,7 +399,7 @@ export default function PageEditor({ kind, initial, onSave, backHref, backLabel,
               }}
               placeholder="Caută bloc…"
               aria-label="Caută bloc"
-              className="mt-2 w-full rounded-md border border-zinc-600 bg-zinc-900 px-3 py-1.5 text-sm text-white placeholder:text-zinc-400"
+              className="ed-input mt-2 w-full rounded-md border border-zinc-600 bg-zinc-900 px-3 py-1.5 text-sm text-white placeholder:text-zinc-400"
             />
             <div className="mt-2 max-h-80 space-y-1 overflow-y-auto rounded-md border border-zinc-700 bg-zinc-900 p-1">
               {matching.length === 0 && <p className="px-2 py-3 text-center text-sm text-zinc-400">Niciun bloc găsit</p>}
@@ -516,13 +516,13 @@ export default function PageEditor({ kind, initial, onSave, backHref, backLabel,
                   onChange={(e) => setBackground(e.target.value)}
                   className="h-9 w-14 cursor-pointer rounded border border-zinc-600 bg-zinc-900"
                 />
-                <input value={background} onChange={(e) => setBackground(e.target.value)} className="w-full rounded-md border border-zinc-600 bg-zinc-900 px-3 py-2 text-sm text-white" />
+                <input value={background} onChange={(e) => setBackground(e.target.value)} className="ed-input w-full rounded-md border border-zinc-600 bg-zinc-900 px-3 py-2 text-sm text-white" />
               </div>
               {domains && (
                 <div className="mt-5 space-y-4 border-t border-zinc-700 pt-4">
                   <div>
                     <div className="mb-1 text-sm font-medium text-zinc-200">Lățimea paginii</div>
-                    <select value={layout} onChange={(e) => setLayout(e.target.value as "narrow" | "wide")} className="w-full rounded-md border border-zinc-600 bg-zinc-900 px-3 py-2 text-sm text-white">
+                    <select value={layout} onChange={(e) => setLayout(e.target.value as "narrow" | "wide")} className="ed-input w-full rounded-md border border-zinc-600 bg-zinc-900 px-3 py-2 text-sm text-white">
                       <option value="narrow">Îngustă (coloană ca pe telefon, 560 px)</option>
                       <option value="wide">Largă (până la 1200 px, pentru pagina de pornire)</option>
                     </select>
@@ -548,13 +548,13 @@ export default function PageEditor({ kind, initial, onSave, backHref, backLabel,
                             value={shareImageUrl}
                             onChange={(e) => setShareImageUrl(e.target.value)}
                             placeholder="https://… sau încarcă un fișier"
-                            className="w-full rounded-md border border-zinc-600 bg-zinc-900 px-3 py-2 text-sm text-white"
+                            className="ed-input w-full rounded-md border border-zinc-600 bg-zinc-900 px-3 py-2 text-sm text-white"
                           />
                           <button
                             type="button"
                             disabled={shareUploading}
                             onClick={() => shareFileRef.current?.click()}
-                            className="shrink-0 whitespace-nowrap rounded-md border border-zinc-600 px-3 py-2 text-sm text-zinc-200 hover:bg-zinc-700 disabled:opacity-50"
+                            className="ed-btn shrink-0 whitespace-nowrap rounded-md border border-zinc-600 px-3 py-2 text-sm text-zinc-200 hover:bg-zinc-700 disabled:opacity-50"
                           >
                             {shareUploading ? "Se încarcă…" : "Încarcă"}
                           </button>
@@ -587,11 +587,11 @@ export default function PageEditor({ kind, initial, onSave, backHref, backLabel,
                       </div>
                       <div>
                         <div className="mb-1 text-xs text-zinc-300">Titlu (gol = titlul paginii)</div>
-                        <input value={shareTitle} maxLength={90} onChange={(e) => setShareTitle(e.target.value)} className="w-full rounded-md border border-zinc-600 bg-zinc-900 px-3 py-2 text-sm text-white" />
+                        <input value={shareTitle} maxLength={90} onChange={(e) => setShareTitle(e.target.value)} className="ed-input w-full rounded-md border border-zinc-600 bg-zinc-900 px-3 py-2 text-sm text-white" />
                       </div>
                       <div>
                         <div className="mb-1 text-xs text-zinc-300">Descriere (opțional)</div>
-                        <textarea value={shareDescription} maxLength={200} rows={2} onChange={(e) => setShareDescription(e.target.value)} className="w-full rounded-md border border-zinc-600 bg-zinc-900 px-3 py-2 text-sm text-white" />
+                        <textarea value={shareDescription} maxLength={200} rows={2} onChange={(e) => setShareDescription(e.target.value)} className="ed-input w-full rounded-md border border-zinc-600 bg-zinc-900 px-3 py-2 text-sm text-white" />
                       </div>
                       {domainId && (
                         <a
@@ -619,14 +619,14 @@ export default function PageEditor({ kind, initial, onSave, backHref, backLabel,
             <div className="mb-3 flex flex-wrap items-center gap-3 text-sm text-zinc-300">
               <label className="flex items-center gap-1.5">
                 Faza:
-                <select value={previewPhase} onChange={(e) => setPreviewPhase(e.target.value as "offer" | "final")} className="rounded border border-zinc-600 bg-zinc-900 px-2 py-1 text-sm text-white">
+                <select value={previewPhase} onChange={(e) => setPreviewPhase(e.target.value as "offer" | "final")} className="ed-input rounded border border-zinc-600 bg-zinc-900 px-2 py-1 text-sm text-white">
                   <option value="final">După ofertă</option>
                   <option value="offer">Oferta deschisă</option>
                 </select>
               </label>
               <label className="flex items-center gap-1.5">
                 Magazin:
-                <select value={previewStoreId} onChange={(e) => setPreviewStoreId(e.target.value)} className="max-w-[160px] rounded border border-zinc-600 bg-zinc-900 px-2 py-1 text-sm text-white">
+                <select value={previewStoreId} onChange={(e) => setPreviewStoreId(e.target.value)} className="ed-input max-w-[160px] rounded border border-zinc-600 bg-zinc-900 px-2 py-1 text-sm text-white">
                   <option value="">Exemplu</option>
                   {stores.map((s) => (
                     <option key={s.id} value={s.id}>

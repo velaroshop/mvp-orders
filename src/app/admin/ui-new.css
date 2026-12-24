@@ -96,3 +96,15 @@
 [data-ui="new"] .ugc-skin .badge-blue, [data-ui="new"] .classic-skin .badge-blue { background: var(--ui-blue-bg); color: var(--ui-blue-fg); }
 [data-ui="new"] .ugc-skin .badge-purple, [data-ui="new"] .classic-skin .badge-purple { background: var(--ui-purple-bg); color: var(--ui-purple-fg); }
 [data-ui="new"] .ugc-skin .badge-zinc, [data-ui="new"] .classic-skin .badge-zinc { background: var(--ui-gray-bg); color: var(--ui-gray-fg); }
+
+/* Fields and small buttons of the page/footer editors (classic markup, restyled here for the new interface) */
+[data-ui="new"] .ed-input {
+  background-color: var(--ui-surface); border-color: var(--ui-line2); border-radius: 10px; color: var(--ui-t1); --tw-ring-color: var(--ui-accent);
+}
+[data-ui="new"] .ed-input::placeholder { color: var(--ui-t3); }
+[data-ui="new"] .ed-input:focus { border-color: var(--ui-accent); }
+[data-ui="new"] .ed-btn {
+  background-color: var(--ui-raised); border-color: transparent; border-radius: 8px; color: var(--ui-t1); font-weight: 600;
+}
+[data-ui="new"] .ed-btn:hover:not(:disabled) { background-color: var(--ui-line); }
+[data-ui="new"] .classic-skin { --color-emerald-500: var(--ui-accent); }

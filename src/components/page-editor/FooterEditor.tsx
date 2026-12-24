@@ -148,7 +148,7 @@ export default function FooterEditor({ initial }: { initial: FooterData }) {
               value={name}
               maxLength={60}
               onChange={(e) => setName(e.target.value)}
-              className="w-full rounded-md border border-zinc-600 bg-zinc-900 px-3 py-2 text-sm text-white"
+              className="ed-input w-full rounded-md border border-zinc-600 bg-zinc-900 px-3 py-2 text-sm text-white"
             />
           </div>
           <label className="flex items-center gap-2 text-sm text-zinc-200">

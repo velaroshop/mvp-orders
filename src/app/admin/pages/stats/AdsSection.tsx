@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { useUiVersion } from "@/lib/ui-version-context";
+import { VERDICT_TONES_NEXT, useStatsLook } from "./look";
 
 export type AdVerdictCode = "scale" | "watch" | "stop" | "reduce" | "early" | "paused" | "nospend" | "noprice" | "cooldown";
 
@@ -83,6 +85,15 @@ const VERDICTS: Record<AdVerdictCode, { label: string; badge: string; border: st
 
 const PLAIN = { label: "", badge: "", border: "border-l-zinc-600", hint: "" };
 
+/** Verdict labels with the colors of the current look (the new interface swaps only badge and border classes) */
+function useVerdicts() {
+  const isNew = useUiVersion() === "new";
+  const verdicts = isNew
+    ? (Object.fromEntries((Object.keys(VERDICTS) as AdVerdictCode[]).map((code) => [code, { ...VERDICTS[code], ...VERDICT_TONES_NEXT[code] }])) as typeof VERDICTS)
+    : VERDICTS;
+  return { verdicts, plain: isNew ? { ...PLAIN, border: "border-l-ui-line2" } : PLAIN };
+}
+
 // Inside a campaign (CBO) the budget is shared by Meta, so an ad is judged by what it does to the campaign
 const ROLE_LABELS: Partial<Record<AdVerdictCode, string>> = { scale: "Câștigătoare", watch: "Neutră", stop: "De scos" };
 
@@ -118,14 +129,16 @@ function cpaColor(ad: Scored): string {
 }
 
 function AdCard({ ad, role = false, plain = false }: { ad: AdRow; role?: boolean; plain?: boolean }) {
-  const v = plain ? PLAIN : VERDICTS[ad.verdict.code];
+  const t = useStatsLook();
+  const { verdicts, plain: plainLook } = useVerdicts();
+  const v = plain ? plainLook : verdicts[ad.verdict.code];
   const label = (role && ROLE_LABELS[ad.verdict.code]) || v.label;
   return (
-    <div className={`rounded-lg border border-zinc-700 border-l-4 ${v.border} bg-zinc-800 p-3 sm:p-4`}>
+    <div className={`${t.panel} border-l-4 ${v.border} p-3 sm:p-4`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            {!plain && <span className={`rounded border px-2 py-0.5 text-xs font-semibold ${v.badge}`}>{label}</span>}
+            {!plain && <span className={`${t.verdictBadge} ${v.badge}`}>{label}</span>}
             <span className="break-words font-semibold text-white">{ad.name}</span>
           </div>
           <p className="mt-1 break-words text-xs text-zinc-400">
@@ -167,7 +180,7 @@ function AdCard({ ad, role = false, plain = false }: { ad: AdRow; role?: boolean
       </div>
 
       {ad.diagnosis && (
-        <p className="mt-2 rounded border border-zinc-700 bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-300">
+        <p className={`mt-2 ${t.inner} px-2.5 py-1.5 text-xs text-zinc-300`}>
           <span className="font-semibold text-zinc-200">Diagnostic: </span>
           {ad.diagnosis}
         </p>
@@ -177,11 +190,13 @@ function AdCard({ ad, role = false, plain = false }: { ad: AdRow; role?: boolean
 }
 
 function ActionColumn({ code, ads, what }: { code: "scale" | "watch" | "stop"; ads: Scored[]; what: string }) {
-  const v = VERDICTS[code];
+  const t = useStatsLook();
+  const { verdicts } = useVerdicts();
+  const v = verdicts[code];
   const spend = ads.reduce((sum, a) => sum + a.spend, 0);
   const top = [...ads].sort((a, b) => b.spend - a.spend).slice(0, 4);
   return (
-    <div className={`rounded-lg border border-zinc-700 border-t-4 bg-zinc-800 p-4 ${v.border.replace("border-l-", "border-t-")}`}>
+    <div className={`${t.panel} border-t-4 p-4 ${v.border.replace("border-l-", "border-t-")}`}>
       <div className="flex items-baseline justify-between">
         <h3 className="text-base font-semibold text-white">{v.label}</h3>
         <span className="text-2xl font-bold text-white">{ads.length}</span>
@@ -210,18 +225,20 @@ function ActionColumn({ code, ads, what }: { code: "scale" | "watch" | "stop"; a
 const CAMPAIGN_LABELS: Partial<Record<AdVerdictCode, string>> = { scale: "Scalează campania", watch: "Urmărește", stop: "Oprește / scade bugetul", reduce: "Redu bugetul cu 20%", cooldown: "Așteaptă după schimbarea de buget" };
 
 function CampaignCard({ campaign, ads, plain = false }: { campaign: CampaignRow; ads: AdRow[]; plain?: boolean }) {
-  const v = plain ? PLAIN : VERDICTS[campaign.verdict.code];
+  const t = useStatsLook();
+  const { verdicts, plain: plainLook } = useVerdicts();
+  const v = plain ? plainLook : verdicts[campaign.verdict.code];
   const label = CAMPAIGN_LABELS[campaign.verdict.code] ?? v.label;
   const order: AdVerdictCode[] = ["stop", "reduce", "scale", "cooldown", "watch", "early", "paused", "nospend", "noprice"];
   const sorted = [...ads].sort((a, b) => order.indexOf(a.verdict.code) - order.indexOf(b.verdict.code) || b.spend - a.spend);
   const toRemove = plain ? [] : ads.filter((a) => a.verdict.code === "stop");
   const winners = plain ? [] : ads.filter((a) => a.verdict.code === "scale");
   return (
-    <div className={`rounded-lg border border-zinc-700 border-l-4 ${v.border} bg-zinc-800 p-3 sm:p-4`}>
+    <div className={`${t.panel} border-l-4 ${v.border} p-3 sm:p-4`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            {!plain && <span className={`rounded border px-2 py-0.5 text-xs font-semibold ${v.badge}`}>{label}</span>}
+            {!plain && <span className={`${t.verdictBadge} ${v.badge}`}>{label}</span>}
             <span className="break-words font-semibold text-white">{campaign.name}</span>
             {campaign.active === false && <span className="text-xs text-zinc-400">(pauză)</span>}
           </div>
@@ -270,7 +287,7 @@ function CampaignCard({ campaign, ads, plain = false }: { campaign: CampaignRow;
       </div>
 
       {(toRemove.length > 0 || winners.length > 0 || campaign.idleAds.count > 0) && (
-        <p className="mt-2 rounded border border-zinc-700 bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-300">
+        <p className={`mt-2 ${t.inner} px-2.5 py-1.5 text-xs text-zinc-300`}>
           <span className="font-semibold text-zinc-200">În campanie: </span>
           {winners.length > 0 && <>{winners.length} {winners.length === 1 ? "reclamă câștigătoare" : "reclame câștigătoare"}. </>}
           {toRemove.length > 0 && <>{toRemove.length} {toRemove.length === 1 ? "reclamă de scos" : "reclame de scos"} ({lei(toRemove.reduce((sum, a) => sum + a.spend, 0))} cheltuiți). </>}
@@ -294,19 +311,20 @@ function CampaignCard({ campaign, ads, plain = false }: { campaign: CampaignRow;
 
 // Verdicts only for the periods they are made for (3 and 7 days); Today is incomplete, Yesterday is one noisy day, 30 days mixes old budgets
 export default function AdsSection({ ads, slugFiltered, decide }: { ads: AdsPayload; slugFiltered: boolean; decide: boolean }) {
+  const t = useStatsLook();
   const [view, setView] = useState<"campaigns" | "ads">("campaigns");
   const [filter, setFilter] = useState<(typeof FILTERS)[number]["id"]>("all");
 
   if (slugFiltered) {
     return (
-      <div className="rounded-lg border border-zinc-700 bg-zinc-800 p-4 text-sm text-zinc-300">
+      <div className={t.notePanel}>
         Analiza reclamelor e pe toate paginile odată (cheltuiala unei reclame sau campanii nu se poate împărți pe pagini). Alege „Toate paginile” ca să o vezi.
       </div>
     );
   }
   if (!ads) return null;
   if (!ads.connected) {
-    return <div className="rounded-lg border border-amber-800 bg-amber-900/20 p-4 text-sm text-amber-200">{ads.error}</div>;
+    return <div className={t.warnPanel}>{ads.error}</div>;
   }
 
   const inCampaigns = view === "campaigns";
@@ -328,13 +346,13 @@ export default function AdsSection({ ads, slugFiltered, decide }: { ads: AdsPayl
             {inCampaigns && " Bugetul se decide pe campanie; reclamele din ea arată ce o trage în sus și ce o strică."}
           </p>
         </div>
-        <div className="flex gap-1 rounded-md border border-zinc-700 bg-zinc-800 p-1">
+        <div className={t.seg}>
           {([["campaigns", "Campanii"], ["ads", "Reclame"]] as const).map(([id, text]) => (
             <button
               key={id}
               type="button"
               onClick={() => { setView(id); setFilter("all"); }}
-              className={`rounded px-3 py-1.5 text-sm ${view === id ? "bg-zinc-600 text-white" : "text-zinc-300 hover:bg-zinc-700"}`}
+              className={`${t.segBtn} ${view === id ? t.segOn : t.segOff}`}
             >
               {text}
             </button>
@@ -342,10 +360,10 @@ export default function AdsSection({ ads, slugFiltered, decide }: { ads: AdsPayl
         </div>
       </div>
 
-      {ads.error && <div className="rounded-md border border-amber-800 bg-amber-900/20 p-3 text-sm text-amber-200">{ads.error}</div>}
+      {ads.error && <div className={t.warn}>{ads.error}</div>}
 
       {!decide && (
-        <div className="rounded-md border border-zinc-600 bg-zinc-800 p-3 text-sm text-zinc-300">
+        <div className={t.note}>
           Pe această perioadă vezi doar cifrele. Verdictele (scalează / urmărește / oprește) se văd pe <strong className="text-white">3 zile</strong> sau <strong className="text-white">Ultimele 7 zile</strong>, singurele perioade pe care o decizie de buget are sens.
         </div>
       )}
@@ -356,7 +374,7 @@ export default function AdsSection({ ads, slugFiltered, decide }: { ads: AdsPayl
         <ActionColumn code="stop" ads={byCode(["stop"])} what={what} />
       </div>}
 
-      {decide && <details className="rounded-lg border border-zinc-700 bg-zinc-800 p-3 text-sm text-zinc-300">
+      {decide && <details className={`${t.panel} p-3 text-sm text-zinc-300`}>
         <summary className="cursor-pointer font-medium text-zinc-200">Cum se decide verdictul</summary>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-zinc-300">
           <li><strong className="text-emerald-300">Scalează</strong>: CPA din perioada aleasă sub 70% din costul maxim pe comandă, cu cel puțin 10 comenzi pe campanie (5 pe o reclamă singură), <strong>și</strong> ultimele 3 zile sub costul maxim (nu scalezi o campanie care tocmai s-a stricat).</li>
@@ -377,7 +395,7 @@ export default function AdsSection({ ads, slugFiltered, decide }: { ads: AdsPayl
               key={f.id}
               type="button"
               onClick={() => setFilter(f.id)}
-              className={`rounded-md border px-3 py-1.5 text-sm ${filter === f.id ? "border-zinc-400 bg-zinc-600 text-white" : "border-zinc-700 bg-zinc-800 text-zinc-300 hover:bg-zinc-700"}`}
+              className={`${t.filterBtn} ${filter === f.id ? t.filterOn : t.filterOff}`}
             >
               {f.label} <span className="text-zinc-400">{count}</span>
             </button>

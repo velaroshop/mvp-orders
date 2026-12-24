@@ -19,13 +19,13 @@ type Obj = Record<string, unknown>;
 // Loaded only when a rich text block is opened, so the editor stays light for every other block
 const RichTextField = dynamic(() => import("./RichTextField"), {
   ssr: false,
-  loading: () => <div className="h-[260px] rounded-md border border-zinc-600 bg-zinc-900" />,
+  loading: () => <div className="ed-input h-[260px] rounded-md border border-zinc-600 bg-zinc-900" />,
 });
 
 const inputClass =
-  "w-full rounded-md border border-zinc-600 bg-zinc-900 px-3 py-2 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-emerald-500";
+  "ed-input w-full rounded-md border border-zinc-600 bg-zinc-900 px-3 py-2 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-emerald-500";
 const smallButton =
-  "rounded border border-zinc-600 px-2 py-1 text-xs text-zinc-300 hover:bg-zinc-700 disabled:cursor-not-allowed disabled:opacity-40";
+  "ed-btn rounded border border-zinc-600 px-2 py-1 text-xs text-zinc-300 hover:bg-zinc-700 disabled:cursor-not-allowed disabled:opacity-40";
 
 function Label({ def }: { def: FieldDef }) {
   return (
@@ -362,7 +362,7 @@ function FieldInput({
             type="color"
             value={picker}
             onChange={(e) => onChange(e.target.value)}
-            className="h-9 w-14 cursor-pointer rounded border border-zinc-600 bg-zinc-900"
+            className="ed-input h-9 w-14 cursor-pointer rounded border border-zinc-600 bg-zinc-900"
           />
           <input type="text" value={hex} onChange={(e) => onChange(e.target.value)} className={inputClass} placeholder="#000000" />
         </div>

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { bucharestDateKey, shiftDateKey } from "@/lib/romania-time";
 import AdsSection, { type AdsPayload } from "./AdsSection";
+import { useStatsLook } from "./look";
 
 interface Counts {
   visits: number;
@@ -60,8 +61,9 @@ function Funnel({ counts }: { counts: Counts }) {
 }
 
 function Table({ title, rows, firstColumn }: { title: string; rows: Row[]; firstColumn: string }) {
+  const t = useStatsLook();
   return (
-    <div className="rounded-lg border border-zinc-700 bg-zinc-800 p-4">
+    <div className={`${t.panel} p-4`}>
       <h2 className="mb-3 text-lg font-semibold text-white">{title}</h2>
       {rows.length === 0 ? (
         <p className="text-sm text-zinc-400">Nicio vizită în perioada aleasă.</p>
@@ -109,12 +111,13 @@ const BAR_AREA = 104; // px available for the tallest bar
 
 /** Visits per hour (blue) with the orders of that hour (green) inside the bar; the numbers are readable without hovering. */
 function HoursChart({ hours }: { hours: (Counts & { hour: number })[] }) {
+  const t = useStatsLook();
   const maxVisits = Math.max(1, ...hours.map((h) => h.visits));
   const busiest = hours.reduce((best, h) => (h.visits > best.visits ? h : best), hours[0] ?? { hour: 0, visits: 0, formSeen: 0, started: 0, ordered: 0 });
   const bestOrders = hours.reduce((best, h) => (h.ordered > best.ordered ? h : best), hours[0] ?? busiest);
   const hourLabel = (h: number) => `${String(h).padStart(2, "0")}:00`;
   return (
-    <div className="rounded-lg border border-zinc-700 bg-zinc-800 p-4">
+    <div className={`${t.panel} p-4`}>
       <h2 className="text-lg font-semibold text-white">Vizite și comenzi pe ore (ora României)</h2>
       <div className="mb-3 mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-300">
         <span className="flex items-center gap-1.5"><span className="inline-block h-2.5 w-2.5 rounded-sm bg-sky-500" /> Vizite</span>
@@ -155,6 +158,7 @@ function HoursChart({ hours }: { hours: (Counts & { hour: number })[] }) {
 }
 
 export default function StatsClassic() {
+  const t = useStatsLook();
   const today = useMemo(() => bucharestDateKey(new Date()), []);
   const [preset, setPreset] = useState<(typeof PRESETS)[number]["id"]>("today");
   const [slug, setSlug] = useState("");
@@ -197,29 +201,29 @@ export default function StatsClassic() {
   return (
     <div className="max-w-6xl space-y-6">
       <div>
-        <Link href="/admin/pages" className="text-sm text-zinc-400 hover:text-zinc-200">
+        <Link href="/admin/pages" className={t.back}>
           ← Pagini proprii
         </Link>
-        <h1 className="mt-1 text-3xl font-bold text-white">Statistici pagini proprii</h1>
-        <p className="mt-2 text-zinc-400">
+        <h1 className={t.h1}>Statistici pagini proprii</h1>
+        <p className={t.sub}>
           Vizitele anonime de pe paginile publicate pe domeniile tale. Zilele și orele sunt în ora României. Nu se numără vizitele cu <code>?notrack=1</code>, roboții și previzualizările din editor.
         </p>
       </div>
 
       <div className="flex flex-wrap items-end gap-3">
-        <div className="flex gap-1 rounded-md border border-zinc-700 bg-zinc-800 p-1">
+        <div className={t.seg}>
           {PRESETS.map((p) => (
             <button
               key={p.id}
               type="button"
               onClick={() => setPreset(p.id)}
-              className={`rounded px-3 py-1.5 text-sm ${preset === p.id ? "bg-zinc-600 text-white" : "text-zinc-300 hover:bg-zinc-700"}`}
+              className={`${t.segBtn} ${preset === p.id ? t.segOn : t.segOff}`}
             >
               {p.label}
             </button>
           ))}
         </div>
-        <select value={slug} onChange={(e) => setSlug(e.target.value)} className="rounded-md border border-zinc-600 bg-zinc-900 px-3 py-2 text-sm text-white">
+        <select value={slug} onChange={(e) => setSlug(e.target.value)} className={t.select}>
           <option value="">Toate paginile</option>
           {pageOptions.map((s) => (
             <option key={s} value={s}>
@@ -227,21 +231,21 @@ export default function StatsClassic() {
             </option>
           ))}
         </select>
-        <button type="button" onClick={load} className="rounded-md border border-zinc-600 px-3 py-2 text-sm text-zinc-200 hover:bg-zinc-700">
+        <button type="button" onClick={load} className={t.btn}>
           Reîncarcă
         </button>
       </div>
 
-      {error && <div className="rounded-md border border-red-800 bg-red-900/20 p-3 text-sm text-red-400">{error}</div>}
+      {error && <div className={t.error}>{error}</div>}
       {loading && !stats && <p className="text-zinc-400">Se încarcă…</p>}
 
       {stats && (
         <div className={`space-y-6 ${loading ? "opacity-60" : ""}`}>
-          {stats.truncated && <div className="rounded-md border border-amber-800 bg-amber-900/20 p-3 text-sm text-amber-200">Perioada are foarte multe vizite: sunt luate în calcul primele 50.000.</div>}
+          {stats.truncated && <div className={t.warn}>Perioada are foarte multe vizite: sunt luate în calcul primele 50.000.</div>}
 
           <AdsSection ads={stats.ads} slugFiltered={slug !== ""} decide={preset === "3" || preset === "7"} />
 
-          <div className="rounded-lg border border-zinc-700 bg-zinc-800 p-4">
+          <div className={`${t.panel} p-4`}>
             <h2 className="mb-4 text-lg font-semibold text-white">Pâlnia de conversie</h2>
             <Funnel counts={stats.total} />
             <p className="mt-4 text-xs text-zinc-400">„Au început” = au atins un câmp al formularului. „Comenzi” = comenzi trimise din pagină, inclusiv cele de test (marchează-le cu <code>?notrack=1</code> ca să nu apară).</p>
@@ -255,7 +259,7 @@ export default function StatsClassic() {
               { label: "Derulare (mediană)", value: stats.speed.scrollMedian === null ? "–" : `${stats.speed.scrollMedian}%` },
               { label: "Vizite cu erori JS", value: String(stats.speed.visitsWithErrors) },
             ].map((item) => (
-              <div key={item.label} className="rounded-lg border border-zinc-700 bg-zinc-800 p-3">
+              <div key={item.label} className={`${t.panel} p-3`}>
                 <div className="text-xs text-zinc-400">{item.label}</div>
                 <div className="mt-1 text-xl font-semibold text-white">{item.value}</div>
               </div>
@@ -269,12 +273,12 @@ export default function StatsClassic() {
           <Table title="Pe dispozitiv" rows={stats.byDevice} firstColumn="Dispozitiv · sistem · browser" />
 
           {stats.errors.length > 0 && (
-            <div className="rounded-lg border border-zinc-700 bg-zinc-800 p-4">
+            <div className={`${t.panel} p-4`}>
               <h2 className="mb-1 text-lg font-semibold text-white">Erori JavaScript</h2>
               <p className="mb-3 text-xs text-zinc-400">Prima eroare a fiecărei vizite. „Script error” fără detalii vine de obicei din browserul aplicațiilor (Facebook, Instagram) sau din extensii, nu din pagină.</p>
               <div className="space-y-2">
                 {stats.errors.map((e) => (
-                  <div key={e.message} className="rounded border border-zinc-700 bg-zinc-900 p-3 text-sm">
+                  <div key={e.message} className={`${t.inner} p-3 text-sm`}>
                     <div className="break-words font-mono text-xs text-zinc-200">{e.message}</div>
                     <div className="mt-1 text-xs text-zinc-400">
                       {e.count} {e.count === 1 ? "vizită" : "vizite"} · {e.browsers.join(", ")}

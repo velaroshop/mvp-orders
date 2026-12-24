@@ -34,11 +34,13 @@
  * It remaps the zinc palette they use to the tokens above and restyles the shared .card utility, so their code stays untouched.
  * Utilities with an opacity suffix (bg-zinc-800/50) are compiled to fixed colors by Tailwind and are not remapped.
  */
-[data-ui="new"] .ugc-skin {
+[data-ui="new"] .ugc-skin,
+[data-ui="new"] .classic-skin {
   --color-zinc-950: var(--ui-bg); --color-zinc-900: var(--ui-bg); --color-zinc-800: var(--ui-raised);
   --color-zinc-700: var(--ui-line2); --color-zinc-600: var(--ui-line2); --color-zinc-500: var(--ui-t3); --color-zinc-400: var(--ui-t3);
   --color-zinc-300: var(--ui-t2); --color-zinc-200: var(--ui-t1); --color-zinc-100: var(--ui-t1);
 }
-[data-ui="new"] .ugc-skin .card {
+[data-ui="new"] .ugc-skin .card,
+[data-ui="new"] .classic-skin .card {
   background-color: var(--ui-surface); border: 1px solid var(--ui-line); border-radius: 14px; box-shadow: none;
 }

@@ -5,6 +5,7 @@ import Sidebar from "./components/Sidebar";
 import Topbar from "./components/Topbar";
 import BillingBanner from "./components/BillingBanner";
 import NewShell from "./components/new-shell/NewShell";
+import { UiVersionProvider } from "@/lib/ui-version-context";
 import { EMS_METADATA } from "@/lib/brand";
 import "./ui-new.css";
 
@@ -23,26 +24,30 @@ export default async function AdminLayout({
   if (uiVersion === "new") {
     return (
       <div data-ui="new" data-theme="dark">
-        <NewShell banner={<BillingBanner />}>{children}</NewShell>
+        <UiVersionProvider value="new">
+          <NewShell banner={<BillingBanner />}>{children}</NewShell>
+        </UiVersionProvider>
       </div>
     );
   }
 
   return (
-    <div className="flex min-h-screen bg-zinc-950" data-ui="classic">
-      {/* Sidebar */}
-      <Sidebar />
+    <UiVersionProvider value="classic">
+      <div className="flex min-h-screen bg-zinc-950" data-ui="classic">
+        {/* Sidebar */}
+        <Sidebar />
 
-      {/* Topbar */}
-      <Topbar />
+        {/* Topbar */}
+        <Topbar />
 
-      {/* Main content */}
-      <main className="flex-1 min-w-0 mt-20 lg:ml-56 overflow-x-hidden">
-        <div className="p-4 lg:p-8">
-          <BillingBanner />
-          {children}
-        </div>
-      </main>
-    </div>
+        {/* Main content */}
+        <main className="flex-1 min-w-0 mt-20 lg:ml-56 overflow-x-hidden">
+          <div className="p-4 lg:p-8">
+            <BillingBanner />
+            {children}
+          </div>
+        </main>
+      </div>
+    </UiVersionProvider>
   );
 }

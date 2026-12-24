@@ -9,7 +9,7 @@ import SalesAnalysisModal from "@/app/admin/components/SalesAnalysisModal";
 import WhatsAppIcon from "@/app/admin/components/WhatsAppIcon";
 import { SortableList, SortableRow, arrayMove } from "@/components/page-editor/SortableList";
 
-interface Upsell {
+export interface Upsell {
   id: string;
   title: string;
   description?: string;
@@ -35,13 +35,13 @@ interface Upsell {
   };
 }
 
-interface Product {
+export interface Product {
   id: string;
   name: string;
   sku?: string;
 }
 
-interface LandingPage {
+export interface LandingPage {
   id: string;
   name: string;
   slug: string;
@@ -53,6 +53,8 @@ interface LandingPage {
   price_3?: number;
   shipping_price?: number;
   post_purchase_status?: boolean;
+  form_variant?: number;
+  show_thank_you_cta?: boolean;
   whatsapp_confirmation_enabled?: boolean;
   sales_page_url?: string | null;
   products?: {

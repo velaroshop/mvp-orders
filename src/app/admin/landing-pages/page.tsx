@@ -1,13 +1,10 @@
 "use client";
 
-import ClassicSkin from "@/components/ui-new/ClassicSkin";
+import { useUiVersion } from "@/lib/ui-version-context";
 import LandingPagesClassic from "./LandingPagesClassic";
+import LandingPagesNew from "./LandingPagesNew";
 
-/** LandingPages: same page for both interfaces; the new one only gets the new colors for now. */
+/** Landing pages: the classic page is kept untouched; organizations on the new interface get the redesigned one. */
 export default function LandingPagesPage() {
-  return (
-    <ClassicSkin>
-      <LandingPagesClassic />
-    </ClassicSkin>
-  );
+  return useUiVersion() === "new" ? <LandingPagesNew /> : <LandingPagesClassic />;
 }

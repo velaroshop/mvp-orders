@@ -44,3 +44,55 @@
 [data-ui="new"] .classic-skin .card {
   background-color: var(--ui-surface); border: 1px solid var(--ui-line); border-radius: 14px; box-shadow: none;
 }
+
+/*
+ * The same skin also restyles the shared utility classes of the classic pages (.input, .label, .btn, .badge, titles),
+ * so long classic forms look like the new interface without touching their code.
+ */
+[data-ui="new"] .ugc-skin .input,
+[data-ui="new"] .classic-skin .input {
+  background-color: var(--ui-surface); border: 1px solid var(--ui-line2); border-radius: 10px; color: var(--ui-t1); min-height: 38px;
+}
+[data-ui="new"] .ugc-skin .input:focus,
+[data-ui="new"] .classic-skin .input:focus {
+  border-color: var(--ui-accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--ui-accent) 30%, transparent);
+}
+[data-ui="new"] .ugc-skin .input::placeholder,
+[data-ui="new"] .classic-skin .input::placeholder { color: var(--ui-t3); }
+[data-ui="new"] .ugc-skin .label,
+[data-ui="new"] .classic-skin .label {
+  color: var(--ui-t2); font-size: 12.5px; font-weight: 600; text-transform: none; letter-spacing: 0;
+}
+[data-ui="new"] .ugc-skin .page-title,
+[data-ui="new"] .classic-skin .page-title { color: var(--ui-t1); font-size: 22px; font-weight: 700; }
+[data-ui="new"] .ugc-skin .page-subtitle,
+[data-ui="new"] .classic-skin .page-subtitle,
+[data-ui="new"] .ugc-skin .text-muted,
+[data-ui="new"] .classic-skin .text-muted,
+[data-ui="new"] .ugc-skin .text-faint,
+[data-ui="new"] .classic-skin .text-faint { color: var(--ui-t3); }
+[data-ui="new"] .ugc-skin .section-title,
+[data-ui="new"] .classic-skin .section-title { color: var(--ui-t1); font-size: 15px; font-weight: 700; }
+[data-ui="new"] .ugc-skin .btn,
+[data-ui="new"] .classic-skin .btn { border-radius: 9px; font-weight: 600; border-color: transparent; }
+[data-ui="new"] .ugc-skin .btn-primary,
+[data-ui="new"] .classic-skin .btn-primary { background-color: var(--ui-accent); color: #fff; }
+[data-ui="new"] .ugc-skin .btn-primary:hover:not(:disabled),
+[data-ui="new"] .classic-skin .btn-primary:hover:not(:disabled) { background-color: var(--ui-accent-h); }
+[data-ui="new"] .ugc-skin .btn-secondary,
+[data-ui="new"] .classic-skin .btn-secondary { background-color: var(--ui-raised); color: var(--ui-t1); border-color: transparent; }
+[data-ui="new"] .ugc-skin .btn-secondary:hover:not(:disabled),
+[data-ui="new"] .classic-skin .btn-secondary:hover:not(:disabled) { background-color: var(--ui-line); }
+[data-ui="new"] .ugc-skin .btn-danger,
+[data-ui="new"] .classic-skin .btn-danger { background-color: var(--ui-danger); color: #fff; }
+[data-ui="new"] .ugc-skin .btn-danger:hover:not(:disabled),
+[data-ui="new"] .classic-skin .btn-danger:hover:not(:disabled) { background-color: var(--ui-danger-h); }
+[data-ui="new"] .ugc-skin .badge,
+[data-ui="new"] .classic-skin .badge { font-weight: 600; border-color: transparent; }
+[data-ui="new"] .ugc-skin .badge-green, [data-ui="new"] .classic-skin .badge-green { background: var(--ui-green-bg); color: var(--ui-green-fg); }
+[data-ui="new"] .ugc-skin .badge-red, [data-ui="new"] .classic-skin .badge-red { background: var(--ui-red-bg); color: var(--ui-red-fg); }
+[data-ui="new"] .ugc-skin .badge-orange, [data-ui="new"] .classic-skin .badge-orange { background: var(--ui-orange-bg); color: var(--ui-orange-fg); }
+[data-ui="new"] .ugc-skin .badge-yellow, [data-ui="new"] .classic-skin .badge-yellow { background: var(--ui-amber-bg); color: var(--ui-amber-fg); }
+[data-ui="new"] .ugc-skin .badge-blue, [data-ui="new"] .classic-skin .badge-blue { background: var(--ui-blue-bg); color: var(--ui-blue-fg); }
+[data-ui="new"] .ugc-skin .badge-purple, [data-ui="new"] .classic-skin .badge-purple { background: var(--ui-purple-bg); color: var(--ui-purple-fg); }
+[data-ui="new"] .ugc-skin .badge-zinc, [data-ui="new"] .classic-skin .badge-zinc { background: var(--ui-gray-bg); color: var(--ui-gray-fg); }

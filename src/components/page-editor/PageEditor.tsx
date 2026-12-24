@@ -12,6 +12,7 @@ import { sharingDebuggerUrl } from "@/lib/share-preview";
 import { insertPosition } from "@/lib/editor-insert";
 import { SortableList, SortableRow, arrayMove } from "./SortableList";
 import { previewCtaFromStore, type PreviewStore } from "@/lib/thank-you-cta";
+import { useUiVersion } from "@/lib/ui-version-context";
 
 type Obj = Record<string, unknown>;
 type Item = { id: string; data: Obj };
@@ -69,7 +70,51 @@ function summary(data: Obj): string {
 const buttonBase = "rounded-md px-3 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50";
 const iconButton = "rounded border border-zinc-600 px-1.5 py-0.5 text-xs text-zinc-300 hover:bg-zinc-700 disabled:opacity-30";
 
+// Look of the editor chrome. "classic" is exactly what the editor always had; "next" is for organizations on the new interface.
+// Only class names differ: the behavior of the editor is the same for both.
+const LOOK = {
+  classic: {
+    panel: "rounded-lg border border-zinc-700 bg-zinc-800",
+    link: "text-sm text-emerald-400 hover:text-emerald-300",
+    save: "bg-emerald-600 text-white hover:bg-emerald-700",
+    secondary: "border border-zinc-600 text-zinc-200 hover:bg-zinc-700",
+    resetBtn: "border border-zinc-600 text-zinc-300 hover:bg-zinc-700",
+    publish: "bg-orange-600 text-white hover:bg-orange-700",
+    add: "bg-emerald-600 text-white hover:bg-emerald-700",
+    badgePublished: "bg-emerald-900/50 text-emerald-300",
+    badgeDraft: "bg-zinc-700 text-zinc-300",
+    unsaved: "text-amber-400",
+    warn: "rounded-md border border-amber-800 bg-amber-900/20 p-3 text-sm text-amber-200",
+    msgOk: "border-emerald-800 bg-emerald-900/20 text-emerald-400",
+    msgErr: "border-red-800 bg-red-900/20 text-red-400",
+    rowActive: "border-emerald-500 bg-zinc-700",
+    rowIdle: "border-zinc-700 bg-zinc-900 hover:bg-zinc-700/60",
+    note: "mb-4 rounded-md border border-sky-800 bg-sky-900/20 p-3 text-sm text-sky-200",
+    noteLink: "mt-2 block font-medium text-sky-300 underline hover:text-sky-200",
+  },
+  next: {
+    panel: "rounded-[14px] border border-ui-line bg-ui-surface",
+    link: "text-sm font-semibold text-ui-accent-fg hover:underline",
+    save: "bg-ui-accent text-white hover:bg-ui-accent-h",
+    secondary: "bg-ui-raised text-ui-t1 hover:bg-ui-line",
+    resetBtn: "bg-ui-raised text-ui-t1 hover:bg-ui-line",
+    publish: "bg-ui-ok text-white hover:bg-ui-ok-h",
+    add: "bg-ui-accent text-white hover:bg-ui-accent-h",
+    badgePublished: "bg-ui-green-bg text-ui-green-fg",
+    badgeDraft: "bg-ui-gray-bg text-ui-gray-fg",
+    unsaved: "text-ui-amber-fg",
+    warn: "rounded-xl border border-ui-amber-fg/30 bg-ui-amber-bg p-3 text-sm text-ui-amber-fg",
+    msgOk: "border-ui-green-fg/30 bg-ui-green-bg text-ui-green-fg",
+    msgErr: "border-ui-red-fg/30 bg-ui-red-bg text-ui-red-fg",
+    rowActive: "border-ui-accent bg-ui-accent-bg",
+    rowIdle: "border-ui-line bg-ui-bg hover:bg-ui-raised",
+    note: "mb-4 rounded-xl border border-ui-blue-fg/30 bg-ui-blue-bg p-3 text-sm text-ui-blue-fg",
+    noteLink: "mt-2 block font-semibold text-ui-blue-fg underline",
+  },
+} as const;
+
 export default function PageEditor({ kind, initial, onSave, backHref, backLabel, publicUrl, domains, allowedBlocks, slugPrefix = "/p/", onReset }: PageEditorProps) {
+  const t = LOOK[useUiVersion() === "new" ? "next" : "classic"];
   const [title, setTitle] = useState(initial.title);
   const [slug, setSlug] = useState(initial.slug ?? "");
   const [background, setBackground] = useState(initial.background);
@@ -236,8 +281,8 @@ export default function PageEditor({ kind, initial, onSave, backHref, backLabel,
   return (
     <div className="space-y-4">
       {/* Top bar */}
-      <div className="flex flex-wrap items-center gap-3 rounded-lg border border-zinc-700 bg-zinc-800 p-3">
-        <Link href={backHref} className="text-sm text-emerald-400 hover:text-emerald-300">
+      <div className={`flex flex-wrap items-center gap-3 ${t.panel} p-3`}>
+        <Link href={backHref} className={t.link}>
           ← {backLabel}
         </Link>
         {kind === "landing" ? (
@@ -276,20 +321,20 @@ export default function PageEditor({ kind, initial, onSave, backHref, backLabel,
                 aria-label="Slug"
               />
             </div>
-            <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${status === "published" ? "bg-emerald-900/50 text-emerald-300" : "bg-zinc-700 text-zinc-300"}`}>
+            <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${status === "published" ? t.badgePublished : t.badgeDraft}`}>
               {status === "published" ? "Publicat" : "Ciornă"}
             </span>
           </>
         ) : (
           <span className="flex-1 text-sm font-semibold text-white">Pagina de mulțumire (una singură, pentru toate comenzile)</span>
         )}
-        {dirty && <span className="text-xs text-amber-400">Modificări nesalvate</span>}
-        <button type="button" disabled={saving || !dirty} onClick={() => save()} className={`${buttonBase} bg-emerald-600 text-white hover:bg-emerald-700`}>
+        {dirty && <span className={`text-xs ${t.unsaved}`}>Modificări nesalvate</span>}
+        <button type="button" disabled={saving || !dirty} onClick={() => save()} className={`${buttonBase} ${t.save}`}>
           {saving ? "Se salvează…" : "Salvează"}
         </button>
         {kind === "landing" &&
           (status === "published" ? (
-            <button type="button" disabled={saving} onClick={() => save("draft")} className={`${buttonBase} border border-zinc-600 text-zinc-200 hover:bg-zinc-700`}>
+            <button type="button" disabled={saving} onClick={() => save("draft")} className={`${buttonBase} ${t.secondary}`}>
               Retrage
             </button>
           ) : (
@@ -298,38 +343,38 @@ export default function PageEditor({ kind, initial, onSave, backHref, backLabel,
               disabled={saving || needsDomain}
               title={needsDomain ? "Alege un domeniu ca pagina să poată fi publicată" : undefined}
               onClick={() => save("published")}
-              className={`${buttonBase} bg-orange-600 text-white hover:bg-orange-700`}
+              className={`${buttonBase} ${t.publish}`}
             >
               Publică
             </button>
           ))}
         {kind === "landing" && status === "published" && publicUrl && slug && (
-          <a href={publicUrl(slug, domains?.find((d) => d.id === domainId)?.hostname)} target="_blank" rel="noopener noreferrer" className="text-sm text-emerald-400 hover:text-emerald-300">
+          <a href={publicUrl(slug, domains?.find((d) => d.id === domainId)?.hostname)} target="_blank" rel="noopener noreferrer" className={t.link}>
             Vezi pagina ↗
           </a>
         )}
         {onReset && (
-          <button type="button" disabled={saving} onClick={reset} className={`${buttonBase} border border-zinc-600 text-zinc-300 hover:bg-zinc-700`}>
+          <button type="button" disabled={saving} onClick={reset} className={`${buttonBase} ${t.resetBtn}`}>
             Resetează la implicit
           </button>
         )}
       </div>
 
       {needsDomain && (
-        <div className="rounded-md border border-amber-800 bg-amber-900/20 p-3 text-sm text-amber-200">
+        <div className={t.warn}>
           Pagina nu are domeniu, deci nu se afișează nicăieri. Alege un domeniu verificat în câmpul din bara de sus.
         </div>
       )}
 
       {message && (
-        <div className={`rounded-md border p-3 text-sm ${message.type === "success" ? "border-emerald-800 bg-emerald-900/20 text-emerald-400" : "border-red-800 bg-red-900/20 text-red-400"}`}>
+        <div className={`rounded-md border p-3 text-sm ${message.type === "success" ? t.msgOk : t.msgErr}`}>
           {message.text}
         </div>
       )}
 
       <div className="grid gap-4 lg:grid-cols-[260px_minmax(0,1fr)_420px]">
         {/* Blocks list */}
-        <div className="rounded-lg border border-zinc-700 bg-zinc-800 p-3">
+        <div className={`${t.panel} p-3`}>
           <details
             ref={addMenuRef}
             className="mb-3"
@@ -338,7 +383,7 @@ export default function PageEditor({ kind, initial, onSave, backHref, backLabel,
               else setBlockQuery("");
             }}
           >
-            <summary className={`${buttonBase} cursor-pointer list-none bg-emerald-600 text-center text-white hover:bg-emerald-700`}>＋ Adaugă bloc</summary>
+            <summary className={`${buttonBase} cursor-pointer list-none text-center ${t.add}`}>＋ Adaugă bloc</summary>
             <input
               ref={searchRef}
               type="search"
@@ -386,7 +431,7 @@ export default function PageEditor({ kind, initial, onSave, backHref, backLabel,
                   <SortableRow key={item.id} id={item.id}>
                     {(handle) => (
                       <div
-                        className={`flex items-center gap-1.5 rounded-md border px-1.5 py-1.5 ${item.data.hidden === true ? "opacity-60" : ""} ${active ? "border-emerald-500 bg-zinc-700" : "border-zinc-700 bg-zinc-900 hover:bg-zinc-700/60"}`}
+                        className={`flex items-center gap-1.5 rounded-md border px-1.5 py-1.5 ${item.data.hidden === true ? "opacity-60" : ""} ${active ? t.rowActive : t.rowIdle}`}
                       >
                         {handle}
                         <button
@@ -426,7 +471,7 @@ export default function PageEditor({ kind, initial, onSave, backHref, backLabel,
         </div>
 
         {/* Settings */}
-        <div className="rounded-lg border border-zinc-700 bg-zinc-800 p-4">
+        <div className={`${t.panel} p-4`}>
           {selected && selectedDef ? (
             <>
               <h2 className="mb-4 text-lg font-semibold text-white">
@@ -436,10 +481,10 @@ export default function PageEditor({ kind, initial, onSave, backHref, backLabel,
                 <FieldsPanel fields={NAME_FIELDS} value={selected.data} onChange={updateSelected} />
               </div>
               {selectedDef.note && (
-                <div className="mb-4 rounded-md border border-sky-800 bg-sky-900/20 p-3 text-sm text-sky-200">
+                <div className={t.note}>
                   {selectedDef.note.text}
                   {selectedDef.note.href && (
-                    <Link href={selectedDef.note.href} className="mt-2 block font-medium text-sky-300 underline hover:text-sky-200">
+                    <Link href={selectedDef.note.href} className={t.noteLink}>
                       {selectedDef.note.linkLabel ?? "Deschide"} →
                     </Link>
                   )}
@@ -553,7 +598,7 @@ export default function PageEditor({ kind, initial, onSave, backHref, backLabel,
                           href={sharingDebuggerUrl(publicUrl?.(slug, domains.find((d) => d.id === domainId)?.hostname) ?? "")}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-block text-sm text-emerald-400 hover:text-emerald-300"
+                          className={`inline-block ${t.link}`}
                         >
                           Reîmprospătează preview-ul în Facebook →
                         </a>
@@ -569,7 +614,7 @@ export default function PageEditor({ kind, initial, onSave, backHref, backLabel,
         </div>
 
         {/* Preview */}
-        <div className="rounded-lg border border-zinc-700 bg-zinc-800 p-3">
+        <div className={`${t.panel} p-3`}>
           {kind === "thank_you" && (
             <div className="mb-3 flex flex-wrap items-center gap-3 text-sm text-zinc-300">
               <label className="flex items-center gap-1.5">

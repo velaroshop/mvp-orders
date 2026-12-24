@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 
-interface DomainRow {
+export interface DomainRow {
   id: string;
   hostname: string;
   status: "pending" | "verified" | "active";
@@ -16,7 +16,7 @@ interface DomainRow {
   record: { name: string; value: string };
 }
 
-interface ConnectionInfo {
+export interface ConnectionInfo {
   dns: { type: "A" | "CNAME"; name: string; value: string } | null;
   vercelChallenge: { type: string; domain: string; value: string } | null;
 }
@@ -162,7 +162,7 @@ function FaviconField({ domain, onChange }: { domain: DomainRow; onChange: (url:
   );
 }
 
-interface RedirectRow {
+export interface RedirectRow {
   id: string;
   from_path: string;
   to_url: string;

@@ -6,6 +6,31 @@ import { useRouter } from "next/navigation";
 import { blockDef } from "@/lib/page-block-schemas";
 import { resetFooters } from "@/lib/footer-library-client";
 import { FieldsPanel } from "./FieldInputs";
+import { useUiVersion } from "@/lib/ui-version-context";
+
+// Look of the editor chrome. "classic" is what the editor always had; "next" is for organizations on the new interface (class names only).
+const LOOK = {
+  classic: {
+    back: "text-sm text-zinc-400 hover:text-zinc-200",
+    title: "text-2xl font-bold text-white",
+    unsaved: "text-xs text-amber-400",
+    del: "rounded-md border border-red-800 px-3 py-2 text-sm text-red-400 hover:bg-red-900/20",
+    save: "rounded-md bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50",
+    msgOk: "border-emerald-800 bg-emerald-900/20 text-emerald-300",
+    msgErr: "border-red-800 bg-red-900/20 text-red-400",
+    panel: "rounded-lg border border-zinc-700 bg-zinc-800",
+  },
+  next: {
+    back: "text-[13px] text-ui-t3 hover:text-ui-t1",
+    title: "text-[22px] font-bold text-ui-t1",
+    unsaved: "text-xs text-ui-amber-fg",
+    del: "rounded-[9px] bg-ui-red-bg px-3.5 py-2 text-[13px] font-semibold text-ui-red-fg hover:brightness-95",
+    save: "rounded-[9px] bg-ui-accent px-4 py-2 text-[13px] font-semibold text-white hover:bg-ui-accent-h disabled:opacity-50",
+    msgOk: "border-ui-green-fg/30 bg-ui-green-bg text-ui-green-fg",
+    msgErr: "border-ui-red-fg/30 bg-ui-red-bg text-ui-red-fg",
+    panel: "rounded-[14px] border border-ui-line bg-ui-surface",
+  },
+} as const;
 
 type Obj = Record<string, unknown>;
 
@@ -18,6 +43,7 @@ export interface FooterData {
 
 /** Settings of one footer of the library, with the live preview on the right (same renderer as the pages). */
 export default function FooterEditor({ initial }: { initial: FooterData }) {
+  const t = LOOK[useUiVersion() === "new" ? "next" : "classic"];
   const router = useRouter();
   const def = blockDef("footer");
   const [name, setName] = useState(initial.name);
@@ -93,29 +119,29 @@ export default function FooterEditor({ initial }: { initial: FooterData }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
-        <Link href="/admin/pages/footers" className="text-sm text-zinc-400 hover:text-zinc-200">
+        <Link href="/admin/pages/footers" className={t.back}>
           ← Footere
         </Link>
-        <h1 className="text-2xl font-bold text-white">Editează footerul</h1>
+        <h1 className={t.title}>Editează footerul</h1>
         <div className="ml-auto flex items-center gap-2">
-          {dirty && <span className="text-xs text-amber-400">Modificări nesalvate</span>}
-          <button type="button" onClick={remove} className="rounded-md border border-red-800 px-3 py-2 text-sm text-red-400 hover:bg-red-900/20">
+          {dirty && <span className={t.unsaved}>Modificări nesalvate</span>}
+          <button type="button" onClick={remove} className={t.del}>
             Șterge
           </button>
-          <button type="button" onClick={save} disabled={saving || !dirty} className="rounded-md bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50">
+          <button type="button" onClick={save} disabled={saving || !dirty} className={t.save}>
             {saving ? "Se salvează…" : "Salvează"}
           </button>
         </div>
       </div>
 
       {message && (
-        <div className={`rounded-md border p-3 text-sm ${message.type === "success" ? "border-emerald-800 bg-emerald-900/20 text-emerald-300" : "border-red-800 bg-red-900/20 text-red-400"}`}>
+        <div className={`rounded-md border p-3 text-sm ${message.type === "success" ? t.msgOk : t.msgErr}`}>
           {message.text}
         </div>
       )}
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_430px]">
-        <div className="space-y-4 rounded-lg border border-zinc-700 bg-zinc-800 p-4">
+        <div className={`space-y-4 ${t.panel} p-4`}>
           <div>
             <div className="mb-1 text-sm font-medium text-zinc-200">Nume (doar pentru tine)</div>
             <input

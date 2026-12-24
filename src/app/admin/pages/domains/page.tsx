@@ -1,13 +1,10 @@
 "use client";
 
-import ClassicSkin from "@/components/ui-new/ClassicSkin";
+import { useUiVersion } from "@/lib/ui-version-context";
 import DomainsClassic from "./DomainsClassic";
+import DomainsNew from "./DomainsNew";
 
-/** Domains: same page for both interfaces; the new one only gets the new colors for now. */
+/** Domains: the classic page is kept untouched; organizations on the new interface get the redesigned one. */
 export default function DomainsPage() {
-  return (
-    <ClassicSkin>
-      <DomainsClassic />
-    </ClassicSkin>
-  );
+  return useUiVersion() === "new" ? <DomainsNew /> : <DomainsClassic />;
 }

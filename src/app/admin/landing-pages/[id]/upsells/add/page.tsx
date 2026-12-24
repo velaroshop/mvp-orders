@@ -1,13 +1,10 @@
 "use client";
 
-import ClassicSkin from "@/components/ui-new/ClassicSkin";
+import { useUiVersion } from "@/lib/ui-version-context";
 import AddUpsellClassic from "./AddUpsellClassic";
+import AddUpsellNew from "./AddUpsellNew";
 
-/** AddUpsell: same page for both interfaces; the new one only gets the new colors for now. */
+/** Add upsell: the classic page is kept untouched; organizations on the new interface get the redesigned one. */
 export default function AddUpsellPage() {
-  return (
-    <ClassicSkin>
-      <AddUpsellClassic />
-    </ClassicSkin>
-  );
+  return useUiVersion() === "new" ? <AddUpsellNew /> : <AddUpsellClassic />;
 }

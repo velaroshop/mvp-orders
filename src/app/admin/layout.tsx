@@ -4,6 +4,7 @@ import { getUiVersion } from "@/lib/ui-version";
 import Sidebar from "./components/Sidebar";
 import Topbar from "./components/Topbar";
 import BillingBanner from "./components/BillingBanner";
+import NewShell from "./components/new-shell/NewShell";
 import { EMS_METADATA } from "@/lib/brand";
 import "./ui-new.css";
 
@@ -14,17 +15,21 @@ export default async function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  // The redesign is rolled out per organization. 'classic' pages are untouched; the tokens of the new interface only
-  // exist inside data-ui="new". The theme stays dark until every page is redesigned (the old pages are dark only).
+  // The redesign is rolled out per organization. 'classic' keeps the sidebar layout exactly as before; the tokens of the
+  // new interface only exist inside data-ui="new". The theme stays dark until every page is redesigned (the old pages are dark only).
   const session = await getServerSession(authOptions);
   const uiVersion = await getUiVersion(session?.user?.activeOrganizationId);
 
+  if (uiVersion === "new") {
+    return (
+      <div data-ui="new" data-theme="dark">
+        <NewShell banner={<BillingBanner />}>{children}</NewShell>
+      </div>
+    );
+  }
+
   return (
-    <div
-      className="flex min-h-screen bg-zinc-950"
-      data-ui={uiVersion}
-      data-theme={uiVersion === "new" ? "dark" : undefined}
-    >
+    <div className="flex min-h-screen bg-zinc-950" data-ui="classic">
       {/* Sidebar */}
       <Sidebar />
 

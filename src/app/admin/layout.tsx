@@ -1,17 +1,30 @@
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import { getUiVersion } from "@/lib/ui-version";
 import Sidebar from "./components/Sidebar";
 import Topbar from "./components/Topbar";
 import BillingBanner from "./components/BillingBanner";
 import { EMS_METADATA } from "@/lib/brand";
+import "./ui-new.css";
 
 export const metadata = EMS_METADATA;
 
-export default function AdminLayout({
+export default async function AdminLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  // The redesign is rolled out per organization. 'classic' pages are untouched; the tokens of the new interface only
+  // exist inside data-ui="new". The theme stays dark until every page is redesigned (the old pages are dark only).
+  const session = await getServerSession(authOptions);
+  const uiVersion = await getUiVersion(session?.user?.activeOrganizationId);
+
   return (
-    <div className="flex min-h-screen bg-zinc-950">
+    <div
+      className="flex min-h-screen bg-zinc-950"
+      data-ui={uiVersion}
+      data-theme={uiVersion === "new" ? "dark" : undefined}
+    >
       {/* Sidebar */}
       <Sidebar />
 

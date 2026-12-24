@@ -1,0 +1,30 @@
+/*
+ * Tokens of the redesigned admin interface. They only apply inside an element with data-ui="new",
+ * so the classic pages (hardcoded zinc classes) are never affected. Values come from the approved mockups.
+ * Light is the default set, dark is used with data-theme="dark" (the admin layout forces dark while old pages remain).
+ * Tailwind classes: bg-ui-surface, text-ui-t1, border-ui-line, bg-ui-green-bg text-ui-green-fg, and so on.
+ */
+[data-ui="new"] {
+  --ui-bg: #f5f6f8; --ui-surface: #ffffff; --ui-raised: #eef0f3; --ui-line: #e3e6ec; --ui-line2: #d3d7df;
+  --ui-t1: #14161a; --ui-t2: #3d4350; --ui-t3: #5d6472;
+  --ui-accent: #4f46e5; --ui-accent-h: #4338ca; --ui-accent-bg: #e9e8fc; --ui-accent-fg: #3730a3;
+  --ui-ok: #15803d; --ui-ok-h: #166534; --ui-danger: #dc2626; --ui-danger-h: #b91c1c; --ui-link: #1e4fa8;
+  --ui-purple-bg: #efe9fd; --ui-purple-fg: #5b21b6; --ui-blue-bg: #e3eefd; --ui-blue-fg: #1e4fa8;
+  --ui-green-bg: #dcf5e6; --ui-green-fg: #146c3a; --ui-cyan-bg: #dcf3f7; --ui-cyan-fg: #0e6272;
+  --ui-orange-bg: #fdebd9; --ui-orange-fg: #9a4a0a; --ui-red-bg: #fde3e3; --ui-red-fg: #a61b1b;
+  --ui-gray-bg: #ecedf1; --ui-gray-fg: #4b5260; --ui-amber-bg: #fdf0d2; --ui-amber-fg: #8a5200;
+  --ui-shadow: 0 12px 32px rgba(20, 22, 26, .14);
+  color-scheme: light;
+}
+[data-ui="new"][data-theme="dark"] {
+  --ui-bg: #0d0e11; --ui-surface: #15171c; --ui-raised: #1f2229; --ui-line: rgba(255, 255, 255, .08); --ui-line2: rgba(255, 255, 255, .16);
+  --ui-t1: #eef0f4; --ui-t2: #b4bac6; --ui-t3: #a1a1aa;
+  --ui-accent: #6366f1; --ui-accent-h: #7578f5; --ui-accent-bg: #2a2c5c; --ui-accent-fg: #c7c9ff;
+  --ui-ok: #16a34a; --ui-ok-h: #22b95a; --ui-danger: #dc2626; --ui-danger-h: #ef4444; --ui-link: #93c5fd;
+  --ui-purple-bg: #2b2347; --ui-purple-fg: #c4b5fd; --ui-blue-bg: #172a4a; --ui-blue-fg: #93c5fd;
+  --ui-green-bg: #12301f; --ui-green-fg: #6ee7a0; --ui-cyan-bg: #11333b; --ui-cyan-fg: #67e8f9;
+  --ui-orange-bg: #3a2411; --ui-orange-fg: #fdba74; --ui-red-bg: #3d1717; --ui-red-fg: #fca5a5;
+  --ui-gray-bg: #25282f; --ui-gray-fg: #b4bac6; --ui-amber-bg: #3a2c0c; --ui-amber-fg: #f5c26b;
+  --ui-shadow: 0 12px 32px rgba(0, 0, 0, .55);
+  color-scheme: dark;
+}

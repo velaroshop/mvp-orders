@@ -6,6 +6,41 @@
 }
 
 @theme inline {
+  /* Redesigned admin interface: the values are defined in admin/ui-new.css, under [data-ui="new"] */
+  --color-ui-bg: var(--ui-bg);
+  --color-ui-surface: var(--ui-surface);
+  --color-ui-raised: var(--ui-raised);
+  --color-ui-line: var(--ui-line);
+  --color-ui-line2: var(--ui-line2);
+  --color-ui-t1: var(--ui-t1);
+  --color-ui-t2: var(--ui-t2);
+  --color-ui-t3: var(--ui-t3);
+  --color-ui-accent: var(--ui-accent);
+  --color-ui-accent-h: var(--ui-accent-h);
+  --color-ui-accent-bg: var(--ui-accent-bg);
+  --color-ui-accent-fg: var(--ui-accent-fg);
+  --color-ui-ok: var(--ui-ok);
+  --color-ui-ok-h: var(--ui-ok-h);
+  --color-ui-danger: var(--ui-danger);
+  --color-ui-danger-h: var(--ui-danger-h);
+  --color-ui-link: var(--ui-link);
+  --color-ui-purple-bg: var(--ui-purple-bg);
+  --color-ui-purple-fg: var(--ui-purple-fg);
+  --color-ui-blue-bg: var(--ui-blue-bg);
+  --color-ui-blue-fg: var(--ui-blue-fg);
+  --color-ui-green-bg: var(--ui-green-bg);
+  --color-ui-green-fg: var(--ui-green-fg);
+  --color-ui-cyan-bg: var(--ui-cyan-bg);
+  --color-ui-cyan-fg: var(--ui-cyan-fg);
+  --color-ui-orange-bg: var(--ui-orange-bg);
+  --color-ui-orange-fg: var(--ui-orange-fg);
+  --color-ui-red-bg: var(--ui-red-bg);
+  --color-ui-red-fg: var(--ui-red-fg);
+  --color-ui-gray-bg: var(--ui-gray-bg);
+  --color-ui-gray-fg: var(--ui-gray-fg);
+  --color-ui-amber-bg: var(--ui-amber-bg);
+  --color-ui-amber-fg: var(--ui-amber-fg);
+  --shadow-ui: var(--ui-shadow);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);

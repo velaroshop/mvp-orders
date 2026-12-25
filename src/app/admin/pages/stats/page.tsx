@@ -1,13 +1,10 @@
 "use client";
 
-import ClassicSkin from "@/components/ui-new/ClassicSkin";
+import { useUiVersion } from "@/lib/ui-version-context";
 import StatsClassic from "./StatsClassic";
+import StatsNew from "./StatsNew";
 
-/** Stats: same page for both interfaces; the new one only gets the new colors for now. */
+/** Statistics: the classic page is kept untouched; organizations on the new interface get the redesigned one. */
 export default function StatsPage() {
-  return (
-    <ClassicSkin>
-      <StatsClassic />
-    </ClassicSkin>
-  );
+  return useUiVersion() === "new" ? <StatsNew /> : <StatsClassic />;
 }

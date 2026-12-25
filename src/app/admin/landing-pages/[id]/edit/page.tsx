@@ -1,13 +1,10 @@
 "use client";
 
-import ClassicSkin from "@/components/ui-new/ClassicSkin";
+import { useUiVersion } from "@/lib/ui-version-context";
 import EditLandingPageClassic from "./EditLandingPageClassic";
+import EditLandingPageNew from "./EditLandingPageNew";
 
-/** EditLandingPage: same page for both interfaces; the new one only gets the new colors for now. */
+/** Edit landing page: the classic form is kept untouched; organizations on the new interface get the redesigned one. */
 export default function EditLandingPagePage() {
-  return (
-    <ClassicSkin>
-      <EditLandingPageClassic />
-    </ClassicSkin>
-  );
+  return useUiVersion() === "new" ? <EditLandingPageNew /> : <EditLandingPageClassic />;
 }

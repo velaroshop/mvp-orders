@@ -5,6 +5,7 @@ import { createElement } from "react";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { UiVersionProvider } from "@/lib/ui-version-context";
 import StatsClassic from "../StatsClassic";
+import StatsNew from "../StatsNew";
 
 const counts = { visits: 100, formSeen: 40, started: 20, ordered: 5 };
 const ad = (code: string, name: string) => ({
@@ -57,5 +58,55 @@ describe("Statistics page", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Oprește/ }));
     expect(screen.getByText("Motiv Reclama Rea")).toBeTruthy();
     expect(screen.queryByText("Motiv Reclama Buna")).toBeNull();
+  });
+});
+
+describe("Statistics page, redesigned", () => {
+  const urls = () => (fetch as unknown as { mock: { calls: [string][] } }).mock.calls.map((c) => c[0]);
+
+  async function scenario(Comp: typeof StatsClassic) {
+    (fetch as unknown as { mockClear: () => void }).mockClear();
+    render(createElement(UiVersionProvider, { value: "new", children: createElement(Comp) }));
+    await screen.findByText("Pâlnia de conversie");
+    fireEvent.click(screen.getByRole("button", { name: "Ultimele 7 zile" }));
+    await screen.findByText("Cum se decide verdictul");
+    fireEvent.click(screen.getByRole("button", { name: "Ieri" }));
+    await waitFor(() => expect(urls().length).toBeGreaterThanOrEqual(3));
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "slimgel" } });
+    await waitFor(() => expect(urls().some((u) => u.includes("slug=slimgel"))).toBe(true));
+    fireEvent.click(screen.getByRole("button", { name: "Reîncarcă" }));
+    await waitFor(() => expect(urls().filter((u) => u.includes("slug=slimgel")).length).toBeGreaterThanOrEqual(2));
+    return urls();
+  }
+
+  it("asks for the same data as the classic page", async () => {
+    const a = await scenario(StatsClassic);
+    cleanup();
+    const b = await scenario(StatsNew);
+    expect(b).toEqual(a);
+  });
+
+  it("shows verdict columns, filters, campaigns, ads, funnel, tabbed tables, errors and the hours chart", async () => {
+    render(createElement(StatsNew));
+    await screen.findByText("Pâlnia de conversie");
+    expect(screen.getByText("Erori JavaScript")).toBeTruthy();
+    expect(screen.getByText("Vizite și comenzi pe ore (ora României)")).toBeTruthy();
+    // tabs of the tables: the page tab is first, then the others
+    fireEvent.click(screen.getByRole("tab", { name: "Pe zi" }));
+    expect(screen.getAllByText("2026-12-20").length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole("tab", { name: "Pe sursă" }));
+    expect(screen.getAllByText("facebook").length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole("button", { name: "Ultimele 7 zile" }));
+    await screen.findByText("Cum se decide verdictul");
+    expect(screen.getAllByText("Campanie 1").length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole("button", { name: "Reclame" }));
+    await waitFor(() => expect(screen.getAllByText("Reclama Buna").length).toBeGreaterThan(0));
+    fireEvent.click(screen.getByRole("button", { name: /^Oprește/ }));
+    expect(screen.getByText("Motiv Reclama Rea")).toBeTruthy();
+    expect(screen.queryByText("Motiv Reclama Buna")).toBeNull();
+    // choosing a single page hides the per-page tab and the ads analysis
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "slimgel" } });
+    await screen.findByText(/Analiza reclamelor e pe toate paginile odată/);
+    expect(screen.queryByRole("tab", { name: "Pe pagină" })).toBeNull();
   });
 });

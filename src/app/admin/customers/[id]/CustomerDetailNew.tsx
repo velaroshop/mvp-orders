@@ -603,7 +603,7 @@ export default function CustomerDetailNew() {
       )}
 
       {/* Five figures */}
-      <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 lg:grid-cols-5 [&>*]:shrink-0 [&>*]:basis-[44%] [&>*]:snap-start sm:[&>*]:basis-auto">
+      <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto sm:grid sm:grid-cols-3 sm:overflow-visible lg:grid-cols-5 [&>*]:shrink-0 [&>*]:basis-[44%] [&>*]:snap-start sm:[&>*]:basis-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {kpiCards.map((k) => (
           <UiCard key={k.label} className="px-4 py-3.5">
             <div className="flex items-center gap-1.5 text-[12.5px] text-ui-t3"><span aria-hidden="true">{k.icon}</span>{k.label}</div>

@@ -1,0 +1,29 @@
+{
+  "name": "EMS | Ecom Made Simple",
+  "short_name": "EMS",
+  "description": "Administrare comenzi, parțiale și clienți.",
+  "start_url": "/admin/orders",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0d0e11",
+  "theme_color": "#0d0e11",
+  "lang": "ro",
+  "icons": [
+    {
+      "src": "/brand/ems-icon-128.png",
+      "sizes": "128x128",
+      "type": "image/png"
+    },
+    {
+      "src": "/brand/ems-apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "/brand/ems-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

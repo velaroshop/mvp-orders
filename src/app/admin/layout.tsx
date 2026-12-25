@@ -6,10 +6,11 @@ import Topbar from "./components/Topbar";
 import BillingBanner from "./components/BillingBanner";
 import NewShell from "./components/new-shell/NewShell";
 import { UiVersionProvider } from "@/lib/ui-version-context";
-import { EMS_METADATA } from "@/lib/brand";
+import { EMS_APP_METADATA, EMS_METADATA, EMS_VIEWPORT } from "@/lib/brand";
 import "./ui-new.css";
 
-export const metadata = EMS_METADATA;
+export const metadata = { ...EMS_METADATA, ...EMS_APP_METADATA };
+export const viewport = EMS_VIEWPORT;
 
 export default async function AdminLayout({
   children,

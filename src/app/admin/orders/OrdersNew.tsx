@@ -2023,7 +2023,7 @@ export default function OrdersNew() {
         </div>
 
         {/* KPI card + orders by status + revenue chart: a row on phones that scrolls sideways, three columns on desktop */}
-        <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 md:mx-0 md:grid md:grid-cols-[1.1fr_1fr_1.2fr] md:gap-4 md:overflow-visible md:px-0 md:pb-0 [&>*]:shrink-0 [&>*]:basis-[90%] [&>*]:snap-start md:[&>*]:basis-auto">
+        <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1 md:grid md:grid-cols-[1.1fr_1fr_1.2fr] md:gap-4 md:overflow-visible md:pb-0 [&>*]:shrink-0 [&>*]:basis-[90%] [&>*]:snap-start md:[&>*]:basis-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <UiCard className="flex min-w-0 flex-col gap-3.5 p-5">
             <UiSegmented<QuickFilter>
               fill
@@ -2039,14 +2039,14 @@ export default function OrdersNew() {
                 { value: "all", label: "Tot" },
               ]}
             />
-            <div className="grid grid-cols-[1fr_1fr_auto] items-end gap-2">
+            <div className="grid grid-cols-2 items-end gap-2">
               <UiField label="De la">
                 <UiInput type="date" value={filterStartDate} onChange={(e) => setFilterStartDate(e.target.value)} className="min-w-0 !h-[34px] !text-[12.5px]" />
               </UiField>
               <UiField label="Până la">
                 <UiInput type="date" value={filterEndDate} onChange={(e) => setFilterEndDate(e.target.value)} className="min-w-0 !h-[34px] !text-[12.5px]" />
               </UiField>
-              <UiButton variant="primary" size="sm" onClick={handleApplyFilters} className="!h-[34px]">Aplică</UiButton>
+              <UiButton variant="primary" size="sm" onClick={handleApplyFilters} className="col-span-2 !h-[38px] w-full">Aplică</UiButton>
             </div>
 
             {statsLoading ? (

@@ -405,7 +405,7 @@ export default function PartialsNew() {
     <div className="mx-auto max-w-7xl space-y-5 overflow-x-hidden">
       {header(`${totalCount.toLocaleString("ro-RO")} total${selectedStatuses.length > 0 ? ` · ${partialOrders.length} filtrate` : ""}`, true)}
 
-      <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 md:mx-0 md:grid md:grid-cols-3 md:gap-4 md:overflow-visible md:px-0 md:pb-0 [&>*]:shrink-0 [&>*]:basis-[88%] [&>*]:snap-start md:[&>*]:basis-auto">
+      <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1 md:grid md:grid-cols-3 md:gap-4 md:overflow-visible md:pb-0 [&>*]:shrink-0 [&>*]:basis-[88%] [&>*]:snap-start md:[&>*]:basis-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <PartialCardsNew period={period} isOwner={isOwner} />
       </div>
 

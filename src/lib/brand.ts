@@ -15,3 +15,14 @@ export const EMS_METADATA: Pick<Metadata, "title" | "icons"> = {
     apple: `/brand/ems-apple-touch-icon.png${V}`,
   },
 };
+
+/**
+ * "Add to Home Screen": the admin opens without the browser's address bar and buttons, like an app.
+ * The manifest is a file in /public (a path with a dot skips the middleware, so it is served without signing in).
+ */
+export const EMS_APP_METADATA: Pick<Metadata, "manifest" | "appleWebApp"> = {
+  manifest: "/ems-admin.webmanifest",
+  appleWebApp: { capable: true, title: "EMS", statusBarStyle: "black" },
+};
+
+export const EMS_VIEWPORT = { themeColor: "#0d0e11", viewportFit: "cover" as const };

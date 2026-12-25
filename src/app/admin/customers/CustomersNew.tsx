@@ -179,7 +179,7 @@ function CustomersPageContent() {
       <PageHeader />
 
       {/* Summary cards (unfiltered counts, they do not change with the filters below); a row that scrolls sideways on phones */}
-      <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 [&>*]:shrink-0 [&>*]:basis-[78%] [&>*]:snap-start sm:[&>*]:basis-auto">
+      <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto sm:grid sm:grid-cols-3 sm:overflow-visible [&>*]:shrink-0 [&>*]:basis-[78%] [&>*]:snap-start sm:[&>*]:basis-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {[
           { label: "Total clienți", value: counts ? counts.all : totalCustomers, icon: <Users className="h-5 w-5" />, cls: "bg-ui-blue-bg text-ui-blue-fg" },
           { label: "Pe blacklist", value: counts ? counts.blacklisted : "-", icon: <Ban className="h-5 w-5" />, cls: "bg-ui-red-bg text-ui-red-fg" },

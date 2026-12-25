@@ -219,7 +219,7 @@ export default function StatsNew() {
             <p className="text-[12.5px] text-ui-t3">„Au început” = au atins un câmp al formularului. „Comenzi” = comenzi trimise din pagină, inclusiv cele de test (marchează-le cu <code className="font-mono text-ui-t2">?notrack=1</code> ca să nu apară).</p>
           </UiCard>
 
-          <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 lg:grid-cols-5 [&>*]:shrink-0 [&>*]:basis-[44%] [&>*]:snap-start sm:[&>*]:basis-auto">
+          <div className="flex snap-x gap-3 overflow-x-auto sm:grid sm:grid-cols-3 sm:overflow-visible lg:grid-cols-5 [&>*]:shrink-0 [&>*]:basis-[44%] [&>*]:snap-start sm:[&>*]:basis-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {[
               { label: "Prima afișare (mediană)", value: seconds(stats.speed.fcpMedianMs) },
               { label: "Formular vizibil după (mediană)", value: seconds(stats.speed.formMedianMs) },

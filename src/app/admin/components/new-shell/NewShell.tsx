@@ -43,6 +43,16 @@ export default function NewShell({ children, banner }: { children: React.ReactNo
   const { theme, canChoose: canChooseTheme, setTheme } = useUiTheme();
   const [themeError, setThemeError] = useState<string | null>(null);
   const toggleTheme = async () => { setThemeError(await setTheme(theme === "dark" ? "light" : "dark")); };
+  const themeLabel = theme === "dark" ? "Temă luminoasă" : "Temă întunecată";
+  const themeButton = canChooseTheme ? (
+    <div className="relative shrink-0">
+      <button type="button" onClick={toggleTheme} aria-label={themeLabel} title={themeLabel}
+        className="grid h-9 w-9 place-items-center rounded-full text-ui-t2 transition-colors hover:bg-ui-raised hover:text-ui-t1">
+        {theme === "dark" ? <Sun className="h-[18px] w-[18px]" aria-hidden="true" /> : <Moon className="h-[18px] w-[18px]" aria-hidden="true" />}
+      </button>
+      {themeError && <p role="alert" className="absolute right-0 top-full z-50 mt-1.5 w-56 rounded-lg border border-ui-line bg-ui-surface p-2 text-[12px] text-ui-red-fg shadow-ui">{themeError}</p>}
+    </div>
+  ) : null;
   // Shortcuts of the bottom bar chosen by this user (null = the defaults of the role)
   const [savedTabs, setSavedTabs] = useState<string[] | null>(null);
   const [tabsOpen, setTabsOpen] = useState(false);
@@ -213,6 +223,7 @@ export default function NewShell({ children, banner }: { children: React.ReactNo
 
         {devMode && <UiBadge tone="amber" dot className="mr-2">DEV MODE</UiBadge>}
 
+        {themeButton}
         <div className="relative">
           <button type="button" aria-expanded={userOpen} aria-haspopup="true" aria-label="Contul meu" onClick={() => { setUserOpen(!userOpen); setOpenGroup(null); setOrgListOpen(false); }}
             className="relative grid h-9 w-9 place-items-center rounded-full bg-ui-accent text-xs font-bold text-white transition-colors hover:bg-ui-accent-h">
@@ -267,12 +278,6 @@ export default function NewShell({ children, banner }: { children: React.ReactNo
                     )}
                   </>
                 )}
-                {canChooseTheme && (
-                  <button type="button" onClick={toggleTheme} className={`${linkBase} w-full text-ui-t2 hover:bg-ui-raised hover:text-ui-t1`}>
-                    {theme === "dark" ? <Sun className="h-4 w-4" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />}{theme === "dark" ? "Temă luminoasă" : "Temă întunecată"}
-                  </button>
-                )}
-                {themeError && <p role="alert" className="px-2.5 py-1 text-[12px] text-ui-red-fg">{themeError}</p>}
                 <button type="button" onClick={() => { setPwOpen(true); setUserOpen(false); }} className={`${linkBase} w-full text-ui-t2 hover:bg-ui-raised hover:text-ui-t1`}>
                   <KeyRound className="h-4 w-4" aria-hidden="true" />Schimbă parola
                 </button>
@@ -293,17 +298,16 @@ export default function NewShell({ children, banner }: { children: React.ReactNo
           <p className="truncate text-[11px] text-ui-t3">{orgName}</p>
         </div>
         {devMode && <UiBadge tone="amber" dot>DEV</UiBadge>}
+        {themeButton}
         <button type="button" onClick={() => setSheetOpen(true)} aria-label="Contul meu și meniul" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-ui-accent text-xs font-bold text-white">{initials}</button>
       </header>
 
       {/* ===== Page ===== */}
       <main className="min-w-0 overflow-x-hidden px-4 py-5 lg:px-8 lg:py-6">
         {banner}
-        <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-[13.5px] font-semibold text-ui-t1">{getGreeting(userName)}</p>
-            <p className="mt-0.5 max-w-xl text-xs italic text-ui-green-fg">{message}</p>
-          </div>
+        <div className="mb-5 text-center">
+          <p className="text-[13.5px] font-semibold text-ui-t1">{getGreeting(userName)}</p>
+          <p className="mx-auto mt-0.5 max-w-xl text-xs italic text-ui-green-fg">{message}</p>
         </div>
         {children}
       </main>
@@ -384,12 +388,6 @@ export default function NewShell({ children, banner }: { children: React.ReactNo
                 </div>
               )}
               <button type="button" onClick={() => { setTabsOpen(true); setSheetOpen(false); }} className="flex min-h-[44px] items-center gap-2.5 rounded-lg px-2 text-[14px] text-ui-t2"><SlidersHorizontal className="h-[18px] w-[18px]" aria-hidden="true" />Personalizează scurtăturile</button>
-              {canChooseTheme && (
-                <button type="button" onClick={toggleTheme} className="flex min-h-[44px] items-center gap-2.5 rounded-lg px-2 text-[14px] text-ui-t2">
-                  {theme === "dark" ? <Sun className="h-[18px] w-[18px]" aria-hidden="true" /> : <Moon className="h-[18px] w-[18px]" aria-hidden="true" />}{theme === "dark" ? "Temă luminoasă" : "Temă întunecată"}
-                </button>
-              )}
-              {themeError && <p role="alert" className="px-2 text-[12px] text-ui-red-fg">{themeError}</p>}
               <button type="button" onClick={() => { setPwOpen(true); setSheetOpen(false); }} className="flex min-h-[44px] items-center gap-2.5 rounded-lg px-2 text-[14px] text-ui-t2"><KeyRound className="h-[18px] w-[18px]" aria-hidden="true" />Schimbă parola</button>
               <button type="button" onClick={() => signOut({ callbackUrl: "/auth/signin" })} className="flex min-h-[44px] items-center gap-2.5 rounded-lg px-2 text-[14px] text-ui-red-fg"><LogOut className="h-[18px] w-[18px]" aria-hidden="true" />Deconectare</button>
             </div>

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createElement } from "react";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ThemeScope } from "@/lib/ui-theme-context";
 import { parseTheme } from "@/lib/ui-theme";
 
@@ -22,7 +22,6 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 async function mount(canChoose: boolean) {
   const { default: NewShell } = await import("../NewShell");
   const view = render(createElement(ThemeScope, { initial: "dark", canChoose }, createElement(NewShell, null, createElement("div", null, "PAGINA"))));
-  fireEvent.click(within(screen.getByRole("navigation", { name: "Navigare rapidă" })).getByRole("button", { name: /Meniu/ }));
   return view;
 }
 
@@ -36,7 +35,7 @@ describe("Theme", () => {
   it("does not offer the switch to users who cannot choose", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({}) })));
     await mount(false);
-    expect(screen.queryByText("Temă luminoasă")).toBeNull();
+    expect(screen.queryByLabelText("Temă luminoasă")).toBeNull();
   });
 
   it("switches to light, saves it, and takes it back when saving fails", async () => {
@@ -45,12 +44,12 @@ describe("Theme", () => {
     vi.stubGlobal("fetch", fetchMock);
     const { container } = await mount(true);
     expect(container.querySelector('[data-ui="new"]')?.getAttribute("data-theme")).toBe("dark");
-    fireEvent.click(screen.getAllByText("Temă luminoasă")[0]);
+    fireEvent.click(screen.getAllByLabelText("Temă luminoasă")[0]);
     await waitFor(() => expect(container.querySelector('[data-ui="new"]')?.getAttribute("data-theme")).toBe("light"));
     expect(fetchMock).toHaveBeenCalledWith("/api/user/theme", expect.objectContaining({ method: "PUT", body: JSON.stringify({ theme: "light" }) }));
 
     fetchMock.mockImplementation(async () => ({ ok: false, json: async () => ({ error: "Nu merge" }) }) as never);
-    fireEvent.click(screen.getAllByText("Temă întunecată")[0]);
+    fireEvent.click(screen.getAllByLabelText("Temă întunecată")[0]);
     await waitFor(() => expect(screen.getAllByText("Nu merge").length).toBeGreaterThan(0));
     expect(container.querySelector('[data-ui="new"]')?.getAttribute("data-theme")).toBe("light");
   });

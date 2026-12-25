@@ -353,6 +353,19 @@ export default function ConfirmOrderModalNew({
       }
     >
       <div className="space-y-3">
+        {(!formData.postalCode.trim() || detailsTooLong) && (
+          <UiBanner tone="warning">
+            <span className="flex items-start gap-2">
+              <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>
+                <span className="font-semibold">Probleme:</span>
+                {!formData.postalCode.trim() && " Cod poștal lipsă."}
+                {detailsTooLong && " Detalii adresă prea lungi (max 30 caractere)."}
+              </span>
+            </span>
+          </UiBanner>
+        )}
+
         {duplicateInfo && duplicateInfo.count > 0 && (
           <UiBanner tone="warning">
             <span className="flex items-center gap-2">
@@ -367,8 +380,9 @@ export default function ConfirmOrderModalNew({
 
         <form id={formId} onSubmit={handleSubmit}>
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-            {/* Left column: customer */}
-            <div className="space-y-3">
+            {/* Left column: customer. On wide screens it scrolls on its own, the right column sets the height */}
+            <div className="relative md:min-h-[420px]">
+            <div className="space-y-3 md:absolute md:inset-0 md:overflow-y-auto md:pr-2">
               {sectionTitle(
                 <User className="h-4 w-4" />,
                 order.customerId ? (
@@ -439,25 +453,27 @@ export default function ConfirmOrderModalNew({
 
               {/* Scheduling */}
               <div className="border-t border-ui-line pt-3">
-                <h3 className="mb-2 text-sm font-bold text-ui-t1">Programare</h3>
-                <UiField label="Data programării (opțional)" hint="Lasă gol pentru confirmare imediată (maxim 10 zile în față)">
-                  <UiInput
-                    type="date"
-                    value={formData.scheduledDate}
-                    disabled={readOnly}
-                    onChange={(e) => setFormData({ ...formData, scheduledDate: e.target.value })}
-                    min={(() => {
-                      const tomorrow = new Date();
-                      tomorrow.setDate(tomorrow.getDate() + 1);
-                      return tomorrow.toISOString().split("T")[0];
-                    })()}
-                    max={(() => {
-                      const maxDate = new Date();
-                      maxDate.setDate(maxDate.getDate() + 10);
-                      return maxDate.toISOString().split("T")[0];
-                    })()}
-                  />
-                </UiField>
+                <div className="grid grid-cols-2 items-end gap-2" title="Lasă gol pentru confirmare imediată (maxim 10 zile în față)">
+                  <h3 className="pb-2 text-sm font-bold text-ui-t1">Programare</h3>
+                  <UiField label="Data programării (opțional)">
+                    <UiInput
+                      type="date"
+                      value={formData.scheduledDate}
+                      disabled={readOnly}
+                      onChange={(e) => setFormData({ ...formData, scheduledDate: e.target.value })}
+                      min={(() => {
+                        const tomorrow = new Date();
+                        tomorrow.setDate(tomorrow.getDate() + 1);
+                        return tomorrow.toISOString().split("T")[0];
+                      })()}
+                      max={(() => {
+                        const maxDate = new Date();
+                        maxDate.setDate(maxDate.getDate() + 10);
+                        return maxDate.toISOString().split("T")[0];
+                      })()}
+                    />
+                  </UiField>
+                </div>
               </div>
 
               {/* Order summary */}
@@ -466,10 +482,9 @@ export default function ConfirmOrderModalNew({
                 <div className="rounded-xl bg-ui-raised p-3">
                   <div className="border-b border-ui-line pb-2">
                     <div className="flex items-start justify-between">
-                      <div className="min-w-0 flex-1">
-                        <p className="mb-0.5 truncate text-xs font-medium text-ui-t1">{order.productName || "Produs"}</p>
-                        <p className="text-xs text-ui-t3">SKU: {order.productSku || "N/A"} | Qty: {order.productQuantity || 1}</p>
-                      </div>
+                      <p className="min-w-0 flex-1 truncate text-xs font-medium text-ui-t1">
+                        {order.productName || "Produs"} ({order.productSku || "N/A"}) x {order.productQuantity || 1}
+                      </p>
                       <p className="ml-2 text-xs font-medium text-ui-t1">{order.subtotal.toFixed(2)} RON</p>
                     </div>
                   </div>
@@ -561,6 +576,7 @@ export default function ConfirmOrderModalNew({
                   </UiField>
                 </div>
               </div>
+            </div>
             </div>
 
             {/* Right column: shipping address */}
@@ -738,19 +754,6 @@ export default function ConfirmOrderModalNew({
             <UiBanner tone="error" className="mt-3">
               <p className="font-semibold">Eroare</p>
               <p className="mt-0.5">{submitError}</p>
-            </UiBanner>
-          )}
-
-          {(!formData.postalCode.trim() || detailsTooLong) && (
-            <UiBanner tone="warning" className="mt-3">
-              <span className="flex items-start gap-2">
-                <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>
-                  <span className="font-semibold">Probleme:</span>
-                  {!formData.postalCode.trim() && " Cod poștal lipsă."}
-                  {detailsTooLong && " Detalii adresă prea lungi (max 30 caractere)."}
-                </span>
-              </span>
             </UiBanner>
           )}
         </form>

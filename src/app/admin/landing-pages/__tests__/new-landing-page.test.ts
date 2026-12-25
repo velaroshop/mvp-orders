@@ -64,7 +64,7 @@ async function scenario(mod: string, submitName: RegExp) {
   fireEvent.click(boxes[1]); // free shipping offer 2
   fireEvent.click(boxes[4]); // client side tracking
   fireEvent.click(screen.getByRole("button", { name: /^REDUCERE \d+ LEI$/ }));
-  fireEvent.change(screen.getAllByPlaceholderText("Lasă gol pentru a folosi setările magazinului.")[0], { target: { value: "123456" } });
+  fireEvent.change(screen.getAllByPlaceholderText("ex. 123456789012345")[0], { target: { value: "123456" } });
 
   fireEvent.click(screen.getByRole("button", { name: submitName }));
   await waitFor(() => expect(reqs.filter((r) => r[0] === "POST").length).toBe(1));

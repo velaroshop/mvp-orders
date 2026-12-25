@@ -1051,7 +1051,7 @@ export default function EditLandingPageClassic() {
                   value={formData.fb_pixel_id || ""}
                   onChange={(e) => setFormData({ ...formData, fb_pixel_id: e.target.value })}
                   className="input max-w-md"
-                  placeholder="Lasă gol pentru a folosi setările magazinului."
+                  placeholder="ex. 123456789012345"
                 />
                 <p className="text-xs text-zinc-500 mt-1">
                   ID-ul Pixel-ului Facebook pentru urmărire.
@@ -1068,7 +1068,7 @@ export default function EditLandingPageClassic() {
                   value={formData.fb_conversion_token || ""}
                   onChange={(e) => setFormData({ ...formData, fb_conversion_token: e.target.value })}
                   className="input max-w-md"
-                  placeholder="Lasă gol pentru a folosi setările magazinului."
+                  placeholder="Token-ul din Events Manager (începe cu EAA…)"
                 />
                 <p className="text-xs text-zinc-500 mt-1">
                   Token-ul API de conversii Facebook.

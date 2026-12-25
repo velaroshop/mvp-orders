@@ -721,10 +721,10 @@ export default function EditLandingPageNew() {
             <UiCard className="scroll-mt-20 space-y-4 p-5" id="lp-track">
               <h2 className="text-[15px] font-bold text-ui-t1">Urmărire conversii</h2>
               <UiField label="Facebook Pixel ID" hint="ID-ul Pixel-ului Facebook pentru urmărire." className="max-w-md">
-                <UiInput type="text" value={formData.fb_pixel_id || ""} onChange={(e) => setFormData({ ...formData, fb_pixel_id: e.target.value })} placeholder="Lasă gol pentru a folosi setările magazinului." />
+                <UiInput type="text" value={formData.fb_pixel_id || ""} onChange={(e) => setFormData({ ...formData, fb_pixel_id: e.target.value })} placeholder="ex. 123456789012345" />
               </UiField>
               <UiField label="Conversion API Token" hint="Token-ul API de conversii Facebook." className="max-w-md">
-                <UiInput type="password" autoComplete="new-password" value={formData.fb_conversion_token || ""} onChange={(e) => setFormData({ ...formData, fb_conversion_token: e.target.value })} placeholder="Lasă gol pentru a folosi setările magazinului." />
+                <UiInput type="password" autoComplete="new-password" value={formData.fb_conversion_token || ""} onChange={(e) => setFormData({ ...formData, fb_conversion_token: e.target.value })} placeholder="Token-ul din Events Manager (începe cu EAA…)" />
               </UiField>
               <div>
                 <UiSwitch checked={formData.client_side_tracking} onChange={(c) => setFormData({ ...formData, client_side_tracking: c })}>

@@ -16,6 +16,15 @@ vi.mock("../../components/ConfirmPartialOrderModal", () => ({
       : null,
 }));
 
+vi.mock("../../components/new-order-modals/ConfirmPartialOrderModalNew", () => ({
+  default: ({ isOpen, onConfirm, onStatusChange }: { isOpen: boolean; onConfirm: (d: object) => void; onStatusChange: (s: string) => void }) =>
+    isOpen
+      ? createElement("div", null,
+          createElement("button", { onClick: () => onConfirm({ fullName: "Ion" }) }, "stub-confirm"),
+          createElement("button", { onClick: () => onStatusChange("duplicate") }, "stub-status"))
+      : null,
+}));
+
 type Req = [string, string, unknown];
 let reqs: Req[] = [];
 

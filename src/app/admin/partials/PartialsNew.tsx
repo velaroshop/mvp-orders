@@ -4,7 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { Check, ChevronDown, Hourglass, Filter, RefreshCw, Search } from "lucide-react";
 import type { PartialOrder, PartialOrderStatus } from "@/lib/types";
-import ConfirmPartialOrderModal, { type ConfirmPartialData } from "../components/ConfirmPartialOrderModal";
+import { type ConfirmPartialData } from "../components/ConfirmPartialOrderModal";
+import ConfirmPartialOrderModal from "../components/new-order-modals/ConfirmPartialOrderModalNew";
 import PartialCardsNew from "./PartialCardsNew";
 import UiPagination from "@/components/ui-new/Pagination";
 import UiSegmented from "@/components/ui-new/Segmented";
@@ -621,19 +622,17 @@ export default function PartialsNew() {
         </>
       )}
 
-      {/* Confirm Modal: the long order-confirmation form keeps its layout and gets the new colors for now */}
-      <div className="classic-skin">
-        <ConfirmPartialOrderModal
-          isOpen={isModalOpen}
-          onClose={() => { setIsModalOpen(false); setSelectedPartial(null); }}
-          onConfirm={handleModalConfirm}
-          onStatusChange={handleModalStatusChange}
-          onPhoneSaved={() => fetchPartialOrders(true)}
-          statusLabel={selectedPartial ? partialStatusLabel(selectedPartial.status) : undefined}
-          partialOrder={selectedPartial}
-          isConfirming={confirmingId === selectedPartial?.id}
-        />
-      </div>
+      {/* Confirmation window of a partial order */}
+      <ConfirmPartialOrderModal
+        isOpen={isModalOpen}
+        onClose={() => { setIsModalOpen(false); setSelectedPartial(null); }}
+        onConfirm={handleModalConfirm}
+        onStatusChange={handleModalStatusChange}
+        onPhoneSaved={() => fetchPartialOrders(true)}
+        statusLabel={selectedPartial ? partialStatusLabel(selectedPartial.status) : undefined}
+        partialOrder={selectedPartial}
+        isConfirming={confirmingId === selectedPartial?.id}
+      />
 
       <UiToast isOpen={toast.isOpen} onClose={closeToast} type="error" message={toast.message} />
     </div>

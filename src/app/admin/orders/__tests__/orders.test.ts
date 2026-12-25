@@ -8,6 +8,7 @@ vi.mock("next-auth/react", () => ({
 }));
 // Chart measures the screen; the order windows are shared with other pages: small stand-ins drive the page callbacks
 vi.mock("../../components/CompactRevenueChart", () => ({ default: () => createElement("div", null, "chart") }));
+vi.mock("../RevenueCompareCardNew", () => ({ default: () => createElement("div", null, "chart") }));
 const stub = (name: string, label: string, call: (p: Record<string, (...a: unknown[]) => unknown>) => unknown) => ({
   default: (p: Record<string, unknown>) => (p.isOpen ? createElement("button", { onClick: () => call(p as never) }, label) : null),
   __name: name,
@@ -77,7 +78,7 @@ async function scenario(mod: string) {
   const { default: Page } = await import(mod);
   const { container } = render(createElement(Page));
   await screen.findAllByText("Client o1");
-  await screen.findByText("1234.50", { exact: false });
+  await screen.findByText(/1\.234,50|1234\.50/);
   const sent = (method: string, url: string) => reqs.some((r) => r[0] === method && r[1] === url);
   // the new page also renders phone cards after the table, so the i-th order's button is the i-th one on both pages
   const menu = (i: number) => fireEvent.click(screen.getAllByTitle("Acțiuni")[i]);
@@ -146,12 +147,12 @@ async function scenario(mod: string) {
   fireEvent.change(screen.getByPlaceholderText(/Caută după ID/), { target: { value: "ion" } });
   await waitFor(() => expect(reqs.some((r) => r[1].includes("q=ion"))).toBe(true), { timeout: 2000 });
   fireEvent.click(container.querySelector(".status-filter-dropdown button")!);
-  fireEvent.click(screen.getByLabelText("Coadă"));
+  fireEvent.click(screen.getByLabelText(/^Coadă/));
   await waitFor(() => expect(reqs.some((r) => r[1].includes("statuses=queue"))).toBe(true));
   fireEvent.click(container.querySelector(".product-filter-dropdown button")!);
   fireEvent.click(screen.getByLabelText(/Produs Unu/));
   await waitFor(() => expect(reqs.some((r) => r[1].includes("products=SKU1"))).toBe(true));
-  fireEvent.click(screen.getByRole("button", { name: /Următor/ }));
+  fireEvent.click(screen.getByRole("button", { name: /Următor|Înainte/ }));
   await waitFor(() => expect(reqs.some((r) => r[1].includes("offset=25"))).toBe(true));
   return reqs;
 }

@@ -16,10 +16,10 @@ import type { ChangeOrderData } from "../components/ChangeOrderModal";
 import WhatsAppIcon from "../components/WhatsAppIcon";
 import { type WhatsAppInfo } from "../components/WhatsAppInfoModal";
 import WhatsAppInfoModal from "../components/new-order-modals/WhatsAppInfoModalNew";
-import CompactRevenueChart from "../components/CompactRevenueChart";
+import RevenueCompareCardNew from "./RevenueCompareCardNew";
 
 import { replyHasMedia, replyMediaKinds } from "../components/WhatsAppMediaList";
-import { ChevronDown, FlaskConical, Image as ImageIcon, Mic, Package, RefreshCw, Search, SlidersHorizontal, Trash2, X, Zap } from "lucide-react";
+import { Banknote, Check, ChevronDown, ChevronLeft, ChevronRight, FlaskConical, Image as ImageIcon, ListFilter, Mic, Package, RotateCw, Search, ShoppingCart, Trash2, TrendingUp, Truck, X, Zap } from "lucide-react";
 import UiBadge, { type UiTone } from "@/components/ui-new/Badge";
 import UiButton from "@/components/ui-new/Button";
 import UiCard from "@/components/ui-new/Card";
@@ -87,6 +87,21 @@ const TRACKING_LABEL: Record<string, string> = {
 const NOTE_TONE: Record<string, UiTone> = {
   OK: "green", "TRY 1": "amber", "TRY 2": "orange", "TRY 3": "red", ANULEAZA: "red", "NR. INCORECT": "red", DUPLICAT: "purple",
 };
+
+const money = (n: number) => n.toLocaleString("ro-RO", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** Page buttons: first, last, and the pages around the current one */
+function pageNumbers(current: number, total: number): (number | "…")[] {
+  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+  const set = new Set([1, total, current - 1, current, current + 1].filter((n) => n >= 1 && n <= total));
+  const sorted = Array.from(set).sort((a, b) => a - b);
+  const out: (number | "…")[] = [];
+  sorted.forEach((n, i) => {
+    if (i > 0 && n - sorted[i - 1] > 1) out.push("…");
+    out.push(n);
+  });
+  return out;
+}
 
 function trafficLabel(order: Order): string {
   // Determine traffic source
@@ -1603,7 +1618,7 @@ export default function OrdersNew() {
     o.status === "queue" || o.status === "testing" || o.status === "confirmed" || o.status === "cancelled" || o.status === "sync_error" || confirming === o.id;
 
   const confirmLabel = (o: Order) =>
-    confirming === o.id ? "..." : o.status === "confirmed" ? "✓" : o.status === "queue" ? "COADĂ" : o.status === "testing" ? "🧪" : o.status === "cancelled" ? "✕" : o.status === "sync_error" ? "⚠" : o.status === "scheduled" ? "ACUM" : "CONFIRMĂ";
+    confirming === o.id ? "..." : o.status === "confirmed" ? "Confirmată" : o.status === "queue" ? "În coadă" : o.status === "testing" ? "Testare" : o.status === "cancelled" ? "Anulată" : o.status === "sync_error" ? "Eroare" : o.status === "scheduled" ? "Confirmă acum" : "Confirmă";
 
   const confirmTitle = (o: Order) =>
     o.status === "confirmed" ? "✓ CONFIRMATĂ" : o.status === "queue" ? "COADĂ" : o.status === "testing" ? "TESTARE" : o.status === "cancelled" ? "ANULATĂ" : o.status === "sync_error" ? "EROARE SYNC" : o.status === "scheduled" ? "CONFIRMĂ ACUM" : "CONFIRMĂ";
@@ -1633,16 +1648,17 @@ export default function OrdersNew() {
     return items;
   };
 
-  const actionsCell = (order: Order) => (
-    <div className="flex flex-col items-start gap-1.5" onClick={(e) => e.stopPropagation()}>
+  const actionsCell = (order: Order, row = false) => (
+    <div className={row ? "flex w-full items-center gap-2" : "ml-auto flex w-32 flex-col gap-1.5"} onClick={(e) => e.stopPropagation()}>
       <UiButton
         size="sm"
-        variant={order.status === "scheduled" ? "success" : "primary"}
+        variant={confirmDisabled(order) || order.status === "scheduled" ? "secondary" : "success"}
         onClick={() => handleActionClick(order.id, "confirm")}
         disabled={confirmDisabled(order)}
         title={confirmTitle(order)}
-        className="!h-7 !px-2.5 !text-[11px] uppercase tracking-wide"
+        className={row ? "!h-10 flex-1 !text-[13.5px]" : "w-full"}
       >
+        {!confirmDisabled(order) && order.status !== "scheduled" && <Check className="h-4 w-4" aria-hidden="true" />}
         {confirmLabel(order)}
       </UiButton>
 
@@ -1652,7 +1668,7 @@ export default function OrdersNew() {
           title="Acțiuni"
           aria-haspopup="menu"
           aria-expanded={openDropdown === order.id}
-          className="!h-7 !px-2.5 !text-[11px]"
+          className={row ? "!h-10 !px-3.5 !text-[13.5px]" : "w-full"}
           onClick={(e) => {
             if (openDropdown === order.id) {
               setOpenDropdown(null);
@@ -1713,7 +1729,8 @@ export default function OrdersNew() {
           title="Click pentru detalii tracking"
         >
           <UiBadge tone={TRACKING_TONE[order.trackingStatus ?? ""] ?? "purple"} className="!h-5 !px-2 !text-[10px] uppercase">
-            {order.trackingStatus ? TRACKING_LABEL[order.trackingStatus] ?? order.trackingStatus : "📦 Urmărire"}
+            <Truck className="h-3 w-3" aria-hidden="true" />
+            {order.trackingStatus ? TRACKING_LABEL[order.trackingStatus] ?? order.trackingStatus : "Urmărire"}
           </UiBadge>
         </button>
       )}
@@ -1847,7 +1864,7 @@ export default function OrdersNew() {
     return null;
   };
 
-  const customerCell = (order: Order) => (
+  const customerCell = (order: Order, phoneCls = "text-ui-t2") => (
     <div>
       <div className="flex items-center gap-1.5">
         {order.customerIsLoyal && <span className="shrink-0 text-sm leading-none text-ui-green-fg" title="Client fidel">★</span>}
@@ -1857,7 +1874,7 @@ export default function OrdersNew() {
         {waButton(order, "modify")}
         {waButton(order, "reply")}
       </div>
-      <p className="text-sm text-ui-blue-fg">{displayPhone(order.phone)}</p>
+      <p className={`text-[13px] tabular-nums ${phoneCls}`}>{displayPhone(order.phone)}</p>
       {order.customerIsLoyal && (
         <p className="text-[11px] font-semibold text-ui-green-fg">
           FIDEL · {order.customerDeliveredCount} {order.customerDeliveredCount === 1 ? "livrată" : "livrate"}
@@ -1914,15 +1931,16 @@ export default function OrdersNew() {
     const total = (order.subtotal || 0) + (order.shippingCost || 0) + upsellsTotal;
     const preTotal = upsellsArray.filter((u) => !u.type || u.type === "presale").reduce((sum, u) => sum + (u.price || 0) * (u.quantity || 1), 0);
     const postTotal = upsellsArray.filter((u) => u.type === "postsale").reduce((sum, u) => sum + (u.price || 0) * (u.quantity || 1), 0);
+    const qty = order.productQuantity || 1;
     return (
-      <div className="space-y-0.5">
-        <p className="whitespace-nowrap text-sm font-bold text-ui-t1">{total.toFixed(2)} RON</p>
+      <div>
+        <p className="whitespace-nowrap text-sm font-bold tabular-nums text-ui-t1">{money(total)} RON</p>
         {!compact && (
-          <div className="space-y-0.5 text-[11px] text-ui-t3">
-            <p>Prod: {order.subtotal.toFixed(2)} ({order.productQuantity || 1}x)</p>
-            {preTotal > 0 && <p className="font-semibold text-ui-green-fg">PRE: {preTotal.toFixed(2)}</p>}
-            {postTotal > 0 && <p className="font-semibold text-ui-purple-fg">POST: {postTotal.toFixed(2)}</p>}
-            <p>Transp: {order.shippingCost.toFixed(2)}</p>
+          <div className="mt-0.5 text-xs leading-[1.55] tabular-nums text-ui-t3">
+            <p className="whitespace-nowrap">{money(order.subtotal)} ({qty === 1 ? "o bucată" : `${qty} bucăți`})</p>
+            {preTotal > 0 && <p className="font-semibold text-ui-green-fg">PRE: {money(preTotal)}</p>}
+            {postTotal > 0 && <p className="font-semibold text-ui-purple-fg">POST: {money(postTotal)}</p>}
+            <p>Transp: {money(order.shippingCost)}</p>
           </div>
         )}
       </div>
@@ -1930,9 +1948,9 @@ export default function OrdersNew() {
   };
 
   const dateCell = (order: Order) => (
-    <div className="flex flex-col text-[11px] text-ui-t2">
+    <div className="flex flex-col text-[13px] tabular-nums text-ui-t1">
       <span>{new Date(order.createdAt).toLocaleDateString("ro-RO", { year: "numeric", month: "2-digit", day: "2-digit" })}</span>
-      <span>{new Date(order.createdAt).toLocaleTimeString("ro-RO", { hour: "2-digit", minute: "2-digit" })}</span>
+      <span className="text-xs text-ui-t3">{new Date(order.createdAt).toLocaleTimeString("ro-RO", { hour: "2-digit", minute: "2-digit" })}</span>
     </div>
   );
 
@@ -1966,15 +1984,24 @@ export default function OrdersNew() {
     icon: React.ReactNode,
     wrapperClass: string,
     label: string,
+    text: string,
     panel: React.ReactNode,
   ) => (
     <div className={`relative shrink-0 ${wrapperClass}`}>
-      <UiButton size="lg" aria-label={label} aria-haspopup="true" aria-expanded={open} onClick={toggleOpen} className="relative !h-[42px] !w-[42px] !px-0">
+      <button
+        type="button"
+        aria-label={label}
+        aria-haspopup="true"
+        aria-expanded={open}
+        onClick={toggleOpen}
+        className={`inline-flex h-[42px] items-center gap-2 rounded-[10px] border px-3.5 text-[13px] font-medium transition-colors sm:px-3.5 ${
+          count > 0 ? "border-ui-accent bg-ui-accent-bg text-ui-accent-fg" : "border-ui-line2 bg-ui-surface text-ui-t2 hover:border-ui-t3 hover:text-ui-t1"
+        }`}
+      >
         {icon}
-        {count > 0 && (
-          <span className="absolute -right-1.5 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-ui-accent px-1 text-[10px] font-bold text-white">{count}</span>
-        )}
-      </UiButton>
+        <span className="hidden sm:inline">{text}</span>
+        {count > 0 && <span className="grid h-[18px] min-w-[18px] place-items-center rounded-full bg-ui-accent px-1 text-[11px] font-bold text-white">{count}</span>}
+      </button>
       {open && panel}
     </div>
   );
@@ -1984,114 +2011,116 @@ export default function OrdersNew() {
       <header className="space-y-5">
         <div>
           <h1 className="text-[22px] font-bold text-ui-t1">Comenzi</h1>
-          <p className="mt-0.5 text-sm text-ui-t3">
-            {totalOrders} comenzi{searchQuery && ` (${orders.length} rezultate)`}{totalPages > 1 && ` • Pagina ${currentPage} din ${totalPages}`}
+          <p className="mt-0.5 text-sm tabular-nums text-ui-t3">
+            {totalOrders.toLocaleString("ro-RO")} comenzi{searchQuery && ` (${orders.length} rezultate)`}{totalPages > 1 && ` · pagina ${currentPage} din ${totalPages.toLocaleString("ro-RO")}`}
           </p>
         </div>
 
-        {/* KPI card + orders by status + revenue chart */}
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
-          <UiCard className="space-y-4 p-4">
-            <div className="space-y-3">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-ui-t3">Filtre</h3>
-              <div className="max-w-full overflow-x-auto">
-                <UiSegmented<QuickFilter>
-                  label="Perioadă"
-                  value={quickFilter}
-                  onChange={handleQuickFilterClick}
-                  options={[
-                    { value: "today", label: "Azi" },
-                    { value: "yesterday", label: "Ieri" },
-                    { value: "last3days", label: "3 zile" },
-                    { value: "wtd", label: "Săptămâna" },
-                    { value: "mtd", label: "Luna" },
-                    { value: "all", label: "Tot" },
-                  ]}
-                />
-              </div>
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                <UiField label="De la">
-                  <UiInput type="date" value={filterStartDate} onChange={(e) => setFilterStartDate(e.target.value)} className="min-w-0 !text-xs" />
-                </UiField>
-                <UiField label="Până la">
-                  <UiInput type="date" value={filterEndDate} onChange={(e) => setFilterEndDate(e.target.value)} className="min-w-0 !text-xs" />
-                </UiField>
-                <div className="flex items-end">
-                  <UiButton variant="primary" size="lg" onClick={handleApplyFilters} className="w-full !h-[42px]">Aplică</UiButton>
-                </div>
-              </div>
+        {/* KPI card + orders by status + revenue chart: a row on phones that scrolls sideways, three columns on desktop */}
+        <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 md:mx-0 md:grid md:grid-cols-[1.1fr_1fr_1.2fr] md:gap-4 md:overflow-visible md:px-0 md:pb-0 [&>*]:shrink-0 [&>*]:basis-[90%] [&>*]:snap-start md:[&>*]:basis-auto">
+          <UiCard className="flex min-w-0 flex-col gap-3.5 p-5">
+            <UiSegmented<QuickFilter>
+              fill
+              label="Perioadă"
+              value={quickFilter}
+              onChange={handleQuickFilterClick}
+              options={[
+                { value: "today", label: "Azi" },
+                { value: "yesterday", label: "Ieri" },
+                { value: "last3days", label: "3 zile" },
+                { value: "wtd", label: "Săptămâna" },
+                { value: "mtd", label: "Luna" },
+                { value: "all", label: "Tot" },
+              ]}
+            />
+            <div className="grid grid-cols-[1fr_1fr_auto] items-end gap-2">
+              <UiField label="De la">
+                <UiInput type="date" value={filterStartDate} onChange={(e) => setFilterStartDate(e.target.value)} className="min-w-0 !h-[34px] !text-[12.5px]" />
+              </UiField>
+              <UiField label="Până la">
+                <UiInput type="date" value={filterEndDate} onChange={(e) => setFilterEndDate(e.target.value)} className="min-w-0 !h-[34px] !text-[12.5px]" />
+              </UiField>
+              <UiButton variant="primary" size="sm" onClick={handleApplyFilters} className="!h-[34px]">Aplică</UiButton>
             </div>
 
-            <div className="space-y-3 border-t border-ui-line pt-4">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-ui-t3">Indicatori</h3>
-              {statsLoading ? (
-                <div className="py-4 text-center"><p className="text-sm text-ui-t3">Se încarcă...</p></div>
-              ) : (
-                <div className="space-y-3">
-                  <div className="grid grid-cols-2 gap-3">
-                    <UiKpiTile
-                      label="Total venituri"
-                      value={<span className={isStoreManager ? "select-none blur-sm" : ""}>{kpiStats.totalRevenue.toFixed(2)} <span className="text-xs text-ui-t3">RON</span></span>}
-                      valueClassName="!text-xl text-ui-green-fg"
-                    />
-                    <UiKpiTile
-                      label="Valoare medie"
-                      value={<span className={isStoreManager ? "select-none blur-sm" : ""}>{kpiStats.avgOrderValue.toFixed(2)} <span className="text-xs text-ui-t3">RON</span></span>}
-                      valueClassName="!text-xl"
-                    />
+            {statsLoading ? (
+              <div className="py-6 text-center"><p className="text-sm text-ui-t3">Se încarcă...</p></div>
+            ) : (
+              <>
+                <div className="flex items-center gap-3.5 rounded-xl bg-ui-raised p-3.5">
+                  <span className="grid h-[38px] w-[38px] shrink-0 place-items-center rounded-[11px] bg-ui-green-bg text-ui-green-fg" aria-hidden="true"><Banknote className="h-5 w-5" /></span>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-xs text-ui-t3">Total venituri</div>
+                    <div className={`text-[26px] font-bold leading-tight tracking-tight tabular-nums text-ui-green-fg ${isStoreManager ? "select-none blur-[7px]" : ""}`}>
+                      {kpiStats.totalRevenue.toLocaleString("ro-RO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} <small className="text-xs font-semibold text-ui-t3">RON</small>
+                    </div>
                   </div>
-                  <div className="grid grid-cols-3 gap-3">
-                    <UiKpiTile label="Comenzi" value={kpiStats.orderCount} valueClassName="!text-xl" />
-                    <UiKpiTile label="Produse vândute" value={kpiStats.productsSold} valueClassName="!text-xl" />
-                    <UiKpiTile label="Upsell rate" value={`${kpiStats.upsellRate.toFixed(1)}%`} valueClassName="!text-xl" />
+                  <div className="text-right">
+                    <div className="text-xs text-ui-t3">Valoare medie</div>
+                    <div className={`text-[17px] font-bold tabular-nums text-ui-t1 ${isStoreManager ? "select-none blur-[7px]" : ""}`}>
+                      {kpiStats.avgOrderValue.toLocaleString("ro-RO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </div>
                   </div>
                 </div>
-              )}
-            </div>
+                <div className="grid grid-cols-3 gap-2">
+                  {[
+                    { label: "Comenzi", value: kpiStats.orderCount, icon: <ShoppingCart className="h-[15px] w-[15px]" />, cls: "bg-ui-blue-bg text-ui-blue-fg" },
+                    { label: "Produse vândute", value: kpiStats.productsSold, icon: <Package className="h-[15px] w-[15px]" />, cls: "bg-ui-purple-bg text-ui-purple-fg" },
+                    { label: "Upsell rate", value: `${kpiStats.upsellRate.toLocaleString("ro-RO", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`, icon: <TrendingUp className="h-[15px] w-[15px]" />, cls: "bg-ui-amber-bg text-ui-amber-fg" },
+                  ].map((tile) => (
+                    <div key={tile.label} className={`flex flex-col gap-0.5 rounded-xl px-3 py-2.5 text-xs font-medium ${tile.cls}`}>
+                      <span className="mb-1 grid h-[26px] w-[26px] place-items-center rounded-lg bg-current/15" aria-hidden="true">{tile.icon}</span>
+                      <b className="text-[21px] tabular-nums tracking-tight">{tile.value}</b>
+                      <span>{tile.label}</span>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
 
-            <div className="border-t border-ui-line pt-4">
-              <UiButton
-                variant="success"
-                size="lg"
-                className="w-full"
-                onClick={() => { fetchOrders(searchQuery); fetchKpiData(); }}
-                disabled={isSearching}
-              >
-                <RefreshCw className={`h-4 w-4 ${isSearching ? "animate-spin" : ""}`} aria-hidden="true" />
-                {isSearching ? "Se încarcă..." : "Actualizare comenzi"}
-              </UiButton>
-            </div>
+            <UiButton
+              variant="success"
+              size="lg"
+              className="w-full"
+              onClick={() => { fetchOrders(searchQuery); fetchKpiData(); }}
+              disabled={isSearching}
+            >
+              <RotateCw className={`h-4 w-4 ${isSearching ? "animate-spin" : ""}`} aria-hidden="true" />
+              {isSearching ? "Se încarcă..." : "Actualizare comenzi"}
+            </UiButton>
           </UiCard>
 
-          <UiCard className="space-y-4 p-4">
-            <h3 className="text-sm font-bold text-ui-t1">Comenzi pe status</h3>
+          <UiCard className="flex min-w-0 flex-col gap-3.5 p-5">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-sm font-bold text-ui-t1">Comenzi pe status</h3>
+              <span className="text-xs tabular-nums text-ui-t3">{statusTotal} în total</span>
+            </div>
             {statsLoading ? (
               <div className="py-6 text-center"><p className="text-sm text-ui-t3">Se încarcă...</p></div>
             ) : (
               <>
                 {syncErrorCount > 0 && (
-                  <div className="flex items-center gap-2 rounded-xl border border-ui-red-fg/30 bg-ui-red-bg px-3 py-2">
-                    <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-ui-red-fg" />
-                    <span className="text-sm font-semibold text-ui-red-fg">{syncErrorCount} Eroare sync</span>
-                    <span className="ml-auto text-xs text-ui-red-fg">necesită atenție</span>
+                  <div className="flex items-center gap-2 rounded-[10px] bg-ui-red-bg px-3 py-2 text-[13px] font-semibold text-ui-red-fg">
+                    <span className="h-[7px] w-[7px] animate-pulse rounded-full bg-current" />
+                    {syncErrorCount} Eroare sync
+                    <small className="ml-auto text-xs font-medium">necesită atenție</small>
                   </div>
                 )}
-                <div className="flex h-3 overflow-hidden rounded-full bg-ui-raised" role="img" aria-label="Distribuția comenzilor pe status">
-                  {statusTotal > 0 && STATUS_ORDER.map((key) => {
+                <div className="flex h-3.5 gap-[3px]" role="img" aria-label="Distribuția comenzilor pe status">
+                  {statusTotal === 0 && <i className="flex-1 rounded bg-ui-raised" />}
+                  {STATUS_ORDER.map((key) => {
                     const count = kpiStats.ordersByStatus[key] || 0;
-                    return count > 0 ? <div key={key} className={`${STATUS_BAR[key]} transition-all duration-700`} style={{ width: `${(count / statusTotal) * 100}%` }} /> : null;
+                    return count > 0 ? <i key={key} className={`min-w-1.5 rounded ${STATUS_BAR[key]}`} style={{ flex: count }} title={`${STATUS_LEGEND[key]}: ${count}`} /> : null;
                   })}
                 </div>
-                <ul className="grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2">
+                <ul className="grid grid-cols-2 gap-x-5 gap-y-2">
                   {STATUS_ORDER.map((key) => {
                     const count = kpiStats.ordersByStatus[key] || 0;
                     return (
-                      <li key={key} className="flex items-center justify-between gap-2 text-sm">
-                        <span className="flex items-center gap-2 text-ui-t2">
-                          <span className={`h-2.5 w-2.5 rounded-full ${STATUS_BAR[key]}`} aria-hidden="true" />
-                          {STATUS_LEGEND[key]}
-                        </span>
-                        <span className={`font-bold tabular-nums ${count === 0 ? "text-ui-t3" : key === "sync_error" ? "text-ui-red-fg" : "text-ui-t1"}`}>{count}</span>
+                      <li key={key} className={`flex items-center gap-2 text-[13px] ${count === 0 ? "text-ui-t3" : "text-ui-t2"}`}>
+                        <i className={`h-[9px] w-[9px] shrink-0 rounded-[3px] ${STATUS_BAR[key]}`} aria-hidden="true" />
+                        <span className="flex-1">{STATUS_LEGEND[key]}</span>
+                        <b className={`tabular-nums ${count === 0 ? "text-ui-t3" : key === "sync_error" ? "text-ui-red-fg" : "text-ui-t1"}`}>{count}</b>
                       </li>
                     );
                   })}
@@ -2100,18 +2129,17 @@ export default function OrdersNew() {
             )}
           </UiCard>
 
-          <UiCard className="overflow-hidden md:col-span-2 lg:col-span-1">
-            <div className="classic-skin">
-              <CompactRevenueChart
-                data={todayRevenueData.data}
-                yesterdayData={yesterdayRevenueData}
-                selectedDate={revenueDay}
-                granularity={todayRevenueData.granularity}
-                loading={revenueLoading}
-                hideRevenue={isStoreManager}
-              />
-            </div>
-          </UiCard>
+          <RevenueCompareCardNew
+            data={todayRevenueData.data}
+            yesterdayData={yesterdayRevenueData}
+            selectedDate={revenueDay}
+            granularity={todayRevenueData.granularity}
+            loading={revenueLoading}
+            hideRevenue={isStoreManager}
+          />
+        </div>
+        <div className="-mt-3 flex justify-center gap-1.5 md:hidden" aria-hidden="true">
+          <i className="h-1.5 w-4 rounded-[3px] bg-ui-accent" /><i className="h-1.5 w-1.5 rounded-full bg-ui-line2" /><i className="h-1.5 w-1.5 rounded-full bg-ui-line2" />
         </div>
 
         {/* Search and filter bar */}
@@ -2138,9 +2166,10 @@ export default function OrdersNew() {
             isStatusDropdownOpen,
             () => setIsStatusDropdownOpen(!isStatusDropdownOpen),
             selectedStatuses.length,
-            <SlidersHorizontal className="h-[18px] w-[18px]" aria-hidden="true" />,
+            <ListFilter className="h-4 w-4" aria-hidden="true" />,
             "status-filter-dropdown",
             "Filtrează după status",
+            "Status",
             <UiCard className="absolute right-0 z-50 mt-2 w-64 p-3 shadow-ui">
               <div className="mb-3 flex items-center justify-between">
                 <span className="text-sm font-semibold text-ui-t1">Filtrează după status</span>
@@ -2153,7 +2182,8 @@ export default function OrdersNew() {
                   <label key={status.value} className="flex cursor-pointer items-center gap-2 rounded-lg p-2 hover:bg-ui-raised">
                     <input type="checkbox" checked={selectedStatuses.includes(status.value)} onChange={() => toggleStatus(status.value)} className="h-4 w-4 accent-ui-accent" />
                     <span className={`inline-block h-2 w-2 rounded-full ${STATUS_BAR[status.value]}`} />
-                    <span className="text-sm text-ui-t1">{status.label}</span>
+                    <span className="flex-1 text-sm text-ui-t1">{status.label}</span>
+                    <span className="text-xs tabular-nums text-ui-t3">{kpiStats.ordersByStatus[status.value] || 0}</span>
                   </label>
                 ))}
               </div>
@@ -2164,9 +2194,10 @@ export default function OrdersNew() {
             isProductDropdownOpen,
             () => setIsProductDropdownOpen(!isProductDropdownOpen),
             selectedProductSkus.length,
-            <Package className="h-[18px] w-[18px]" aria-hidden="true" />,
+            <Package className="h-4 w-4" aria-hidden="true" />,
             "product-filter-dropdown",
             "Filtrează după produs",
+            "Produs",
             <UiCard className="absolute right-0 z-50 mt-2 w-72 p-3 shadow-ui">
               <div className="mb-3 flex items-center justify-between">
                 <span className="text-sm font-semibold text-ui-t1">Filtrează după produs</span>
@@ -2241,47 +2272,60 @@ export default function OrdersNew() {
           </UiCard>
         ) : (
           currentOrders.map((order) => (
-            <UiCard key={order.id} className="cursor-pointer p-3.5" onClick={() => openViewMode(order)}>
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0 space-y-1">
-                  {orderIdButton(order)}
-                  {customerCell(order)}
-                </div>
-                {statusCell(order)}
+            <UiCard key={order.id} className="flex cursor-pointer flex-col gap-1.5 px-3 py-2.5" onClick={() => openViewMode(order)}>
+              <div className="flex items-center gap-1.5">
+                {orderIdButton(order)}
+                <UiBadge tone={STATUS_TONE[order.status] ?? "amber"} dot className="!h-5 shrink-0 !px-2 !text-[11.5px]">{STATUS_LABEL[order.status] ?? "Confirmată"}</UiBadge>
+                {order.status === "confirmed" && order.helpshipOrderId && (
+                  <button onClick={(e) => { e.stopPropagation(); openTrackingModal(order); }} className="min-w-0 cursor-pointer" title="Click pentru detalii tracking">
+                    <UiBadge tone={TRACKING_TONE[order.trackingStatus ?? ""] ?? "purple"} className="!h-5 max-w-full !px-2 !text-[10px] uppercase">
+                      <span className="truncate">{order.trackingStatus ? TRACKING_LABEL[order.trackingStatus] ?? order.trackingStatus : "Urmărire"}</span>
+                    </UiBadge>
+                  </button>
+                )}
               </div>
-              {(order.orderNote || order.cancelledNote || order.customerIsLoyal) && <div className="mt-2">{noteCell(order)}</div>}
-              <div className="mt-3 flex items-end justify-between gap-3">
-                <div>
-                  {priceCell(order, true)}
-                  <p className="mt-0.5 text-[11px] text-ui-t3">{order.landingKey} · {trafficLabel(order)}</p>
-                </div>
-                <div className="flex items-end gap-3">
-                  {dateCell(order)}
-                  <div onClick={(e) => e.stopPropagation()}>{actionsCell(order)}</div>
-                </div>
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0 flex-1">{customerCell(order, "text-ui-blue-fg")}</div>
+                {priceCell(order, true)}
               </div>
+              <div className="flex items-center gap-2 text-xs text-ui-t3">
+                <span className="min-w-0 truncate">{order.landingKey} · {trafficLabel(order)}</span>
+                <span className="ml-auto shrink-0 tabular-nums">{new Date(order.createdAt).toLocaleTimeString("ro-RO", { hour: "2-digit", minute: "2-digit" })}</span>
+              </div>
+              {(order.orderNote || order.cancelledNote || order.customerIsLoyal) && noteCell(order)}
+              <div className="mt-0.5">{actionsCell(order, true)}</div>
             </UiCard>
           ))
         )}
       </div>
 
-      {totalPages <= 1 && totalOrders > 0 && (
-        <div className="text-center text-sm text-ui-t3">
-          {totalOrders} {totalOrders === 1 ? "comandă" : "comenzi"}
-        </div>
-      )}
-
-      {totalPages > 1 && (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="text-sm text-ui-t3">
-            Afișare {(currentPage - 1) * ordersPerPage + 1}-{Math.min(currentPage * ordersPerPage, totalOrders)} din {totalOrders} comenzi
-          </div>
-          <div className="flex gap-2">
-            <UiButton size="sm" onClick={() => goToPage(1)} disabled={currentPage === 1}>«</UiButton>
-            <UiButton size="sm" onClick={() => goToPage(currentPage - 1)} disabled={currentPage === 1}>← Anterior</UiButton>
-            <UiButton size="sm" onClick={() => goToPage(currentPage + 1)} disabled={currentPage === totalPages}>Următor →</UiButton>
-            <UiButton size="sm" onClick={() => goToPage(totalPages)} disabled={currentPage === totalPages}>»</UiButton>
-          </div>
+      {totalOrders > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 text-[13px] text-ui-t3">
+          <span className="tabular-nums">Afișate {Math.min((currentPage - 1) * ordersPerPage + 1, totalOrders).toLocaleString("ro-RO")}–{Math.min(currentPage * ordersPerPage, totalOrders).toLocaleString("ro-RO")} din {totalOrders.toLocaleString("ro-RO")}</span>
+          {totalPages > 1 && (
+            <nav className="flex items-center gap-1" aria-label="Pagini">
+              <button aria-label="Înapoi" onClick={() => goToPage(currentPage - 1)} disabled={currentPage === 1} className="grid h-8 min-w-8 place-items-center rounded-lg text-ui-t2 hover:bg-ui-raised disabled:opacity-40">
+                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+              </button>
+              {pageNumbers(currentPage, totalPages).map((n, i) =>
+                n === "…" ? (
+                  <span key={`gap-${i}`} className="px-1">…</span>
+                ) : (
+                  <button
+                    key={n}
+                    onClick={() => goToPage(n)}
+                    aria-current={n === currentPage ? "page" : undefined}
+                    className={`grid h-8 min-w-8 place-items-center rounded-lg px-2 text-[13px] font-medium tabular-nums ${n === currentPage ? "bg-ui-accent text-white" : "text-ui-t2 hover:bg-ui-raised"}`}
+                  >
+                    {n}
+                  </button>
+                ),
+              )}
+              <button aria-label="Înainte" onClick={() => goToPage(currentPage + 1)} disabled={currentPage === totalPages} className="grid h-8 min-w-8 place-items-center rounded-lg text-ui-t2 hover:bg-ui-raised disabled:opacity-40">
+                <ChevronRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </nav>
+          )}
         </div>
       )}
 

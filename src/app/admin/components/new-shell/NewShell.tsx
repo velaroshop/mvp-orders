@@ -5,13 +5,15 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSession, signOut } from "next-auth/react";
-import { Building2, ChevronDown, CornerDownRight, KeyRound, LogOut, Menu, X } from "lucide-react";
+import { Building2, ChevronDown, CornerDownRight, KeyRound, LogOut, Menu, SlidersHorizontal, X } from "lucide-react";
 import { useOrganization } from "@/contexts/OrganizationContext";
 import { getRoleDisplayName } from "@/lib/permissions";
 import type { UserRole } from "@/lib/types";
 import { getGreeting, getMotivationalMessage } from "@/app/admin/lib/motivationalMessages";
 import UiBadge from "@/components/ui-new/Badge";
 import ChangePasswordDialog from "./ChangePasswordDialog";
+import MobileTabsDialog from "./MobileTabsDialog";
+import { resolveTabs } from "./mobile-tabs";
 import { activeHref, filterNav, type NavGroup, type NavItem } from "./menu-config";
 
 /**
@@ -37,6 +39,9 @@ export default function NewShell({ children, banner }: { children: React.ReactNo
   const [sheetOpen, setSheetOpen] = useState(false);
   const [orgListOpen, setOrgListOpen] = useState(false);
   const [pwOpen, setPwOpen] = useState(false);
+  // Shortcuts of the bottom bar chosen by this user (null = the defaults of the role)
+  const [savedTabs, setSavedTabs] = useState<string[] | null>(null);
+  const [tabsOpen, setTabsOpen] = useState(false);
   const [refundsCount, setRefundsCount] = useState(0);
   const [devMode, setDevMode] = useState(false);
   const [billing, setBilling] = useState<{ nextInvoiceDate: string | null; cui: string | null; name: string | null }>({ nextInvoiceDate: null, cui: null, name: null });
@@ -77,6 +82,15 @@ export default function NewShell({ children, banner }: { children: React.ReactNo
     return () => clearInterval(interval);
   }, [role]);
 
+  // The user's own shortcuts of the bottom bar
+  useEffect(() => {
+    if (!role) return;
+    fetch("/api/user/mobile-tabs")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => setSavedTabs(Array.isArray(d?.tabs) ? d.tabs : null))
+      .catch(() => setSavedTabs(null));
+  }, [role]);
+
   // Helpship environment indicator (shows only in development mode)
   useEffect(() => {
     fetch("/api/system-settings/environment")
@@ -115,14 +129,26 @@ export default function NewShell({ children, banner }: { children: React.ReactNo
     <span className="ml-auto min-w-[18px] rounded-full bg-ui-danger px-1.5 py-0.5 text-center text-[10px] font-bold leading-none text-white">{refundsCount}</span>
   );
 
-  // ----- bottom tabs (mobile): Dashboard, Comenzi, Parțiale, Clienți; a role without Dashboard gets Returnări as the 4th tab -----
+  // ----- bottom tabs (mobile): the user's own choice, or Dashboard, Comenzi, Parțiale, Clienți (a role without Dashboard gets Returnări as the 4th) -----
   const all = groups.flatMap((g) => g.items);
   const byHref = (h: string) => all.find((it) => it.href === h);
-  const tabs = ["/admin/dashboard", "/admin/orders", "/admin/partials", "/admin/customers"].map(byHref).filter((x): x is NavItem => !!x);
+  const tabs = resolveTabs(savedTabs, all);
   const refundsItem = byHref("/admin/refunds");
-  if (tabs.length < 4 && refundsItem) tabs.push(refundsItem);
   const activeItem = all.find((it) => it.href === active || it.subs?.some((s) => s.href === active));
   const menuTabOn = sheetOpen || !tabs.some((t) => t === activeItem);
+
+  // Save the choice (null = back to the defaults). Returns an error text, or null when it worked.
+  async function saveTabs(next: string[] | null): Promise<string | null> {
+    try {
+      const res = await fetch("/api/user/mobile-tabs", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tabs: next }) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) return data.error || "Nu am putut salva scurtăturile.";
+      setSavedTabs(next);
+      return null;
+    } catch {
+      return "Nu am putut salva scurtăturile.";
+    }
+  }
 
   const linkBase = "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13.5px] transition-colors";
 
@@ -347,6 +373,7 @@ export default function NewShell({ children, banner }: { children: React.ReactNo
                   ))}
                 </div>
               )}
+              <button type="button" onClick={() => { setTabsOpen(true); setSheetOpen(false); }} className="flex min-h-[44px] items-center gap-2.5 rounded-lg px-2 text-[14px] text-ui-t2"><SlidersHorizontal className="h-[18px] w-[18px]" aria-hidden="true" />Personalizează scurtăturile</button>
               <button type="button" onClick={() => { setPwOpen(true); setSheetOpen(false); }} className="flex min-h-[44px] items-center gap-2.5 rounded-lg px-2 text-[14px] text-ui-t2"><KeyRound className="h-[18px] w-[18px]" aria-hidden="true" />Schimbă parola</button>
               <button type="button" onClick={() => signOut({ callbackUrl: "/auth/signin" })} className="flex min-h-[44px] items-center gap-2.5 rounded-lg px-2 text-[14px] text-ui-red-fg"><LogOut className="h-[18px] w-[18px]" aria-hidden="true" />Deconectare</button>
             </div>
@@ -355,6 +382,7 @@ export default function NewShell({ children, banner }: { children: React.ReactNo
       )}
 
       {pwOpen && <ChangePasswordDialog onClose={() => setPwOpen(false)} />}
+      {tabsOpen && <MobileTabsDialog groups={groups} current={tabs.map((t) => t.href)} onClose={() => setTabsOpen(false)} onSave={saveTabs} />}
     </div>
   );
 }

@@ -8,7 +8,8 @@ import UiButton from "@/components/ui-new/Button";
 import UiCard from "@/components/ui-new/Card";
 import { UiField, UiTextarea } from "@/components/ui-new/Field";
 import UiInput from "@/components/ui-new/Input";
-import { ColorField, ColorSample, PresetPicker, isValidEmail } from "../../StoreFormParts";
+import { ArrowLeft } from "lucide-react";
+import { ColorField, PresetPicker, StorePreview, isValidEmail } from "../../StoreFormParts";
 import type { Store } from "./EditStoreClassic";
 
 export default function EditStoreNew() {
@@ -101,20 +102,31 @@ export default function EditStoreNew() {
 
   const set = (patch: Partial<Store>) => setFormData({ ...formData, ...patch });
 
+  const emailValid = !!formData.order_email && !emailError;
   return (
-    <div className="mx-auto flex max-w-[920px] flex-col gap-4">
-      <div>
-        <h1 className="text-[22px] font-bold tracking-tight text-ui-t1">Editează magazinul</h1>
-        <p className="mt-1 text-sm text-ui-t2">Actualizează detaliile și personalizările magazinului</p>
+    <div className="mx-auto flex max-w-[1160px] flex-col gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <Link href="/admin/store" className="inline-flex items-center gap-1.5 text-[13px] text-ui-t3 hover:text-ui-t1"><ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> Înapoi la magazine</Link>
+          <h1 className="mt-1.5 text-[22px] font-bold tracking-tight text-ui-t1">Editează magazinul</h1>
+          <p className="mt-0.5 text-sm text-ui-t3">Actualizează detaliile și personalizările magazinului</p>
+        </div>
+        <div className="flex gap-2">
+          <Link href="/admin/store" className="inline-flex h-9 items-center rounded-[9px] bg-ui-raised px-3.5 text-[13px] font-semibold text-ui-t1 no-underline hover:bg-ui-line">Renunță</Link>
+          <UiButton type="submit" form="store-form" variant="primary" disabled={!!emailError} loading={isSaving}>{isSaving ? "Se salvează..." : "Salvează modificările"}</UiButton>
+        </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+      {message && <UiBanner tone={message.type}>{message.text}</UiBanner>}
+
+      <form id="store-form" onSubmit={handleSubmit} className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_340px]">
+        <div className="flex min-w-0 flex-col gap-4">
         <UiCard className="flex flex-col gap-4 p-5">
           <h2 className="text-[15px] font-bold text-ui-t1">Detalii magazin</h2>
           <UiField label="URL *" hint="URL-ul unic pentru acest magazin (ex: yoursite.com)"><UiInput type="text" value={formData.url} onChange={(e) => set({ url: e.target.value })} placeholder="ex: yourstore.com" required /></UiField>
-          <UiField label="Serie comenzi *" hint="Se folosește la numerotarea comenzilor (ex: ECM)." className="max-w-md"><UiInput type="text" value={formData.order_series} onChange={(e) => set({ order_series: e.target.value })} placeholder="ex: ABC" required /></UiField>
+          <UiField label="Serie comenzi *" hint="Se folosește la numerotarea comenzilor (ex. RDX-12345)." className="max-w-xs"><UiInput type="text" value={formData.order_series} onChange={(e) => set({ order_series: e.target.value })} placeholder="ex: ABC" className="font-mono font-bold" required /></UiField>
           <UiField label="E-mail comenzi" error={emailError} hint="Adresa de email folosită la trimiterea comenzilor în Helpship." className="max-w-md">
-            <UiInput type="email" value={formData.order_email || ""} onChange={(e) => handleEmailChange(e.target.value)} invalid={!!emailError} placeholder="ex: comenzi@store.com" />
+            <UiInput type="email" value={formData.order_email || ""} onChange={(e) => handleEmailChange(e.target.value)} invalid={!!emailError} className={emailValid ? "!border-ui-green-fg" : ""} placeholder="ex: comenzi@store.com" />
           </UiField>
         </UiCard>
 
@@ -127,7 +139,6 @@ export default function EditStoreNew() {
             <ColorField label="Culoare fundal (Header & Rezumat)" value={formData.background_color} onChange={(v) => set({ background_color: v })} />
             <ColorField label="Text pe fundal închis (Header & Rezumat)" value={formData.text_on_dark_color} onChange={(v) => set({ text_on_dark_color: v })} />
           </div>
-          <ColorSample primary={formData.primary_color} accent={formData.accent_color} background={formData.background_color} text={formData.text_on_dark_color} />
           <p className="text-xs text-ui-t3">Modificările pot dura câteva minute să se aplice. Refresh cu CMD/CTRL + SHIFT + R după salvare.</p>
         </UiCard>
 
@@ -145,12 +156,15 @@ export default function EditStoreNew() {
           </div>
         </UiCard>
 
-        {message && <UiBanner tone={message.type}>{message.text}</UiBanner>}
-
-        <div className="flex items-center justify-between gap-3">
-          <Link href="/admin/store" className="inline-flex h-11 items-center rounded-[9px] bg-ui-raised px-5 text-sm font-semibold text-ui-t1 no-underline hover:bg-ui-line">Anulează</Link>
-          <UiButton type="submit" variant="primary" size="lg" disabled={!!emailError} loading={isSaving}>{isSaving ? "Se salvează..." : "Salvează modificările"}</UiButton>
         </div>
+
+        <StorePreview
+          primary={formData.primary_color}
+          accent={formData.accent_color}
+          background={formData.background_color}
+          text={formData.text_on_dark_color}
+          thankYou={{ message: formData.thank_you_cta_message || "", buttonText: formData.thank_you_cta_button_text || "", buttonColor: formData.thank_you_cta_button_color || "", buttonTextColor: formData.thank_you_cta_button_text_color || "" }}
+        />
       </form>
     </div>
   );

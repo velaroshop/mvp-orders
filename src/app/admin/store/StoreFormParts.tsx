@@ -44,16 +44,41 @@ export function PresetPicker({ onPick }: { onPick: (p: (typeof PRESETS)[number])
   );
 }
 
-/** A small sample of the chosen colors. It only shows the four colors together; it is not how the order form looks. */
-export function ColorSample({ primary, accent, background, text }: { primary: string; accent: string; background: string; text: string }) {
+/** Live preview of the chosen colors: the order summary of the form and, when given, the thank-you button. It follows the approved design. */
+export function StorePreview({ primary, accent, background, text, thankYou }: {
+  primary: string; accent: string; background: string; text: string;
+  thankYou?: { message: string; buttonText: string; buttonColor: string; buttonTextColor: string };
+}) {
   return (
-    <div className="overflow-hidden rounded-xl border border-ui-line">
-      <div className="px-3.5 py-3 text-[13px] font-semibold" style={{ backgroundColor: background, color: text }}>Fundal și text: antet și rezumat</div>
-      <div className="flex flex-wrap items-center gap-3 bg-white px-3.5 py-3">
-        <span className="rounded-md px-3.5 py-2 text-[13px] font-bold text-white" style={{ backgroundColor: primary }}>Buton de comandă</span>
-        <span className="text-[13px] font-bold" style={{ color: accent }}>Accent: preț, bife</span>
+    <div className="flex flex-col gap-4 lg:sticky lg:top-20">
+      <div className="rounded-[14px] border border-ui-line bg-ui-surface p-4">
+        <div className="mb-2.5 text-[11px] font-semibold uppercase tracking-wider text-ui-t3">Previzualizare formular</div>
+        <div className="overflow-hidden rounded-xl border border-ui-line bg-white text-[#14161a]">
+          <div className="flex items-center justify-between px-3.5 py-3 text-[13px] font-semibold" style={{ backgroundColor: background, color: text }}>
+            <span>Rezumat comandă</span>
+            <span>149,00 RON</span>
+          </div>
+          <div className="space-y-2 p-3.5 text-[13px]">
+            <div className="flex items-center justify-between"><span>SlimGel Gel de slăbit</span><b style={{ color: accent }}>149,00 RON</b></div>
+            <div className="flex items-center justify-between"><span>Transport</span><span className="rounded px-1.5 py-0.5 text-[11px] font-bold text-white" style={{ backgroundColor: accent }}>GRATUIT</span></div>
+            <div className="rounded-lg py-2.5 text-center text-[13px] font-bold text-white" style={{ backgroundColor: primary }}>Trimite comanda</div>
+          </div>
+        </div>
       </div>
-      <p className="border-t border-ui-line bg-ui-surface px-3.5 py-2 text-[11.5px] text-ui-t3">Exemplu orientativ, nu aspectul real al formularului.</p>
+      {thankYou && (
+        <div className="rounded-[14px] border border-ui-line bg-ui-surface p-4">
+          <div className="mb-2.5 text-[11px] font-semibold uppercase tracking-wider text-ui-t3">Pagina de mulțumire</div>
+          <p className="mb-3 text-[13.5px] text-ui-t2">
+            {thankYou.message || "Comanda ta este înregistrată. Un coleg te va suna în curând pentru confirmare. Dacă vrei, să vezi și alte produse pe care le vindem, apasă butonul de mai jos:"}
+          </p>
+          <div className="rounded-xl border border-ui-line bg-white p-3.5">
+            <div className="rounded-[9px] py-2.5 text-center text-[13px] font-bold" style={{ backgroundColor: thankYou.buttonColor || primary, color: thankYou.buttonTextColor || "#ffffff" }}>
+              {thankYou.buttonText || "Vezi și alte produse la ofertă"}
+            </div>
+          </div>
+        </div>
+      )}
+      <p className="text-xs text-ui-t3">Exemplu orientativ al culorilor, nu aspectul exact al formularului.</p>
     </div>
   );
 }

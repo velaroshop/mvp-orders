@@ -7,7 +7,9 @@ import UiButton from "@/components/ui-new/Button";
 import UiCard from "@/components/ui-new/Card";
 import { UiField } from "@/components/ui-new/Field";
 import UiInput from "@/components/ui-new/Input";
-import { ColorField, ColorSample, isValidEmail } from "../StoreFormParts";
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
+import { ColorField, PresetPicker, StorePreview, isValidEmail } from "../StoreFormParts";
 
 type Colors = "primaryColor" | "accentColor" | "backgroundColor" | "textOnDarkColor";
 const COLOR_FIELDS: { key: Colors; label: string }[] = [
@@ -59,41 +61,51 @@ export default function NewStoreNew() {
     }
   }
 
+  const emailValid = !!formData.orderEmail && !emailError;
   return (
-    <div className="mx-auto flex max-w-[920px] flex-col gap-4">
-      <div>
-        <h1 className="text-[22px] font-bold tracking-tight text-ui-t1">Magazin nou</h1>
-        <p className="mt-1 text-sm text-ui-t2">Configurează detaliile și personalizările magazinului</p>
+    <div className="mx-auto flex max-w-[1160px] flex-col gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <Link href="/admin/store" className="inline-flex items-center gap-1.5 text-[13px] text-ui-t3 hover:text-ui-t1"><ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> Înapoi la magazine</Link>
+          <h1 className="mt-1.5 text-[22px] font-bold tracking-tight text-ui-t1">Magazin nou</h1>
+          <p className="mt-0.5 text-sm text-ui-t3">Creează un magazin nou</p>
+        </div>
+        <div className="flex gap-2">
+          <UiButton onClick={() => router.back()}>Renunță</UiButton>
+          <UiButton type="submit" form="store-form" variant="primary" disabled={!!emailError} loading={isSaving}>{isSaving ? "Se salvează..." : "Creează magazin"}</UiButton>
+        </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-        <UiCard className="flex flex-col gap-4 p-5">
-          <h2 className="text-[15px] font-bold text-ui-t1">Detalii magazin</h2>
-          <UiField label="URL *" hint="URL-ul unic pentru acest magazin (ex: yoursite.com)"><UiInput type="text" value={formData.url} onChange={(e) => setFormData({ ...formData, url: e.target.value })} placeholder="ex: yourstore.com" required /></UiField>
-          <UiField label="Serie comenzi *" hint="Prefixul folosit la numerotarea comenzilor (ex: ECM)." className="max-w-xs"><UiInput type="text" value={formData.orderSeries} onChange={(e) => setFormData({ ...formData, orderSeries: e.target.value })} placeholder="ex: ABC" required /></UiField>
-          <UiField label="E-mail comenzi" error={emailError} hint="Adresa folosită la trimiterea comenzilor în Helpship." className="max-w-sm">
-            <UiInput type="email" value={formData.orderEmail} onChange={(e) => handleEmailChange(e.target.value)} invalid={!!emailError} placeholder="ex: comenzi@store.com" />
-          </UiField>
-          <UiField label="Zile detectare comenzi duplicate *" hint="Numărul de zile înapoi pentru detectarea comenzilor duplicate de la același client (implicit: 14 zile)." className="max-w-xs">
-            <UiInput type="number" min="1" max="365" value={formData.duplicateOrderDays} onChange={(e) => setFormData({ ...formData, duplicateOrderDays: parseInt(e.target.value) || 14 })} placeholder="14" required />
-          </UiField>
-        </UiCard>
+      {message && <UiBanner tone={message.type}>{message.text}</UiBanner>}
 
-        <UiCard className="flex flex-col gap-4 p-5">
-          <h2 className="text-[15px] font-bold text-ui-t1">Schema de culori</h2>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {COLOR_FIELDS.map(({ key, label }) => <ColorField key={key} label={label} value={formData[key]} onChange={(v) => setFormData({ ...formData, [key]: v })} />)}
-          </div>
-          <ColorSample primary={formData.primaryColor} accent={formData.accentColor} background={formData.backgroundColor} text={formData.textOnDarkColor} />
-          <p className="text-xs text-ui-t3">Modificările pot dura câteva minute să se aplice. Refresh cu CMD/CTRL + SHIFT + R după salvare.</p>
-        </UiCard>
+      <form id="store-form" onSubmit={handleSubmit} className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_340px]">
+        <div className="flex min-w-0 flex-col gap-4">
+          <UiCard className="flex flex-col gap-4 p-5">
+            <h2 className="text-[15px] font-bold text-ui-t1">Detalii magazin</h2>
+            <UiField label="URL *" hint="Adresa unică a acestui magazin (ex. yoursite.com)."><UiInput type="text" value={formData.url} onChange={(e) => setFormData({ ...formData, url: e.target.value })} placeholder="ex: yourstore.com" required /></UiField>
+            <UiField label="Serie comenzi *" hint="Se folosește la numerotarea comenzilor (ex. RDX-12345)." className="max-w-xs"><UiInput type="text" value={formData.orderSeries} onChange={(e) => setFormData({ ...formData, orderSeries: e.target.value })} placeholder="ex: ABC" className="font-mono font-bold" required /></UiField>
+            <UiField label="E-mail comenzi" error={emailError} hint="Adresa de email folosită la trimiterea comenzilor în Helpship." className="max-w-md">
+              <UiInput type="email" value={formData.orderEmail} onChange={(e) => handleEmailChange(e.target.value)} invalid={!!emailError} className={emailValid ? "!border-ui-green-fg" : ""} placeholder="ex: comenzi@store.com" />
+            </UiField>
+            <UiField label="Zile detectare comenzi duplicate *" hint="Numărul de zile înapoi pentru detectarea comenzilor duplicate de la același client (implicit: 14 zile)." className="max-w-xs">
+              <div className="flex items-center gap-2">
+                <UiInput type="number" min="1" max="365" value={formData.duplicateOrderDays} onChange={(e) => setFormData({ ...formData, duplicateOrderDays: parseInt(e.target.value) || 14 })} placeholder="14" required className="w-24" />
+                <span className="text-sm text-ui-t3">zile</span>
+              </div>
+            </UiField>
+          </UiCard>
 
-        {message && <UiBanner tone={message.type}>{message.text}</UiBanner>}
-
-        <div className="flex items-center justify-between gap-3">
-          <UiButton size="lg" onClick={() => router.back()}>Anulează</UiButton>
-          <UiButton type="submit" variant="primary" size="lg" disabled={!!emailError} loading={isSaving}>{isSaving ? "Se creează..." : "Creează magazin"}</UiButton>
+          <UiCard className="flex flex-col gap-4 p-5">
+            <h2 className="text-[15px] font-bold text-ui-t1">Schema de culori</h2>
+            <PresetPicker onPick={(p) => setFormData({ ...formData, primaryColor: p.primary, accentColor: p.accent, backgroundColor: p.background, textOnDarkColor: p.text })} />
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              {COLOR_FIELDS.map(({ key, label }) => <ColorField key={key} label={label} value={formData[key]} onChange={(v) => setFormData({ ...formData, [key]: v })} />)}
+            </div>
+            <p className="text-xs text-ui-t3">Modificările pot dura câteva minute să se aplice. Pe landing page, reîncarcă forțat (Cmd/Ctrl + Shift + R).</p>
+          </UiCard>
         </div>
+
+        <StorePreview primary={formData.primaryColor} accent={formData.accentColor} background={formData.backgroundColor} text={formData.textOnDarkColor} />
       </form>
     </div>
   );

@@ -32,21 +32,21 @@ async function scenario(mod: string) {
   await waitFor(() => expect(reqs.some((r) => r[1].startsWith("/api/upsells?landing_page_id=lp1&type=postsale"))).toBe(true));
 
   // submitting empty shows the errors and sends nothing
-  fireEvent.click(screen.getByRole("button", { name: "Create Upsell" }));
-  await screen.findByText("Please fix the errors before submitting");
+  fireEvent.click(screen.getByRole("button", { name: /^(Create Upsell|Creează upsell-ul)$/ }));
+  await screen.findByText(/Please fix the errors before submitting|Corectează erorile înainte de a trimite/);
   expect(reqs.filter((r) => r[0] === "POST").length).toBe(0);
 
   // pick the product (inactive ones are hidden)
-  const search = screen.getByPlaceholderText("Search for product...");
+  const search = screen.getByPlaceholderText(/Search for product\.\.\.|Caută produs\.\.\./);
   fireEvent.focus(search);
   expect(screen.queryByText("Inactiv")).toBeNull();
   fireEvent.click(await screen.findByText("Produs 1"));
-  fireEvent.change(screen.getByPlaceholderText("Enter upsell title"), { target: { value: "Oferta X" } });
-  fireEvent.change(screen.getByPlaceholderText("Enter upsell description (optional)"), { target: { value: "Descriere" } });
+  fireEvent.change(screen.getByPlaceholderText(/Enter upsell title|Titlul upsell-ului/), { target: { value: "Oferta X" } });
+  fireEvent.change(screen.getByPlaceholderText(/Enter upsell description \(optional\)|Descriere \(opțional\)/), { target: { value: "Descriere" } });
   const [srp, price] = screen.getAllByPlaceholderText("0.00");
   fireEvent.change(srp, { target: { value: "99.5" } });
   fireEvent.change(price, { target: { value: "49" } });
-  fireEvent.click(screen.getByRole("button", { name: "Create Upsell" }));
+  fireEvent.click(screen.getByRole("button", { name: /^(Create Upsell|Creează upsell-ul)$/ }));
   await waitFor(() => expect(reqs.filter((r) => r[0] === "POST").length).toBe(1));
   return reqs.filter((r) => r[0] === "POST");
 }

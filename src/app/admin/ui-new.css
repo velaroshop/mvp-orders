@@ -108,3 +108,26 @@
 }
 [data-ui="new"] .ed-btn:hover:not(:disabled) { background-color: var(--ui-line); }
 [data-ui="new"] .classic-skin { --color-emerald-500: var(--ui-accent); }
+
+/*
+ * Date and time fields: on iPhone the native control keeps its own width and sticks out of its card, whatever width the class says.
+ * Without the native look the field obeys the width of its container; tapping it still opens the date picker.
+ */
+[data-ui="new"] input[type="date"],
+[data-ui="new"] input[type="time"],
+[data-ui="new"] input[type="datetime-local"],
+[data-ui="new"] input[type="month"] {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+[data-ui="new"] input[type="date"]::-webkit-date-and-time-value,
+[data-ui="new"] input[type="time"]::-webkit-date-and-time-value,
+[data-ui="new"] input[type="datetime-local"]::-webkit-date-and-time-value {
+  min-width: 0;
+  text-align: left;
+}

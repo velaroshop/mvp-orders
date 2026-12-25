@@ -41,6 +41,40 @@
   --color-zinc-300: var(--ui-t2); --color-zinc-200: var(--ui-t1); --color-zinc-100: var(--ui-t1);
   /* text-white of the classic pages is the main text color; solid colored buttons keep real white (rule below) */
   --color-white: var(--ui-t1);
+  /*
+   * Colored families written for a dark page: light shades (100-400) are text colors, dark shades (800-950) are tinted backgrounds.
+   * Mapped to the tokens so they read on both themes; mid shades (500-700) stay as they are because solid buttons use them.
+   */
+  --color-red-100: var(--ui-red-fg); --color-red-200: var(--ui-red-fg); --color-red-300: var(--ui-red-fg); --color-red-400: var(--ui-red-fg);
+  --color-red-800: var(--ui-red-bg); --color-red-900: var(--ui-red-bg); --color-red-950: var(--ui-red-bg);
+  --color-orange-100: var(--ui-orange-fg); --color-orange-200: var(--ui-orange-fg); --color-orange-300: var(--ui-orange-fg); --color-orange-400: var(--ui-orange-fg);
+  --color-orange-800: var(--ui-orange-bg); --color-orange-900: var(--ui-orange-bg); --color-orange-950: var(--ui-orange-bg);
+  --color-amber-100: var(--ui-amber-fg); --color-amber-200: var(--ui-amber-fg); --color-amber-300: var(--ui-amber-fg); --color-amber-400: var(--ui-amber-fg);
+  --color-amber-800: var(--ui-amber-bg); --color-amber-900: var(--ui-amber-bg); --color-amber-950: var(--ui-amber-bg);
+  --color-yellow-100: var(--ui-amber-fg); --color-yellow-200: var(--ui-amber-fg); --color-yellow-300: var(--ui-amber-fg); --color-yellow-400: var(--ui-amber-fg);
+  --color-yellow-800: var(--ui-amber-bg); --color-yellow-900: var(--ui-amber-bg); --color-yellow-950: var(--ui-amber-bg);
+  --color-green-100: var(--ui-green-fg); --color-green-200: var(--ui-green-fg); --color-green-300: var(--ui-green-fg); --color-green-400: var(--ui-green-fg);
+  --color-green-800: var(--ui-green-bg); --color-green-900: var(--ui-green-bg); --color-green-950: var(--ui-green-bg);
+  --color-emerald-100: var(--ui-green-fg); --color-emerald-200: var(--ui-green-fg); --color-emerald-300: var(--ui-green-fg); --color-emerald-400: var(--ui-green-fg);
+  --color-emerald-800: var(--ui-green-bg); --color-emerald-900: var(--ui-green-bg); --color-emerald-950: var(--ui-green-bg);
+  --color-teal-100: var(--ui-cyan-fg); --color-teal-200: var(--ui-cyan-fg); --color-teal-300: var(--ui-cyan-fg); --color-teal-400: var(--ui-cyan-fg);
+  --color-teal-800: var(--ui-cyan-bg); --color-teal-900: var(--ui-cyan-bg); --color-teal-950: var(--ui-cyan-bg);
+  --color-cyan-100: var(--ui-cyan-fg); --color-cyan-200: var(--ui-cyan-fg); --color-cyan-300: var(--ui-cyan-fg); --color-cyan-400: var(--ui-cyan-fg);
+  --color-cyan-800: var(--ui-cyan-bg); --color-cyan-900: var(--ui-cyan-bg); --color-cyan-950: var(--ui-cyan-bg);
+  --color-sky-100: var(--ui-blue-fg); --color-sky-200: var(--ui-blue-fg); --color-sky-300: var(--ui-blue-fg); --color-sky-400: var(--ui-blue-fg);
+  --color-sky-800: var(--ui-blue-bg); --color-sky-900: var(--ui-blue-bg); --color-sky-950: var(--ui-blue-bg);
+  --color-blue-100: var(--ui-blue-fg); --color-blue-200: var(--ui-blue-fg); --color-blue-300: var(--ui-blue-fg); --color-blue-400: var(--ui-blue-fg);
+  --color-blue-800: var(--ui-blue-bg); --color-blue-900: var(--ui-blue-bg); --color-blue-950: var(--ui-blue-bg);
+  --color-indigo-100: var(--ui-blue-fg); --color-indigo-200: var(--ui-blue-fg); --color-indigo-300: var(--ui-blue-fg); --color-indigo-400: var(--ui-blue-fg);
+  --color-indigo-800: var(--ui-blue-bg); --color-indigo-900: var(--ui-blue-bg); --color-indigo-950: var(--ui-blue-bg);
+  --color-violet-100: var(--ui-purple-fg); --color-violet-200: var(--ui-purple-fg); --color-violet-300: var(--ui-purple-fg); --color-violet-400: var(--ui-purple-fg);
+  --color-violet-800: var(--ui-purple-bg); --color-violet-900: var(--ui-purple-bg); --color-violet-950: var(--ui-purple-bg);
+  --color-purple-100: var(--ui-purple-fg); --color-purple-200: var(--ui-purple-fg); --color-purple-300: var(--ui-purple-fg); --color-purple-400: var(--ui-purple-fg);
+  --color-purple-800: var(--ui-purple-bg); --color-purple-900: var(--ui-purple-bg); --color-purple-950: var(--ui-purple-bg);
+  --color-fuchsia-100: var(--ui-purple-fg); --color-fuchsia-200: var(--ui-purple-fg); --color-fuchsia-300: var(--ui-purple-fg); --color-fuchsia-400: var(--ui-purple-fg);
+  --color-fuchsia-800: var(--ui-purple-bg); --color-fuchsia-900: var(--ui-purple-bg); --color-fuchsia-950: var(--ui-purple-bg);
+  --color-pink-100: var(--ui-purple-fg); --color-pink-200: var(--ui-purple-fg); --color-pink-300: var(--ui-purple-fg); --color-pink-400: var(--ui-purple-fg);
+  --color-pink-800: var(--ui-purple-bg); --color-pink-900: var(--ui-purple-bg); --color-pink-950: var(--ui-purple-bg);
 }
 [data-ui="new"] .ugc-skin [class*="bg-emerald-"], [data-ui="new"] .classic-skin [class*="bg-emerald-"],
 [data-ui="new"] .ugc-skin [class*="bg-red-"], [data-ui="new"] .classic-skin [class*="bg-red-"],

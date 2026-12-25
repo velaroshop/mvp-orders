@@ -380,9 +380,8 @@ export default function ConfirmOrderModalNew({
 
         <form id={formId} onSubmit={handleSubmit}>
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-            {/* Left column: customer. On wide screens it scrolls on its own, the right column sets the height */}
-            <div className="relative md:min-h-[420px]">
-            <div className="space-y-3 md:absolute md:inset-0 md:overflow-y-auto md:pr-2">
+            {/* Left column: customer */}
+            <div className="space-y-2">
               {sectionTitle(
                 <User className="h-4 w-4" />,
                 order.customerId ? (
@@ -452,7 +451,7 @@ export default function ConfirmOrderModalNew({
               )}
 
               {/* Scheduling */}
-              <div className="border-t border-ui-line pt-3">
+              <div className="border-t border-ui-line pt-2">
                 <div className="grid grid-cols-2 items-end gap-2" title="Lasă gol pentru confirmare imediată (maxim 10 zile în față)">
                   <h3 className="pb-2 text-sm font-bold text-ui-t1">Programare</h3>
                   <UiField label="Data programării (opțional)">
@@ -477,10 +476,10 @@ export default function ConfirmOrderModalNew({
               </div>
 
               {/* Order summary */}
-              <div className="border-t border-ui-line pt-3">
+              <div className="border-t border-ui-line pt-2">
                 {sectionTitle(<FileText className="h-4 w-4" />, "Sumar comandă")}
-                <div className="rounded-xl bg-ui-raised p-3">
-                  <div className="border-b border-ui-line pb-2">
+                <div className="rounded-xl bg-ui-raised px-3 py-2">
+                  <div className="border-b border-ui-line pb-1.5">
                     <div className="flex items-start justify-between">
                       <p className="min-w-0 flex-1 truncate text-xs font-medium text-ui-t1">
                         {order.productName || "Produs"} ({order.productSku || "N/A"}) x {order.productQuantity || 1}
@@ -490,7 +489,7 @@ export default function ConfirmOrderModalNew({
                   </div>
 
                   {order.selectedVariations && order.selectedVariations.length > 0 && (
-                    <div className="space-y-0.5 border-b border-ui-line py-2">
+                    <div className="space-y-0.5 border-b border-ui-line py-1.5">
                       <p className="mb-1 text-xs font-semibold text-ui-blue-fg">VARIAȚII</p>
                       {order.selectedVariations.map((v, idx) => (
                         <div key={idx} className="flex justify-between text-xs">
@@ -502,14 +501,14 @@ export default function ConfirmOrderModalNew({
                   )}
 
                   {upsells.length > 0 && (
-                    <div className="space-y-1.5 border-b border-ui-line py-2">
+                    <div className="space-y-1.5 border-b border-ui-line py-1.5">
                       {upsellList("PRE-SALE", "text-ui-green-fg", presale)}
                       {upsellList("POST-SALE", "text-ui-purple-fg", postsale)}
                     </div>
                   )}
 
-                  <div className="pt-2">
-                    <div className="mb-1 flex items-center justify-between font-semibold text-ui-t1">
+                  <div className="pt-1.5">
+                    <div className="mb-0.5 flex items-center justify-between font-semibold text-ui-t1">
                       <span className="text-xs">Subtotal + Transport</span>
                       <span className="text-xs">{`${(productSubtotal + upsellsTotal).toFixed(2)} + ${shipping.toFixed(2)} RON`}</span>
                     </div>
@@ -522,8 +521,8 @@ export default function ConfirmOrderModalNew({
               </div>
 
               {/* Order note: saved on its own */}
-              <div className="border-t border-ui-line pt-3">
-                <div className="mb-2 flex items-center gap-3">
+              <div className="border-t border-ui-line pt-2">
+                <div className="mb-1 flex items-center gap-3">
                   <h4 className="text-sm font-bold text-ui-t1">Notă comandă</h4>
                   <UiButton
                     size="sm"
@@ -555,7 +554,7 @@ export default function ConfirmOrderModalNew({
                     {isSavingNote ? "..." : noteSaved ? <><Check className="h-3.5 w-3.5" aria-hidden="true" /> Salvat</> : "Salvează nota"}
                   </UiButton>
                 </div>
-                <div className="space-y-2">
+                <div className="space-y-1.5">
                   <UiField label={`Linia 1 (${noteLine1.length}/30)`}>
                     <UiInput type="text" value={noteLine1} onChange={(e) => setNoteLine1(e.target.value.slice(0, 30))} maxLength={30} placeholder="Notă linia 1..." />
                   </UiField>
@@ -576,7 +575,6 @@ export default function ConfirmOrderModalNew({
                   </UiField>
                 </div>
               </div>
-            </div>
             </div>
 
             {/* Right column: shipping address */}

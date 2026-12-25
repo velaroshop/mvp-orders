@@ -361,7 +361,7 @@ export default function AdsDashboardNew() {
             ))}
           </div>
           {datePreset === "custom" && (
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <UiInput type="date" aria-label="De la" className="!h-9 !w-auto" value={customStart} onChange={(e) => { const v = e.target.value; setCustomStart(v); if (v && (!customEnd || v > customEnd)) setCustomEnd(v); }} />
               <span className="text-ui-t3">–</span>
               <UiInput type="date" aria-label="Până la" className="!h-9 !w-auto" value={customEnd} onChange={(e) => { const v = e.target.value; setCustomEnd(v); if (v && (!customStart || v < customStart)) setCustomStart(v); }} />

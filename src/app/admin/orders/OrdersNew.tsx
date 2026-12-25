@@ -2039,7 +2039,7 @@ export default function OrdersNew() {
                 { value: "all", label: "Tot" },
               ]}
             />
-            <div className="grid grid-cols-2 items-end gap-2">
+            <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-end gap-2 [&_input]:w-full [&_input]:min-w-0 [&_input]:max-w-full">
               <UiField label="De la">
                 <UiInput type="date" value={filterStartDate} onChange={(e) => setFilterStartDate(e.target.value)} className="min-w-0 !h-[34px] !text-[12.5px]" />
               </UiField>

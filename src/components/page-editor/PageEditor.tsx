@@ -13,6 +13,8 @@ import { insertPosition } from "@/lib/editor-insert";
 import { SortableList, SortableRow, arrayMove } from "./SortableList";
 import { previewCtaFromStore, type PreviewStore } from "@/lib/thank-you-cta";
 import { useUiVersion } from "@/lib/ui-version-context";
+import { ArrowDown, ArrowUp, Copy, Eye, EyeOff, Plus, Trash2 } from "lucide-react";
+import BlockIcon from "./BlockIcon";
 
 type Obj = Record<string, unknown>;
 type Item = { id: string; data: Obj };
@@ -114,7 +116,8 @@ const LOOK = {
 } as const;
 
 export default function PageEditor({ kind, initial, onSave, backHref, backLabel, publicUrl, domains, allowedBlocks, slugPrefix = "/p/", onReset }: PageEditorProps) {
-  const t = LOOK[useUiVersion() === "new" ? "next" : "classic"];
+  const isNew = useUiVersion() === "new";
+  const t = LOOK[isNew ? "next" : "classic"];
   const [title, setTitle] = useState(initial.title);
   const [slug, setSlug] = useState(initial.slug ?? "");
   const [background, setBackground] = useState(initial.background);
@@ -250,6 +253,14 @@ export default function PageEditor({ kind, initial, onSave, backHref, backLabel,
       }),
     );
 
+  // Move one place up or down (new interface; the list can also be dragged)
+  const moveBy = (id: string, delta: number) =>
+    setItems((prev) => {
+      const from = prev.findIndex((i) => i.id === id);
+      const to = from + delta;
+      return from < 0 || to < 0 || to >= prev.length ? prev : arrayMove(prev, from, to);
+    });
+
   const updateSelected = (data: Obj) => setItems((prev) => prev.map((i) => (i.id === selectedId ? { ...i, data } : i)));
 
   const save = async (nextStatus?: "draft" | "published") => {
@@ -383,7 +394,7 @@ export default function PageEditor({ kind, initial, onSave, backHref, backLabel,
               else setBlockQuery("");
             }}
           >
-            <summary className={`${buttonBase} cursor-pointer list-none text-center ${t.add}`}>＋ Adaugă bloc</summary>
+            <summary className={`${buttonBase} cursor-pointer list-none text-center ${t.add}`}>{isNew ? <span className="inline-flex items-center justify-center gap-1.5"><Plus className="h-4 w-4" aria-hidden="true" />Adaugă bloc</span> : "＋ Adaugă bloc"}</summary>
             <input
               ref={searchRef}
               type="search"
@@ -410,7 +421,7 @@ export default function PageEditor({ kind, initial, onSave, backHref, backLabel,
                   onClick={() => addBlock(def.type)}
                   className="flex w-full items-start gap-2 rounded px-2 py-1.5 text-left hover:bg-zinc-700"
                 >
-                  <span className="w-5 text-center text-zinc-300">{def.icon}</span>
+                  <span className="w-5 text-center text-zinc-300">{isNew ? <BlockIcon type={def.type} fallback={def.icon} /> : def.icon}</span>
                   <span>
                     <span className="block text-sm text-white">{def.label}</span>
                     <span className="block text-xs text-zinc-400">{def.description}</span>
@@ -440,7 +451,7 @@ export default function PageEditor({ kind, initial, onSave, backHref, backLabel,
                           title={typeof item.data.label === "string" && item.data.label ? item.data.label : undefined}
                           className="flex min-w-0 flex-1 items-center gap-2 text-left"
                         >
-                          <span className="w-5 text-center text-zinc-300">{def?.icon ?? "?"}</span>
+                          <span className="w-5 text-center text-zinc-300">{isNew ? <BlockIcon type={String(item.data.type)} fallback={def?.icon} /> : def?.icon ?? "?"}</span>
                           <span className="min-w-0">
                             <span className="block truncate text-sm text-white">{(typeof item.data.label === "string" && item.data.label) || def?.label || String(item.data.type)}</span>
                             <span className="block truncate text-xs text-zinc-400">{item.data.hidden === true ? "Ascuns · " : ""}{summary(item.data)}</span>
@@ -453,12 +464,12 @@ export default function PageEditor({ kind, initial, onSave, backHref, backLabel,
                           title={item.data.hidden === true ? "Ascuns: apasă ca să-l arăți din nou" : "Ascunde blocul (rămâne în pagină, dar nu se vede)"}
                           aria-label={item.data.hidden === true ? "Arată blocul" : "Ascunde blocul"}
                         >
-                          {item.data.hidden === true ? "🙈" : "👁"}
+                          {isNew ? (item.data.hidden === true ? <EyeOff className="h-3.5 w-3.5" aria-hidden="true" /> : <Eye className="h-3.5 w-3.5" aria-hidden="true" />) : item.data.hidden === true ? "🙈" : "👁"}
                         </button>
                         {active && (
                           <div className="flex gap-1">
-                            <button type="button" className={iconButton} onClick={() => duplicate(item.id)} aria-label="Duplică">⧉</button>
-                            <button type="button" className={iconButton} onClick={() => remove(item.id)} aria-label="Șterge">🗑</button>
+                            <button type="button" className={iconButton} onClick={() => duplicate(item.id)} aria-label="Duplică">{isNew ? <Copy className="h-3.5 w-3.5" aria-hidden="true" /> : "⧉"}</button>
+                            <button type="button" className={iconButton} onClick={() => remove(item.id)} aria-label="Șterge">{isNew ? <Trash2 className="h-3.5 w-3.5" aria-hidden="true" /> : "🗑"}</button>
                           </div>
                         )}
                       </div>
@@ -474,9 +485,17 @@ export default function PageEditor({ kind, initial, onSave, backHref, backLabel,
         <div className={`${t.panel} p-4`}>
           {selected && selectedDef ? (
             <>
-              <h2 className="mb-4 text-lg font-semibold text-white">
-                {selectedDef.icon} {selectedDef.label}
-              </h2>
+              <div className="mb-4 flex items-center gap-2">
+                <h2 className="flex min-w-0 flex-1 items-center gap-2 text-lg font-semibold text-white">
+                  {isNew ? <span className="text-zinc-300"><BlockIcon type={selectedDef.type} fallback={selectedDef.icon} /></span> : selectedDef.icon} {selectedDef.label}
+                </h2>
+                {isNew && (
+                  <span className="inline-flex gap-1">
+                    <button type="button" className={iconButton} onClick={() => moveBy(selected.id, -1)} disabled={items[0]?.id === selected.id} aria-label="Mută în sus" title="Mută în sus"><ArrowUp className="h-3.5 w-3.5" aria-hidden="true" /></button>
+                    <button type="button" className={iconButton} onClick={() => moveBy(selected.id, 1)} disabled={items[items.length - 1]?.id === selected.id} aria-label="Mută în jos" title="Mută în jos"><ArrowDown className="h-3.5 w-3.5" aria-hidden="true" /></button>
+                  </span>
+                )}
+              </div>
               <div className="mb-4">
                 <FieldsPanel fields={NAME_FIELDS} value={selected.data} onChange={updateSelected} />
               </div>

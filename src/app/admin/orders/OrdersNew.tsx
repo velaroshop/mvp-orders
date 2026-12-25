@@ -4,19 +4,18 @@ import { useEffect, useState, useCallback, useRef, useMemo } from "react";
 import { useSession } from "next-auth/react";
 import type { Order } from "@/lib/types";
 import { getTrackingUrl } from "@/lib/tracking-url";
-import ConfirmOrderModal from "../components/ConfirmOrderModal";
-import HoldOrderModal from "../components/HoldOrderModal";
-import OrderNoteModal from "../components/OrderNoteModal";
-import CancelOrderModal from "../components/CancelOrderModal";
-import DuplicateOrderWarningModal from "../components/DuplicateOrderWarningModal";
-import ConfirmScheduledOrderModal from "../components/ConfirmScheduledOrderModal";
-import SyncStatusModal from "../components/SyncStatusModal";
+import ConfirmOrderModal from "../components/new-order-modals/ConfirmOrderModalNew";
+import { HoldOrderModalNew as HoldOrderModal, OrderNoteModalNew as OrderNoteModal, CancelOrderModalNew as CancelOrderModal } from "../components/new-order-modals/NoteLinesModal";
+import DuplicateOrderWarningModal from "../components/new-order-modals/DuplicateOrderWarningModalNew";
+import ConfirmScheduledOrderModal from "../components/new-order-modals/ConfirmScheduledOrderModalNew";
+import SyncStatusModal from "../components/new-order-modals/SyncStatusModalNew";
 import CallOrderModal from "../components/CallOrderModal";
 import CallHistoryModal from "../components/CallHistoryModal";
-import ChangeOrderModal from "../components/ChangeOrderModal";
+import ChangeOrderModal from "../components/new-order-modals/ChangeOrderModalNew";
 import type { ChangeOrderData } from "../components/ChangeOrderModal";
 import WhatsAppIcon from "../components/WhatsAppIcon";
-import WhatsAppInfoModal, { type WhatsAppInfo } from "../components/WhatsAppInfoModal";
+import { type WhatsAppInfo } from "../components/WhatsAppInfoModal";
+import WhatsAppInfoModal from "../components/new-order-modals/WhatsAppInfoModalNew";
 import CompactRevenueChart from "../components/CompactRevenueChart";
 
 import { replyHasMedia, replyMediaKinds } from "../components/WhatsAppMediaList";
@@ -2286,118 +2285,116 @@ export default function OrdersNew() {
         </div>
       )}
 
-      {/* The order windows below are shared with other pages and keep their layout for now; they get the new colors */}
-      <div className="classic-skin">
-        <DuplicateOrderWarningModal
-          isOpen={isDuplicateWarningOpen}
-          onClose={() => {
-            setIsDuplicateWarningOpen(false);
-            setSelectedOrder(null);
-            setDuplicateOrders([]);
-          }}
-          onProceed={handleDuplicateWarningProceed}
-          duplicateOrders={duplicateOrders}
-          duplicateOrderDays={duplicateOrderDays}
-          customerId={selectedOrder?.customerId || ""}
-        />
+      {/* Order windows redesigned for the new interface */}
+      <DuplicateOrderWarningModal
+        isOpen={isDuplicateWarningOpen}
+        onClose={() => {
+          setIsDuplicateWarningOpen(false);
+          setSelectedOrder(null);
+          setDuplicateOrders([]);
+        }}
+        onProceed={handleDuplicateWarningProceed}
+        duplicateOrders={duplicateOrders}
+        duplicateOrderDays={duplicateOrderDays}
+        customerId={selectedOrder?.customerId || ""}
+      />
 
-        <ConfirmOrderModal
-          order={selectedOrder}
-          isOpen={isModalOpen}
-          readOnly={isViewMode}
-          duplicateInfo={isViewMode ? viewDuplicateInfo : undefined}
-          onClose={() => {
-            setIsModalOpen(false);
-            setSelectedOrder(null);
-            setIsViewMode(false);
-            setViewDuplicateInfo(null);
-          }}
-          onConfirm={handleModalConfirm}
-          onNoteSaved={() => fetchOrders(searchQuery, { silent: true })}
-        />
+      <HoldOrderModal
+        isOpen={isHoldModalOpen}
+        onClose={() => {
+          setIsHoldModalOpen(false);
+          setHoldOrderId(null);
+        }}
+        onConfirm={handleHoldConfirm}
+        orderId={holdOrderId || ""}
+      />
 
-        <HoldOrderModal
-          isOpen={isHoldModalOpen}
-          onClose={() => {
-            setIsHoldModalOpen(false);
-            setHoldOrderId(null);
-          }}
-          onConfirm={handleHoldConfirm}
-          orderId={holdOrderId || ""}
-        />
+      <WhatsAppInfoModal info={whatsAppInfo} onClose={() => setWhatsAppInfo(null)} />
 
-        <WhatsAppInfoModal info={whatsAppInfo} onClose={() => setWhatsAppInfo(null)} />
+      <OrderNoteModal
+        isOpen={isNoteModalOpen}
+        onClose={() => {
+          setIsNoteModalOpen(false);
+          setNoteOrderId(null);
+          setNoteOrderCurrentNote("");
+        }}
+        onConfirm={handleNoteConfirm}
+        orderId={noteOrderId || ""}
+        currentNote={noteOrderCurrentNote}
+      />
 
-        <OrderNoteModal
-          isOpen={isNoteModalOpen}
-          onClose={() => {
-            setIsNoteModalOpen(false);
-            setNoteOrderId(null);
-            setNoteOrderCurrentNote("");
-          }}
-          onConfirm={handleNoteConfirm}
-          orderId={noteOrderId || ""}
-          currentNote={noteOrderCurrentNote}
-        />
+      <CancelOrderModal
+        isOpen={isCancelModalOpen}
+        onClose={() => {
+          setIsCancelModalOpen(false);
+          setCancelOrderId(null);
+        }}
+        onConfirm={handleCancelConfirm}
+        orderId={cancelOrderId || ""}
+      />
 
-        <CancelOrderModal
-          isOpen={isCancelModalOpen}
-          onClose={() => {
-            setIsCancelModalOpen(false);
-            setCancelOrderId(null);
-          }}
-          onConfirm={handleCancelConfirm}
-          orderId={cancelOrderId || ""}
-        />
+      <ConfirmScheduledOrderModal
+        order={scheduledOrderToConfirm}
+        isOpen={isScheduledModalOpen}
+        onClose={() => {
+          setIsScheduledModalOpen(false);
+          setScheduledOrderToConfirm(null);
+        }}
+        onConfirm={handleConfirmScheduledOrder}
+        isConfirming={confirming === scheduledOrderToConfirm?.id}
+      />
 
-        <ChangeOrderModal
-          order={changeOrderSelected}
-          isOpen={isChangeOrderModalOpen}
-          onClose={() => {
-            setIsChangeOrderModalOpen(false);
-            setChangeOrderSelected(null);
-          }}
-          onConfirm={handleChangeOrderConfirm}
-        />
+      <SyncStatusModal
+        isOpen={isSyncStatusModalOpen}
+        onClose={() => {
+          setIsSyncStatusModalOpen(false);
+          setSyncStatusOrderId(null);
+        }}
+        onSync={async (newStatus: string) => {
+          if (!syncStatusOrderId) return;
+          const response = await fetch(`/api/orders/${syncStatusOrderId}/sync-status`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ newStatus }),
+          });
+          if (!response.ok) {
+            const data = await response.json();
+            throw new Error(data.error || "Failed to sync status");
+          }
+          updateOrderLocally(syncStatusOrderId, { status: newStatus as Order["status"] });
+          setToast({
+            isOpen: true,
+            type: "success",
+            message: `Status sincronizat cu succes: ${newStatus}`,
+          });
+        }}
+        orderId={syncStatusOrderId || ""}
+      />
 
-        <ConfirmScheduledOrderModal
-          order={scheduledOrderToConfirm}
-          isOpen={isScheduledModalOpen}
-          onClose={() => {
-            setIsScheduledModalOpen(false);
-            setScheduledOrderToConfirm(null);
-          }}
-          onConfirm={handleConfirmScheduledOrder}
-          isConfirming={confirming === scheduledOrderToConfirm?.id}
-        />
+      <ConfirmOrderModal
+        order={selectedOrder}
+        isOpen={isModalOpen}
+        readOnly={isViewMode}
+        duplicateInfo={isViewMode ? viewDuplicateInfo : undefined}
+        onClose={() => {
+          setIsModalOpen(false);
+          setSelectedOrder(null);
+          setIsViewMode(false);
+          setViewDuplicateInfo(null);
+        }}
+        onConfirm={handleModalConfirm}
+        onNoteSaved={() => fetchOrders(searchQuery, { silent: true })}
+      />
 
-        <SyncStatusModal
-          isOpen={isSyncStatusModalOpen}
-          onClose={() => {
-            setIsSyncStatusModalOpen(false);
-            setSyncStatusOrderId(null);
-          }}
-          onSync={async (newStatus: string) => {
-            if (!syncStatusOrderId) return;
-            const response = await fetch(`/api/orders/${syncStatusOrderId}/sync-status`, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ newStatus }),
-            });
-            if (!response.ok) {
-              const data = await response.json();
-              throw new Error(data.error || "Failed to sync status");
-            }
-            updateOrderLocally(syncStatusOrderId, { status: newStatus as Order["status"] });
-            setToast({
-              isOpen: true,
-              type: "success",
-              message: `Status sincronizat cu succes: ${newStatus}`,
-            });
-          }}
-          orderId={syncStatusOrderId || ""}
-        />
-      </div>
+      <ChangeOrderModal
+        order={changeOrderSelected}
+        isOpen={isChangeOrderModalOpen}
+        onClose={() => {
+          setIsChangeOrderModalOpen(false);
+          setChangeOrderSelected(null);
+        }}
+        onConfirm={handleChangeOrderConfirm}
+      />
 
       {/* Finalize / mark as test / delete test confirmations */}
       {isFinalizeModalOpen && (

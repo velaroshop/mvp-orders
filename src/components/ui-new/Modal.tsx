@@ -3,7 +3,7 @@
 import { ReactNode, useEffect, useId } from "react";
 import { X } from "lucide-react";
 
-const widths = { md: "sm:max-w-[460px]", lg: "sm:max-w-[560px]", xl: "sm:max-w-[680px]" } as const;
+const widths = { md: "sm:max-w-[460px]", lg: "sm:max-w-[560px]", xl: "sm:max-w-[680px]", "2xl": "sm:max-w-[920px]" } as const;
 
 /**
  * Window for forms and longer content. Centered on desktop, a bottom sheet on phones; the body scrolls, header and footer stay.

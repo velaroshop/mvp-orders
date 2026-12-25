@@ -18,6 +18,15 @@ vi.mock("../../components/CancelOrderModal", () => ({
     isOpen ? createElement("button", { onClick: () => onConfirm("motiv") }, "stub-cancel") : null,
 }));
 
+vi.mock("../../components/new-order-modals/ConfirmOrderModalNew", () => ({
+  default: ({ isOpen, onConfirm }: { isOpen: boolean; onConfirm: (o: object) => void }) =>
+    isOpen ? createElement("button", { onClick: () => onConfirm({ orderNote: "x" }) }, "stub-confirm") : null,
+}));
+vi.mock("../../components/new-order-modals/NoteLinesModal", () => ({
+  CancelOrderModalNew: ({ isOpen, onConfirm }: { isOpen: boolean; onConfirm: (n: string) => void }) =>
+    isOpen ? createElement("button", { onClick: () => onConfirm("motiv") }, "stub-cancel") : null,
+}));
+
 type Req = [string, string, unknown];
 let reqs: Req[] = [];
 

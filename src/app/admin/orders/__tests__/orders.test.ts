@@ -20,6 +20,17 @@ vi.mock("../../components/ChangeOrderModal", () => ({ default: () => null }));
 vi.mock("../../components/ConfirmScheduledOrderModal", () => ({ default: () => null }));
 vi.mock("../../components/DuplicateOrderWarningModal", () => ({ default: () => null }));
 vi.mock("../../components/SyncStatusModal", () => stub("s", "stub-sync", (p) => p.onSync("confirmed")));
+// The new page uses redesigned windows with the same props: same stand-ins
+vi.mock("../../components/new-order-modals/NoteLinesModal", () => ({
+  HoldOrderModalNew: stub("h", "stub-hold", (p) => p.onConfirm("nota hold")).default,
+  OrderNoteModalNew: stub("n", "stub-note", (p) => p.onConfirm("o nota")).default,
+  CancelOrderModalNew: stub("x", "stub-cancel", (p) => p.onConfirm("motiv")).default,
+}));
+vi.mock("../../components/new-order-modals/ConfirmOrderModalNew", () => stub("c", "stub-confirm", (p) => p.onConfirm({ fullName: "Ion" })));
+vi.mock("../../components/new-order-modals/ChangeOrderModalNew", () => ({ default: () => null }));
+vi.mock("../../components/new-order-modals/SyncStatusModalNew", () => stub("s", "stub-sync", (p) => p.onSync("confirmed")));
+vi.mock("../../components/new-order-modals/DuplicateOrderWarningModalNew", () => ({ default: () => null }));
+vi.mock("../../components/new-order-modals/ConfirmScheduledOrderModalNew", () => ({ default: () => null }));
 
 type Req = [string, string, unknown];
 let reqs: Req[] = [];
@@ -157,5 +168,5 @@ describe("Orders", () => {
     expect(next).toEqual(sameAsNew);
     expect(next.find((r) => r[1] === "/api/orders/o1/cancel")![2]).toEqual({ note: "motiv" });
     expect(next.find((r) => r[1] === "/api/customers/c-o4/blacklist")![2]).toEqual({ reason: "client rau" });
-  });
+  }, 30000); // two long walkthroughs: slow when the whole suite runs in parallel
 });

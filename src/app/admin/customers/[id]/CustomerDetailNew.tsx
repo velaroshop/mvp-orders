@@ -6,8 +6,8 @@ import Link from "next/link";
 import { Ban, ChevronDown, ExternalLink, Star } from "lucide-react";
 import type { Customer, Order } from "@/lib/types";
 import { getTrackingUrl } from "@/lib/tracking-url";
-import ConfirmOrderModal from "../../components/ConfirmOrderModal";
-import CancelOrderModal from "../../components/CancelOrderModal";
+import ConfirmOrderModal from "../../components/new-order-modals/ConfirmOrderModalNew";
+import { CancelOrderModalNew as CancelOrderModal } from "../../components/new-order-modals/NoteLinesModal";
 import OrderNotes from "../../components/OrderNotes";
 import UiBadge, { type UiTone } from "@/components/ui-new/Badge";
 import UiBanner from "@/components/ui-new/Banner";
@@ -896,29 +896,26 @@ export default function CustomerDetailNew() {
         </UiModal>
       )}
 
-      {/* Confirm / Cancel order modals are shared with the Orders page; they get the new colors until that page is redesigned */}
-      <div className="classic-skin">
-        <ConfirmOrderModal
-          order={confirmModalOrder}
-          isOpen={isConfirmModalOpen}
-          onClose={() => {
-            setIsConfirmModalOpen(false);
-            setConfirmModalOrder(null);
-          }}
-          onConfirm={handleConfirmOrder}
-          onNoteSaved={() => fetchCustomerDetails()}
-        />
+      <ConfirmOrderModal
+        order={confirmModalOrder}
+        isOpen={isConfirmModalOpen}
+        onClose={() => {
+          setIsConfirmModalOpen(false);
+          setConfirmModalOrder(null);
+        }}
+        onConfirm={handleConfirmOrder}
+        onNoteSaved={() => fetchCustomerDetails()}
+      />
 
-        <CancelOrderModal
-          isOpen={isCancelModalOpen}
-          onClose={() => {
-            setIsCancelModalOpen(false);
-            setCancelOrderId(null);
-          }}
-          onConfirm={handleCancelConfirm}
-          orderId={cancelOrderId || ""}
-        />
-      </div>
+      <CancelOrderModal
+        isOpen={isCancelModalOpen}
+        onClose={() => {
+          setIsCancelModalOpen(false);
+          setCancelOrderId(null);
+        }}
+        onConfirm={handleCancelConfirm}
+        orderId={cancelOrderId || ""}
+      />
 
       <UiToast isOpen={toast.isOpen} onClose={closeToast} type={toast.type} message={toast.message} />
     </div>

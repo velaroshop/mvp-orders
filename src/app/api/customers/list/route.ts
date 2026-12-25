@@ -172,11 +172,23 @@ export async function GET(request: Request) {
       returnedCount: row.returned_count || 0,
     }));
 
+    // Unfiltered counts for the summary cards of the new interface (head queries, no rows fetched)
+    const [{ count: allCount }, { count: blacklistedCount }, { count: loyalCount }] = await Promise.all([
+      supabaseAdmin.from("customers").select("id", { count: "exact", head: true }).eq("organization_id", activeOrganizationId),
+      supabaseAdmin.from("customers").select("id", { count: "exact", head: true }).eq("organization_id", activeOrganizationId).eq("is_blacklisted", true),
+      supabaseAdmin.from("customers").select("id", { count: "exact", head: true }).eq("organization_id", activeOrganizationId).eq("is_loyal", true),
+    ]);
+
     console.log(`[Customers List] Returned ${mappedCustomers.length} customers (search: "${searchQuery}", total: ${totalCount})`);
 
     return NextResponse.json({
       customers: mappedCustomers,
       total: totalCount,
+      counts: {
+        all: allCount || 0,
+        blacklisted: blacklistedCount || 0,
+        loyal: loyalCount || 0,
+      },
       limit,
       offset,
     });

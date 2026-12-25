@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import MonthlyRevenueChart from "../components/MonthlyRevenueChart";
+import { useSession } from "next-auth/react";
+import { Banknote, Package, ShoppingCart, TrendingUp } from "lucide-react";
+import MonthlyRevenueCardNew from "./MonthlyRevenueCardNew";
 import UiButton from "@/components/ui-new/Button";
 import UiCard from "@/components/ui-new/Card";
 import { UiField, UiSelect } from "@/components/ui-new/Field";
 import UiInput from "@/components/ui-new/Input";
-import UiKpiTile from "@/components/ui-new/KpiTile";
 import UiSegmented from "@/components/ui-new/Segmented";
 
 interface ProductRevenue {
@@ -65,6 +66,9 @@ interface Product {
 type QuickFilter = "today" | "yesterday" | "last3days" | "wtd" | "mtd" | "all";
 
 export default function DashboardNew() {
+  const { data: session } = useSession();
+  const firstName = (session?.user?.name || "").trim().split(/\s+/)[0];
+
   const [stats, setStats] = useState<DashboardStats>({
     totalRevenue: 0,
     avgOrderValue: 0,
@@ -320,19 +324,25 @@ export default function DashboardNew() {
   const stockTone = (days: number) => (days <= 7 ? "text-ui-red-fg" : days <= 14 ? "text-ui-amber-fg" : "text-ui-green-fg");
   const kpi = (value: string) => (loading ? "…" : value);
 
+  const money = (n: number) => n.toLocaleString("ro-RO", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const todayLong = new Date().toLocaleDateString("ro-RO", { day: "numeric", month: "long", year: "numeric" });
+
   return (
     <div className="mx-auto max-w-7xl space-y-5">
       <div>
         <h1 className="text-[22px] font-bold text-ui-t1">Dashboard</h1>
-        <p className="mt-0.5 text-sm text-ui-t3">Performanța magazinului</p>
+        <p className="mt-0.5 text-sm text-ui-t3">
+          {firstName ? `Bună, ${firstName}. ` : "Bună. "}Așa arată magazinul azi, {todayLong}.
+        </p>
       </div>
 
-      {/* Filters */}
-      <UiCard className="space-y-4 p-4 sm:p-5">
-        <div>
-          <p className="mb-1.5 text-[12.5px] font-semibold text-ui-t2">Perioadă</p>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        {/* Filters + indicators */}
+        <UiCard className="flex flex-col gap-3.5 p-5">
+          <h3 className="text-sm font-bold text-ui-t1">Filtre și indicatori</h3>
           <div className="overflow-x-auto">
             <UiSegmented<QuickFilter>
+              fill
               label="Perioadă"
               value={quickFilter}
               onChange={handleQuickFilterClick}
@@ -346,48 +356,65 @@ export default function DashboardNew() {
               ]}
             />
           </div>
-        </div>
-        <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1.4fr_auto]">
-          <UiField label="De la">
-            <UiInput type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
-          </UiField>
-          <UiField label="Până la">
-            <UiInput type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
-          </UiField>
-          <UiField label="Landing Page">
-            <UiSelect value={selectedLandingPage} onChange={(e) => setSelectedLandingPage(e.target.value)}>
-              <option value="all">Toate</option>
-              {landingPages.map((lp) => (
-                <option key={lp.id} value={lp.id}>{lp.name}</option>
+          <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 xl:grid-cols-[1fr_1fr_1.3fr_auto]">
+            <UiField label="De la">
+              <UiInput type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+            </UiField>
+            <UiField label="Până la">
+              <UiInput type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
+            </UiField>
+            <UiField label="Landing Page">
+              <UiSelect value={selectedLandingPage} onChange={(e) => setSelectedLandingPage(e.target.value)}>
+                <option value="all">Toate</option>
+                {landingPages.map((lp) => (
+                  <option key={lp.id} value={lp.id}>{lp.name}</option>
+                ))}
+              </UiSelect>
+            </UiField>
+            <UiButton variant="primary" size="lg" className="sm:!h-[42px]" onClick={handleApplyFilters}>Aplică</UiButton>
+          </div>
+
+          <div aria-busy={loading} className="flex flex-col gap-3 border-t border-ui-line pt-3.5">
+            <div className="flex items-center gap-3.5 rounded-xl bg-ui-raised p-3.5">
+              <span className="grid h-[38px] w-[38px] shrink-0 place-items-center rounded-[11px] bg-ui-green-bg text-ui-green-fg" aria-hidden="true"><Banknote className="h-5 w-5" /></span>
+              <div className="min-w-0 flex-1">
+                <div className="text-xs text-ui-t3">Total venituri</div>
+                <div className="text-[26px] font-bold leading-tight tracking-tight tabular-nums text-ui-green-fg">{kpi(money(stats.totalRevenue))} <small className="text-xs font-semibold text-ui-t3">RON</small></div>
+              </div>
+              <div className="text-right">
+                <div className="text-xs text-ui-t3">Valoare medie</div>
+                <div className="text-[17px] font-bold tabular-nums text-ui-t1">{kpi(money(stats.avgOrderValue))}</div>
+                <div className="text-xs text-ui-t3">RON / comandă</div>
+              </div>
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              {[
+                { label: "Comenzi", value: kpi(String(stats.orderCount)), icon: <ShoppingCart className="h-[15px] w-[15px]" />, cls: "bg-ui-blue-bg text-ui-blue-fg" },
+                { label: "Produse vândute", value: kpi(String(stats.productsSold)), icon: <Package className="h-[15px] w-[15px]" />, cls: "bg-ui-purple-bg text-ui-purple-fg" },
+                { label: "Upsell rate", value: kpi(`${stats.upsellRate.toLocaleString("ro-RO", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`), icon: <TrendingUp className="h-[15px] w-[15px]" />, cls: "bg-ui-green-bg text-ui-green-fg" },
+              ].map((tile) => (
+                <div key={tile.label} className={`flex flex-col gap-0.5 rounded-xl px-3 py-2.5 text-xs font-medium ${tile.cls}`}>
+                  <span className="mb-1 grid h-[26px] w-[26px] place-items-center rounded-lg bg-current/15" aria-hidden="true">{tile.icon}</span>
+                  <b className="text-[21px] tabular-nums tracking-tight">{tile.value}</b>
+                  <span>{tile.label}</span>
+                </div>
               ))}
-            </UiSelect>
-          </UiField>
-          <UiButton variant="primary" size="lg" className="sm:!h-[42px]" onClick={handleApplyFilters}>Aplică</UiButton>
-        </div>
-      </UiCard>
-
-      {/* KPIs */}
-      <div aria-busy={loading} className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
-        <UiKpiTile label="Total venituri" value={kpi(stats.totalRevenue.toFixed(2))} note="RON" valueClassName="text-ui-green-fg" />
-        <UiKpiTile label="Valoare medie" value={kpi(stats.avgOrderValue.toFixed(2))} note="RON / cmd" />
-        <UiKpiTile label="Comenzi" value={kpi(String(stats.orderCount))} />
-        <UiKpiTile label="Produse vândute" value={kpi(String(stats.productsSold))} />
-        <UiKpiTile label="Upsell rate" value={kpi(`${stats.upsellRate.toFixed(1)}%`)} />
-      </div>
-
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        {/* Monthly revenue chart (classic component, shown with the new colors) */}
-        <UiCard className="classic-skin overflow-hidden">
-          <MonthlyRevenueChart
-            thisMonthData={thisMonthData}
-            lastMonthData={lastMonthData}
-            thisMonthLabel={thisMonthLabel}
-            lastMonthLabel={lastMonthLabel}
-            loading={monthlyLoading}
-            today={new Date()}
-          />
+            </div>
+          </div>
         </UiCard>
 
+        {/* Monthly revenue with forecast */}
+        <MonthlyRevenueCardNew
+          thisMonthData={thisMonthData}
+          lastMonthData={lastMonthData}
+          thisMonthLabel={thisMonthLabel}
+          lastMonthLabel={lastMonthLabel}
+          loading={monthlyLoading}
+          today={new Date()}
+        />
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         {/* Revenue by product */}
         <UiCard className="p-5">
           <h2 className="mb-4 text-[15px] font-bold text-ui-t1">Venituri pe produs</h2>
@@ -427,12 +454,12 @@ export default function DashboardNew() {
         {/* Upsells split */}
         <UiCard className="p-5">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-[15px] font-bold text-ui-t1">Upsells Split</h2>
+            <h2 className="text-[15px] font-bold text-ui-t1">Upsell-uri</h2>
             <UiSegmented<"all" | "pre" | "post">
               label="Tip upsell"
               value={upsellFilter}
               onChange={setUpsellFilter}
-              options={[{ value: "pre", label: "Pre" }, { value: "post", label: "Post" }, { value: "all", label: "Toate" }]}
+              options={[{ value: "all", label: "Toate" }, { value: "pre", label: "Pre" }, { value: "post", label: "Post" }]}
             />
           </div>
 
@@ -509,7 +536,7 @@ export default function DashboardNew() {
                       stockAnalysisPeriod === period ? "bg-ui-accent text-white" : "bg-ui-raised text-ui-t2 hover:bg-ui-line"
                     }`}
                   >
-                    {period}z
+                    {period} {period === 1 ? "zi" : "zile"}
                   </button>
                 ))}
               </div>

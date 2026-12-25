@@ -3,20 +3,23 @@
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { Ban, ChevronDown, ExternalLink, Star } from "lucide-react";
+import { Ban, Calculator, PackageSearch, Truck, Calendar, Check, ChevronDown, ExternalLink, PackageCheck, Pause, ShoppingCart, Banknote, Star } from "lucide-react";
 import type { Customer, Order } from "@/lib/types";
 import { getTrackingUrl } from "@/lib/tracking-url";
 import ConfirmOrderModal from "../../components/new-order-modals/ConfirmOrderModalNew";
 import { CancelOrderModalNew as CancelOrderModal } from "../../components/new-order-modals/NoteLinesModal";
-import OrderNotes from "../../components/OrderNotes";
 import UiBadge, { type UiTone } from "@/components/ui-new/Badge";
 import UiBanner from "@/components/ui-new/Banner";
 import UiButton from "@/components/ui-new/Button";
 import UiCard from "@/components/ui-new/Card";
+import UiConfirmDialog from "@/components/ui-new/Dialog";
+import { UiField, UiTextarea } from "@/components/ui-new/Field";
 import UiModal from "@/components/ui-new/Modal";
+import OrderChip from "../../components/new-order-modals/OrderChip";
 import UiToast from "@/components/ui-new/Toast";
 
 const th = "px-3 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-ui-t3 text-left";
+const thR = th.replace("text-left", "text-right");
 const td = "px-3 py-3";
 
 const ORDER_STATUS_TONE: Record<string, UiTone> = {
@@ -24,27 +27,43 @@ const ORDER_STATUS_TONE: Record<string, UiTone> = {
   testing: "blue",
   confirmed: "green",
   scheduled: "cyan",
-  cancelled: "red",
+  cancelled: "gray",
   hold: "orange",
   sync_error: "red",
+  pending: "amber",
+};
+
+const ORDER_STATUS_LABEL: Record<string, string> = {
+  queue: "Coadă",
+  testing: "Testare",
+  pending: "În așteptare",
+  scheduled: "Programată",
+  cancelled: "Anulată",
+  hold: "Hold",
+  sync_error: "Eroare sync",
+  confirmed: "Confirmată",
 };
 
 function orderStatusLabel(status: string) {
-  return status === "queue"
-    ? "Queue"
-    : status === "testing"
-    ? "🧪 Testing"
-    : status === "pending"
-    ? "Pending"
-    : status === "scheduled"
-    ? "Scheduled"
-    : status === "cancelled"
-    ? "Cancelled"
-    : status === "hold"
-    ? "Hold"
-    : status === "sync_error"
-    ? "Sync Error"
-    : "Confirmed";
+  return ORDER_STATUS_LABEL[status] ?? "Confirmată";
+}
+
+/** First line of an order note: the ready-made notes get a colored chip, anything else a soft yellow one */
+const NOTE_CHIP: Record<string, UiTone> = { OK: "green", "TRY 1": "amber", "TRY 2": "orange", "TRY 3": "red", ANULEAZA: "red", "NR. INCORECT": "red", "NR. GRESIT": "red", DUPLICAT: "purple" };
+
+function NoteChips({ orderNote, cancelledNote }: { orderNote?: string; cancelledNote?: string }) {
+  if (!orderNote && !cancelledNote) return <span className="text-xs text-ui-t3">—</span>;
+  const soft = (text: string, tone: UiTone, key?: string | number) => (
+    <UiBadge key={key} tone={tone} className="!h-auto min-h-[22px] !whitespace-normal !rounded-md !px-2 !py-0.5 !text-[11.5px]">{text}</UiBadge>
+  );
+  const lines = (orderNote || "").split("\n").filter(Boolean);
+  const first = lines[0]?.trim() || "";
+  return (
+    <div className="flex max-w-52 flex-wrap gap-1">
+      {cancelledNote && cancelledNote.split("\n").map((l, i) => soft(l, "red", `c${i}`))}
+      {lines.length > 0 && (NOTE_CHIP[first] ? <>{soft(first, NOTE_CHIP[first], "f")}{lines.slice(1).map((l, i) => soft(l, "amber", `l${i}`))}</> : lines.map((l, i) => soft(l, "amber", `n${i}`)))}
+    </div>
+  );
 }
 
 function InfoBox({ children, className = "" }: { children: React.ReactNode; className?: string }) {
@@ -85,6 +104,9 @@ export default function CustomerDetailNew() {
 
   // Actions state
   const [confirming, setConfirming] = useState<string | null>(null);
+  const [blacklistDialogOpen, setBlacklistDialogOpen] = useState(false);
+  const [blacklistReason, setBlacklistReason] = useState("");
+  const [holdConfirmId, setHoldConfirmId] = useState<string | null>(null);
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
   const [confirmModalOrder, setConfirmModalOrder] = useState<Order | null>(null);
   const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
@@ -325,15 +347,7 @@ export default function CustomerDetailNew() {
     }
 
     if (action === "hold") {
-      if (!confirm("Sigur vrei să pui comanda pe hold?")) return;
-      try {
-        const res = await fetch(`/api/orders/${orderId}/hold`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({}) });
-        if (!res.ok) throw new Error((await res.json()).error || "Failed");
-        setToast({ isOpen: true, type: "success", message: "Comanda a fost pusă pe hold" });
-        fetchCustomerDetails();
-      } catch (error) {
-        setToast({ isOpen: true, type: "error", message: error instanceof Error ? error.message : "Eroare" });
-      }
+      setHoldConfirmId(orderId);
       return;
     }
 
@@ -347,6 +361,17 @@ export default function CustomerDetailNew() {
         setToast({ isOpen: true, type: "error", message: error instanceof Error ? error.message : "Eroare" });
       }
       return;
+    }
+  }
+
+  async function doHold(orderId: string) {
+    try {
+      const res = await fetch(`/api/orders/${orderId}/hold`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({}) });
+      if (!res.ok) throw new Error((await res.json()).error || "Failed");
+      setToast({ isOpen: true, type: "success", message: "Comanda a fost pusă pe hold" });
+      fetchCustomerDetails();
+    } catch (error) {
+      setToast({ isOpen: true, type: "error", message: error instanceof Error ? error.message : "Eroare" });
     }
   }
 
@@ -369,10 +394,17 @@ export default function CustomerDetailNew() {
     }
   }
 
-  async function handleToggleBlacklist() {
-    const reason = customer?.isBlacklisted ? undefined : prompt(`Motiv blacklist (opțional):`);
-    if (!customer?.isBlacklisted && reason === null) return; // user cancelled prompt
+  // Adding to the blacklist asks for an optional reason in a window; taking off needs no question
+  function handleToggleBlacklist() {
+    if (customer?.isBlacklisted) {
+      submitBlacklist(undefined);
+    } else {
+      setBlacklistReason("");
+      setBlacklistDialogOpen(true);
+    }
+  }
 
+  async function submitBlacklist(reason: string | undefined) {
     try {
       const res = await fetch(`/api/customers/${customerId}/blacklist`, {
         method: "POST",
@@ -426,27 +458,114 @@ export default function CustomerDetailNew() {
   }
 
   const secondaryBtn = "whitespace-nowrap";
+  const initials = (customer.name || customer.phone || "?").split(/\s+/).map((w) => w[0]).join("").toUpperCase().slice(0, 2);
+  const money = (n: number) => n.toLocaleString("ro-RO", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const shortDate = (d: string) => new Date(d).toLocaleDateString("ro-RO", { day: "2-digit", month: "short", year: "numeric" });
+  const canConfirm = (o: Order) => o.status === "pending" || o.status === "hold" || o.status === "scheduled";
+  const kpiCards = [
+    { icon: <ShoppingCart className="h-4 w-4" />, label: "Total comenzi", value: <>{customer.totalOrders}</> },
+    { icon: <Banknote className="h-4 w-4" />, label: "Valoare totală", value: <><span className="text-ui-green-fg">{money(customer.totalSpent)}</span> <small className="text-xs font-semibold text-ui-t3">RON</small></> },
+    { icon: <Calculator className="h-4 w-4" />, label: "Valoare medie / comandă", value: <>{customer.totalOrders > 0 ? money(customer.totalSpent / customer.totalOrders) : "0,00"} <small className="text-xs font-semibold text-ui-t3">RON</small></> },
+    { icon: <PackageCheck className="h-4 w-4" />, label: "Livrate · Returnate", value: <>{customer.deliveredCount ?? 0} · <span className={(customer.returnedCount ?? 0) > 0 ? "text-ui-red-fg" : ""}>{customer.returnedCount ?? 0}</span></> },
+    { icon: <Calendar className="h-4 w-4" />, label: "Prima / Ultima comandă", value: <span className="block text-sm font-semibold leading-snug">{customer.firstOrderDate ? shortDate(customer.firstOrderDate) : "-"}<br />{customer.lastOrderDate ? shortDate(customer.lastOrderDate) : "-"}</span> },
+  ];
+
+  const orderActions = (order: Order) => {
+    const ok = canConfirm(order);
+    return (
+      <div className="ml-auto flex w-32 flex-col gap-1.5" onClick={(e) => e.stopPropagation()}>
+        <UiButton
+          size="sm"
+          variant={ok ? (order.status === "scheduled" ? "secondary" : "success") : "secondary"}
+          onClick={() => handleOrderAction(order.id, "confirm")}
+          disabled={!ok || confirming === order.id}
+          className="w-full"
+        >
+          {ok && order.status !== "scheduled" && <Check className="h-4 w-4" aria-hidden="true" />}
+          {confirming === order.id ? "..." : order.status === "confirmed" ? "Confirmată" : order.status === "scheduled" ? "Confirmă acum" : "Confirmă"}
+        </UiButton>
+        <div className="actions-dropdown relative">
+          <UiButton
+            size="sm"
+            className="w-full"
+            aria-haspopup="menu"
+            aria-expanded={openDropdown === order.id}
+            onClick={(e) => {
+              const rect = e.currentTarget.getBoundingClientRect();
+              setDropdownPos({ top: rect.bottom + 4, left: rect.right - 176 });
+              setOpenDropdown(openDropdown === order.id ? null : order.id);
+            }}
+          >
+            Acțiuni <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+          </UiButton>
+          {openDropdown === order.id && (
+            <div role="menu" style={{ position: "fixed", top: dropdownPos.top, left: dropdownPos.left }} className="z-50 w-44 rounded-xl border border-ui-line bg-ui-surface py-1 shadow-ui">
+              {order.status !== "testing" && order.status !== "cancelled" && order.status !== "sync_error" && (
+                <button role="menuitem" onClick={() => handleOrderAction(order.id, "confirm")} disabled={order.status === "queue"} className="w-full px-3 py-2 text-left text-xs text-ui-t1 hover:bg-ui-raised disabled:cursor-not-allowed disabled:opacity-50">
+                  Confirmă
+                </button>
+              )}
+              <button role="menuitem" onClick={() => handleOrderAction(order.id, "cancel")} className="w-full px-3 py-2 text-left text-xs text-ui-t1 hover:bg-ui-raised">Anulează</button>
+              <button role="menuitem" onClick={() => handleOrderAction(order.id, "uncancel")} disabled={order.status !== "cancelled"} className="w-full px-3 py-2 text-left text-xs text-ui-t1 hover:bg-ui-raised disabled:cursor-not-allowed disabled:text-ui-t3 disabled:hover:bg-transparent">Restabilește</button>
+              <button role="menuitem" onClick={() => handleOrderAction(order.id, "hold")} className="w-full px-3 py-2 text-left text-xs text-ui-t1 hover:bg-ui-raised">Pune pe hold</button>
+              <button role="menuitem" onClick={() => handleOrderAction(order.id, "unhold")} disabled={order.status !== "hold"} className="w-full px-3 py-2 text-left text-xs text-ui-t1 hover:bg-ui-raised disabled:cursor-not-allowed disabled:text-ui-t3 disabled:hover:bg-transparent">Scoate din hold</button>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  const openOrder = (order: Order) => {
+    setSelectedOrder(order);
+    setIsOrderModalOpen(true);
+  };
 
   return (
     <div className="mx-auto max-w-7xl space-y-5">
-      {/* Header */}
-      <div>
-        <Link href="/admin/customers" className="mb-2 inline-block text-sm font-medium text-ui-accent-fg hover:underline">
-          ← Înapoi la listă
-        </Link>
-        <h1 className="text-[22px] font-bold text-ui-t1">Detalii Client</h1>
+      <Link href="/admin/customers" className="inline-block text-sm font-medium text-ui-accent-fg hover:underline">
+        ← Înapoi la listă
+      </Link>
+
+      {/* Customer header */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex min-w-0 items-center gap-3.5">
+          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-ui-accent text-base font-bold text-white" aria-hidden="true">{initials}</span>
+          <div className="min-w-0">
+            <h1 className="flex flex-wrap items-center gap-2 text-[22px] font-bold text-ui-t1">
+              {customer.name || "Detalii client"}
+              {customer.isBlacklisted && <UiBadge tone="red">BLACKLIST</UiBadge>}
+              {customer.isLoyal && <UiBadge tone="green"><Star className="h-3 w-3" aria-hidden="true" />FIDEL</UiBadge>}
+            </h1>
+            <p className="text-[15px] tabular-nums text-ui-t2">{customer.phone}</p>
+          </div>
+        </div>
+        {!customer.isBlacklisted && (
+          <div className="flex gap-2">
+            {!customer.isLoyal && (
+              <UiButton size="lg" className="flex-1 !bg-ui-green-bg !text-ui-green-fg sm:!h-9 sm:flex-none" onClick={() => handleLoyal("mark")}>
+                <Star className="h-4 w-4" aria-hidden="true" /> Marchează fidel
+              </UiButton>
+            )}
+            <UiButton size="lg" variant="soft-danger" className="flex-1 sm:!h-9 sm:flex-none" onClick={handleToggleBlacklist}>
+              <Ban className="h-4 w-4" aria-hidden="true" /> Blacklist
+            </UiButton>
+          </div>
+        )}
       </div>
 
       {/* Blacklist Banner */}
       {customer.isBlacklisted && (
         <div className="flex flex-col gap-3 rounded-xl border border-ui-red-fg/30 bg-ui-red-bg p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="text-ui-red-fg">
-            <p className="flex items-center gap-2 font-semibold"><Ban className="h-4 w-4" aria-hidden="true" /> Client pe Blacklist</p>
-            {customer.blacklistedReason && <p className="mt-1 text-sm">Motiv: {customer.blacklistedReason}</p>}
-            {customer.blacklistedAt && <p className="mt-1 text-xs opacity-80">Din: {formatDate(customer.blacklistedAt)}</p>}
+            <p className="flex items-center gap-2 font-semibold"><Ban className="h-4 w-4" aria-hidden="true" /> Client pe blacklist</p>
+            <p className="mt-1 text-sm">
+              {customer.blacklistedReason ? `Motiv: ${customer.blacklistedReason}` : "Fără motiv"}
+              {customer.blacklistedAt ? ` · Din ${formatDate(customer.blacklistedAt)}` : ""}
+            </p>
           </div>
           <UiButton variant="success" size="sm" onClick={handleToggleBlacklist} className={secondaryBtn}>
-            Scoate de pe Blacklist
+            Scoate de pe blacklist
           </UiButton>
         </div>
       )}
@@ -455,12 +574,12 @@ export default function CustomerDetailNew() {
       {customer.isLoyal && (
         <div className="flex flex-col gap-3 rounded-xl border border-ui-green-fg/30 bg-ui-green-bg p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="text-ui-green-fg">
-            <p className="flex items-center gap-2 font-semibold"><Star className="h-4 w-4" aria-hidden="true" /> CLIENT FIDEL</p>
+            <p className="flex items-center gap-2 font-semibold"><Star className="h-4 w-4" aria-hidden="true" /> Client fidel</p>
             <p className="mt-1 text-sm">
               {customer.deliveredCount ?? 0} livrate · {customer.returnedCount ?? 0} returnate
               {customer.loyalOverride === true ? " · marcat manual" : ""}
+              {customer.loyalSince ? ` · Din ${formatDate(customer.loyalSince)}` : ""}
             </p>
-            {customer.loyalSince && <p className="mt-1 text-xs opacity-80">Din: {formatDate(customer.loyalSince)}</p>}
           </div>
           <div className="flex flex-wrap gap-2">
             {customer.loyalOverride === true && (
@@ -483,54 +602,15 @@ export default function CustomerDetailNew() {
         </UiCard>
       )}
 
-      {/* Customer Info Card */}
-      <UiCard className="p-5">
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          <div>
-            <div className="mb-1 text-[12.5px] text-ui-t3">Telefon</div>
-            <div className="text-lg font-semibold text-ui-t1">{customer.phone}</div>
-          </div>
-          <div>
-            <div className="mb-1 text-[12.5px] text-ui-t3">Total Comenzi</div>
-            <div className="text-lg font-semibold text-ui-t1">{customer.totalOrders}</div>
-          </div>
-          <div>
-            <div className="mb-1 text-[12.5px] text-ui-t3">Valoare Totală</div>
-            <div className="text-lg font-semibold text-ui-green-fg">{formatPrice(customer.totalSpent)} RON</div>
-          </div>
-          <div>
-            <div className="mb-1 text-[12.5px] text-ui-t3">Valoare Medie/Comandă</div>
-            <div className="text-lg font-semibold text-ui-t1">
-              {customer.totalOrders > 0 ? formatPrice(customer.totalSpent / customer.totalOrders) : "0.00"} RON
-            </div>
-          </div>
-        </div>
-
-        <div className="mt-5 flex flex-col gap-4 border-t border-ui-line pt-5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="grid flex-1 grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <div className="mb-1 text-[12.5px] text-ui-t3">Prima Comandă</div>
-              <div className="text-sm text-ui-t2">{customer.firstOrderDate ? formatDate(customer.firstOrderDate) : "-"}</div>
-            </div>
-            <div>
-              <div className="mb-1 text-[12.5px] text-ui-t3">Ultima Comandă</div>
-              <div className="text-sm text-ui-t2">{customer.lastOrderDate ? formatDate(customer.lastOrderDate) : "-"}</div>
-            </div>
-          </div>
-          {!customer.isBlacklisted && (
-            <div className="flex flex-wrap gap-2">
-              {!customer.isLoyal && (
-                <UiButton variant="success" onClick={() => handleLoyal("mark")} className={secondaryBtn}>
-                  <Star className="h-4 w-4" aria-hidden="true" /> Marchează fidel
-                </UiButton>
-              )}
-              <UiButton variant="danger" onClick={handleToggleBlacklist} className={secondaryBtn}>
-                <Ban className="h-4 w-4" aria-hidden="true" /> Blacklist
-              </UiButton>
-            </div>
-          )}
-        </div>
-      </UiCard>
+      {/* Five figures */}
+      <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 lg:grid-cols-5 [&>*]:shrink-0 [&>*]:basis-[44%] [&>*]:snap-start sm:[&>*]:basis-auto">
+        {kpiCards.map((k) => (
+          <UiCard key={k.label} className="px-4 py-3.5">
+            <div className="flex items-center gap-1.5 text-[12.5px] text-ui-t3"><span aria-hidden="true">{k.icon}</span>{k.label}</div>
+            <div className="mt-1 text-xl font-bold tabular-nums tracking-tight text-ui-t1">{k.value}</div>
+          </UiCard>
+        ))}
+      </div>
 
       {/* Orders Section */}
       <h2 className="text-lg font-bold text-ui-t1">Comenzi ({orders.length})</h2>
@@ -540,135 +620,133 @@ export default function CustomerDetailNew() {
           <p className="text-ui-t3">Acest client nu are comenzi încă.</p>
         </UiCard>
       ) : (
-        <UiCard className="overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[900px]">
-              <thead className="bg-ui-raised">
-                <tr>
-                  <th className={th}>Order ID</th>
-                  <th className={th}>Nume</th>
-                  <th className={th}>Adresă</th>
-                  <th className={th}>Total</th>
-                  <th className={th}>Status</th>
-                  <th className={th}>Notițe</th>
-                  <th className={th}>Dată</th>
-                  <th className={th}>Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-ui-line">
-                {orders.map((order) => {
-                  const blocked = order.status === "queue" || order.status === "testing" || order.status === "confirmed" || order.status === "cancelled" || order.status === "sync_error";
-                  return (
-                    <tr
-                      key={order.id}
-                      className="cursor-pointer transition-colors hover:bg-ui-raised/60"
-                      onClick={() => {
-                        setSelectedOrder(order);
-                        setIsOrderModalOpen(true);
-                      }}
-                    >
+        <>
+          <UiCard className="hidden overflow-hidden md:block">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[900px]">
+                <thead className="bg-ui-raised">
+                  <tr>
+                    <th className={th}>Comandă</th>
+                    <th className={th}>Nume</th>
+                    <th className={th}>Adresă</th>
+                    <th className={`${thR}`}>Total</th>
+                    <th className={th}>Status</th>
+                    <th className={th}>Notițe</th>
+                    <th className={th}>Dată</th>
+                    <th className={`${thR}`}>Acțiuni</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-ui-line">
+                  {orders.map((order) => (
+                    <tr key={order.id} className="cursor-pointer transition-colors hover:bg-ui-raised/60" onClick={() => openOrder(order)}>
                       <td className={`${td} whitespace-nowrap`}>
-                        <div className="text-xs font-semibold text-ui-cyan-fg">
-                          {formatOrderNumber(order.orderNumber, order.orderSeries, order.id)}
-                        </div>
+                        <div className="text-[13px] font-semibold text-ui-t1">{formatOrderNumber(order.orderNumber, order.orderSeries, order.id)}</div>
                       </td>
                       <td className={`${td} whitespace-nowrap`}>
-                        <div className="text-xs text-ui-t2">{order.fullName}</div>
+                        <div className="text-[13px] font-medium text-ui-t1">{order.fullName}</div>
                       </td>
                       <td className={td}>
-                        <div className="max-w-[11rem] truncate text-xs text-ui-t2" title={`${order.address}, ${order.city}`}>
+                        <div className="max-w-[13.75rem] truncate text-[13px] text-ui-t2" title={`${order.address}, ${order.city}`}>
                           {order.address}, {order.city}
                         </div>
-                        <div className="text-[11px] text-ui-t3">{order.county}</div>
+                        <div className="text-xs text-ui-t3">{order.county}</div>
+                      </td>
+                      <td className={`${td} whitespace-nowrap text-right`}>
+                        <div className="text-[13px] font-bold tabular-nums text-ui-t1">{money(order.total)} RON</div>
                       </td>
                       <td className={`${td} whitespace-nowrap`}>
-                        <div className="text-xs font-semibold text-ui-t1">{formatPrice(order.total)} RON</div>
+                        <UiBadge tone={ORDER_STATUS_TONE[order.status] ?? "amber"} dot>{orderStatusLabel(order.status)}</UiBadge>
                       </td>
+                      <td className={td}><NoteChips orderNote={order.orderNote} cancelledNote={order.cancelledNote} /></td>
                       <td className={`${td} whitespace-nowrap`}>
-                        <UiBadge tone={ORDER_STATUS_TONE[order.status] ?? "amber"}>{orderStatusLabel(order.status)}</UiBadge>
+                        <div className="text-[12.5px] tabular-nums text-ui-t3">{formatDate(order.createdAt)}</div>
                       </td>
-                      <td className={td}>
-                        <div className="classic-skin">
-                          <OrderNotes orderNote={order.orderNote} cancelledNote={order.cancelledNote} />
-                        </div>
-                      </td>
-                      <td className={`${td} whitespace-nowrap`}>
-                        <div className="text-xs text-ui-t2">{formatDate(order.createdAt)}</div>
-                      </td>
-                      <td className={td}>
-                        <div className="flex flex-col items-start gap-1.5" onClick={(e) => e.stopPropagation()}>
-                          <UiButton
-                            size="sm"
-                            variant={order.status === "scheduled" ? "primary" : "success"}
-                            onClick={() => handleOrderAction(order.id, "confirm")}
-                            disabled={blocked || confirming === order.id}
-                            className="!h-6 !px-2 !text-[11px] uppercase"
-                          >
-                            {confirming === order.id ? "..." : order.status === "confirmed" ? "✓" : order.status === "queue" ? "QUEUE" : order.status === "testing" ? "🧪" : order.status === "cancelled" ? "✕" : order.status === "sync_error" ? "⚠" : order.status === "scheduled" ? "NOW" : "CONFIRM"}
-                          </UiButton>
-                          <div className="actions-dropdown relative">
-                            <UiButton
-                              size="sm"
-                              onClick={(e) => {
-                                const rect = e.currentTarget.getBoundingClientRect();
-                                setDropdownPos({ top: rect.bottom + 4, left: rect.right - 176 });
-                                setOpenDropdown(openDropdown === order.id ? null : order.id);
-                              }}
-                              aria-haspopup="menu"
-                              aria-expanded={openDropdown === order.id}
-                              className="!h-6 !px-2 !text-[11px]"
-                            >
-                              Actions <ChevronDown className="h-3 w-3" aria-hidden="true" />
-                            </UiButton>
-                            {openDropdown === order.id && (
-                              <div
-                                role="menu"
-                                style={{ position: "fixed", top: dropdownPos.top, left: dropdownPos.left }}
-                                className="z-50 w-44 rounded-xl border border-ui-line bg-ui-surface py-1 shadow-ui"
-                              >
-                                {order.status !== "testing" && order.status !== "cancelled" && order.status !== "sync_error" && (
-                                  <button role="menuitem" onClick={() => handleOrderAction(order.id, "confirm")} disabled={order.status === "queue"} className="w-full px-3 py-2 text-left text-xs text-ui-t1 hover:bg-ui-raised disabled:cursor-not-allowed disabled:opacity-50">
-                                    Order Confirm
-                                  </button>
-                                )}
-                                <button role="menuitem" onClick={() => handleOrderAction(order.id, "cancel")} className="w-full px-3 py-2 text-left text-xs text-ui-t1 hover:bg-ui-raised">
-                                  Order Cancel
-                                </button>
-                                <button role="menuitem" onClick={() => handleOrderAction(order.id, "uncancel")} disabled={order.status !== "cancelled"} className="w-full px-3 py-2 text-left text-xs text-ui-t1 hover:bg-ui-raised disabled:cursor-not-allowed disabled:text-ui-t3 disabled:hover:bg-transparent">
-                                  Order Uncancel
-                                </button>
-                                <button role="menuitem" onClick={() => handleOrderAction(order.id, "hold")} className="w-full px-3 py-2 text-left text-xs text-ui-t1 hover:bg-ui-raised">
-                                  Order Hold
-                                </button>
-                                <button role="menuitem" onClick={() => handleOrderAction(order.id, "unhold")} disabled={order.status !== "hold"} className="w-full px-3 py-2 text-left text-xs text-ui-t1 hover:bg-ui-raised disabled:cursor-not-allowed disabled:text-ui-t3 disabled:hover:bg-transparent">
-                                  Order Unhold
-                                </button>
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      </td>
+                      <td className={td}>{orderActions(order)}</td>
                     </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </UiCard>
+
+          <div className="space-y-3 md:hidden">
+            {orders.map((order) => (
+              <UiCard key={order.id} className="flex cursor-pointer flex-col gap-1.5 px-3.5 py-3" onClick={() => openOrder(order)}>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[13px] font-semibold text-ui-t1">{formatOrderNumber(order.orderNumber, order.orderSeries, order.id)}</span>
+                  <UiBadge tone={ORDER_STATUS_TONE[order.status] ?? "amber"} dot>{orderStatusLabel(order.status)}</UiBadge>
+                </div>
+                <div className="flex items-center justify-between gap-2 text-[13px]">
+                  <span className="min-w-0 truncate text-ui-t2">{order.address}, {order.city}</span>
+                  <b className="shrink-0 tabular-nums text-ui-t1">{money(order.total)} RON</b>
+                </div>
+                <div className="text-xs text-ui-t3">{order.county} · {formatDate(order.createdAt)}</div>
+                {(order.orderNote || order.cancelledNote) && <NoteChips orderNote={order.orderNote} cancelledNote={order.cancelledNote} />}
+                <div className="mt-1" onClick={(e) => e.stopPropagation()}>{orderActions(order)}</div>
+              </UiCard>
+            ))}
           </div>
-        </UiCard>
+        </>
+      )}
+
+      {/* Why this customer goes on the blacklist (optional) */}
+      {blacklistDialogOpen && (
+        <UiModal
+          size="md"
+          title="Adaugă pe blacklist"
+          subtitle={customer.name || customer.phone}
+          onClose={() => setBlacklistDialogOpen(false)}
+          footer={
+            <>
+              <UiButton size="lg" className="sm:!h-9" onClick={() => setBlacklistDialogOpen(false)}>Renunță</UiButton>
+              <UiButton
+                size="lg"
+                className="sm:!h-9"
+                variant="danger"
+                onClick={() => {
+                  setBlacklistDialogOpen(false);
+                  submitBlacklist(blacklistReason);
+                }}
+              >
+                Adaugă pe blacklist
+              </UiButton>
+            </>
+          }
+        >
+          <UiField label="Motiv (opțional)">
+            <UiTextarea value={blacklistReason} onChange={(e) => setBlacklistReason(e.target.value)} placeholder="ex. refuză colete repetat" autoFocus />
+          </UiField>
+        </UiModal>
+      )}
+
+      {holdConfirmId && (
+        <UiConfirmDialog
+          tone="blue"
+          icon={<Pause className="h-5 w-5" />}
+          title="Pune comanda pe hold"
+          message="Sigur vrei să pui comanda pe hold?"
+          confirmLabel="Pune pe hold"
+          onConfirm={() => {
+            const id = holdConfirmId;
+            setHoldConfirmId(null);
+            doHold(id);
+          }}
+          onCancel={() => setHoldConfirmId(null)}
+        />
       )}
 
       {/* Tracking Details Modal */}
       {isTrackingModalOpen && trackingModalOrder && (
         <UiModal
           size="md"
-          title="Detalii Tracking"
+          title="Detalii tracking"
+          icon={<Truck className="h-5 w-5" />}
+          iconTone="cyan"
+          subtitle={<OrderChip label={formatOrderNumber(trackingModalOrder.orderNumber, trackingModalOrder.orderSeries, trackingModalOrder.id)} status={trackingModalOrder.status} />}
           onClose={closeTrackingModal}
           footer={<UiButton onClick={closeTrackingModal}>Închide</UiButton>}
         >
           <div className="space-y-4">
-            <div className="text-sm text-ui-t3">
-              Comandă: <span className="font-medium text-ui-t1">{trackingModalOrder.orderNumber || trackingModalOrder.id.substring(0, 8)}</span>
-            </div>
 
             {trackingModalLoading ? (
               <div className="flex items-center justify-center py-8">
@@ -779,7 +857,10 @@ export default function CustomerDetailNew() {
       {isOrderModalOpen && selectedOrder && (
         <UiModal
           size="md"
-          title={`Comandă ${formatOrderNumber(selectedOrder.orderNumber, selectedOrder.orderSeries, selectedOrder.id)}`}
+          title="Detalii comandă"
+          icon={<PackageSearch className="h-5 w-5" />}
+          iconTone="accent"
+          subtitle={<OrderChip label={formatOrderNumber(selectedOrder.orderNumber, selectedOrder.orderSeries, selectedOrder.id)} status={selectedOrder.status} />}
           onClose={() => {
             setIsOrderModalOpen(false);
             setSelectedOrder(null);
@@ -915,6 +996,8 @@ export default function CustomerDetailNew() {
         }}
         onConfirm={handleCancelConfirm}
         orderId={cancelOrderId || ""}
+        orderLabel={(() => { const o = orders.find((x) => x.id === cancelOrderId); return o ? formatOrderNumber(o.orderNumber, o.orderSeries, o.id) : undefined; })()}
+        orderStatus={orders.find((x) => x.id === cancelOrderId)?.status}
       />
 
       <UiToast isOpen={toast.isOpen} onClose={closeToast} type={toast.type} message={toast.message} />

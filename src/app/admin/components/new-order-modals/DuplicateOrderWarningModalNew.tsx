@@ -51,12 +51,9 @@ export default function DuplicateOrderWarningModalNew({ isOpen, onClose, onProce
   return (
     <UiModal
       size="md"
-      title={
-        <span className="flex items-center gap-2">
-          <span className="grid h-8 w-8 place-items-center rounded-lg bg-ui-amber-bg text-ui-amber-fg" aria-hidden="true"><TriangleAlert className="h-4 w-4" /></span>
-          Comenzi duplicate detectate
-        </span>
-      }
+      title="Comenzi duplicate detectate"
+      icon={<TriangleAlert className="h-5 w-5" />}
+      iconTone="amber"
       onClose={onClose}
       footer={
         <>

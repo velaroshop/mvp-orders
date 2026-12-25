@@ -4,13 +4,14 @@ import { nameHasDigits } from "@/lib/clean-name";
 import { useState, useEffect, useId } from "react";
 import type { Order } from "@/lib/types";
 import { ScoreBanner } from "../CustomerScoreBadge";
-import { Check, CircleAlert, CircleCheck, CircleX, FileText, MapPin, TriangleAlert, User } from "lucide-react";
+import { Check, CircleAlert, CircleCheck, CircleX, FileText, MapPin, PackageSearch, TriangleAlert, User } from "lucide-react";
 import UiBadge, { type UiTone } from "@/components/ui-new/Badge";
 import UiBanner from "@/components/ui-new/Banner";
 import UiButton from "@/components/ui-new/Button";
 import { UiField } from "@/components/ui-new/Field";
 import UiInput from "@/components/ui-new/Input";
 import UiModal from "@/components/ui-new/Modal";
+import OrderChip from "./OrderChip";
 interface PostalCodeResult {
   postal_code: string;
   county: string;
@@ -328,12 +329,10 @@ export default function ConfirmOrderModalNew({
       size="2xl"
       onClose={onClose}
       busy={isSubmitting}
-      title={
-        <span>
-          {readOnly ? "Detalii comandă" : "Confirmă comanda"}
-          <span className="ml-2 text-ui-accent-fg">{formatOrderNumber(order.orderNumber, order.orderSeries, order.id)}</span>
-        </span>
-      }
+      title={readOnly ? "Detalii comandă" : "Confirmă comanda"}
+      icon={<PackageSearch className="h-5 w-5" />}
+      iconTone="accent"
+      subtitle={<OrderChip label={formatOrderNumber(order.orderNumber, order.orderSeries, order.id)} status={order.status} />}
       footer={
         <>
           <UiButton size="lg" className="sm:!h-9" onClick={onClose}>{readOnly ? "Închide" : "Renunță"}</UiButton>

@@ -2,10 +2,13 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
-import { EllipsisVertical, Filter, RefreshCw, Search } from "lucide-react";
+import { Check, ChevronDown, Hourglass, Filter, RefreshCw, Search } from "lucide-react";
 import type { PartialOrder, PartialOrderStatus } from "@/lib/types";
 import ConfirmPartialOrderModal, { type ConfirmPartialData } from "../components/ConfirmPartialOrderModal";
-import { PartialConversionCardNew, PartialStatsCardNew } from "./PartialCardsNew";
+import PartialCardsNew from "./PartialCardsNew";
+import UiPagination from "@/components/ui-new/Pagination";
+import UiSegmented from "@/components/ui-new/Segmented";
+import { PARTIAL_PERIODS, type PartialPeriod } from "@/lib/partial-period";
 import UiBadge, { type UiTone } from "@/components/ui-new/Badge";
 import UiBanner from "@/components/ui-new/Banner";
 import UiButton from "@/components/ui-new/Button";
@@ -70,6 +73,9 @@ export default function PartialsNew() {
   const [selectedPartial, setSelectedPartial] = useState<PartialOrder | null>(null);
   const [toast, setToast] = useState<{ isOpen: boolean; message: string }>({ isOpen: false, message: "" });
   const closeToast = useCallback(() => setToast((t) => ({ ...t, isOpen: false })), []);
+
+  // One period for the three cards above the list
+  const [period, setPeriod] = useState<PartialPeriod>("30");
 
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
@@ -146,6 +152,11 @@ export default function PartialsNew() {
     }
   }
 
+  function formatShortDateTime(dateString: string) {
+    const d = new Date(dateString);
+    return `${d.toLocaleDateString("ro-RO", { year: "numeric", month: "2-digit", day: "2-digit" })} ${d.toLocaleTimeString("ro-RO", { hour: "2-digit", minute: "2-digit" })}`;
+  }
+
   function formatFullDateTime(dateString: string) {
     return new Date(dateString).toLocaleString("ro-RO", {
       year: "numeric", month: "2-digit", day: "2-digit",
@@ -158,9 +169,9 @@ export default function PartialsNew() {
     const m = Math.floor(diffInMs / 60000);
     const h = Math.floor(diffInMs / 3600000);
     const d = Math.floor(diffInMs / 86400000);
-    if (m < 60) return `${m} min ago`;
-    if (h < 24) return `${h}h ago`;
-    return `${d}d ago`;
+    if (m < 60) return `acum ${m} min`;
+    if (h < 24) return `acum ${h} ${h === 1 ? "oră" : "ore"}`;
+    return d === 1 ? "ieri" : `acum ${d} zile`;
   }
 
   function isPartialTooNew(createdAt: string): boolean {
@@ -248,17 +259,26 @@ export default function PartialsNew() {
     }
   }
 
+  const periodSelector = (
+    <div className="max-w-full overflow-x-auto">
+      <UiSegmented<PartialPeriod> label="Perioadă" value={period} onChange={setPeriod} options={PARTIAL_PERIODS.map((p) => ({ value: p.value, label: p.label }))} />
+    </div>
+  );
+
   const header = (subtitle: string, withReload: boolean) => (
-    <div className="flex items-start justify-between gap-4">
+    <div className="flex flex-wrap items-end justify-between gap-x-5 gap-y-3">
       <div>
-        <h1 className="text-[22px] font-bold text-ui-t1">Comenzi Parțiale</h1>
-        <p className="mt-0.5 text-sm text-ui-t3">{subtitle}</p>
+        <h1 className="text-[22px] font-bold text-ui-t1">Comenzi parțiale</h1>
+        <p className="mt-0.5 text-sm tabular-nums text-ui-t3">{subtitle}</p>
       </div>
       {withReload && (
-        <UiButton size="sm" onClick={() => fetchPartialOrders()} disabled={isLoading} className="shrink-0">
-          <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? "animate-spin" : ""}`} aria-hidden="true" />
-          Reîncarcă
-        </UiButton>
+        <div className="flex max-w-full flex-wrap items-center gap-2.5">
+          {periodSelector}
+          <UiButton onClick={() => fetchPartialOrders()} disabled={isLoading} className="shrink-0">
+            <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? "animate-spin" : ""}`} aria-hidden="true" />
+            Reîncarcă
+          </UiButton>
+        </div>
       )}
     </div>
   );
@@ -277,7 +297,7 @@ export default function PartialsNew() {
   if (error) {
     return (
       <div className="mx-auto max-w-7xl space-y-5">
-        <h1 className="text-[22px] font-bold text-ui-t1">Comenzi Parțiale</h1>
+        <h1 className="text-[22px] font-bold text-ui-t1">Comenzi parțiale</h1>
         <UiBanner tone="error">{error}</UiBanner>
       </div>
     );
@@ -285,33 +305,33 @@ export default function PartialsNew() {
 
   const totalPages = Math.ceil(totalCount / partialsPerPage);
 
-  const confirmButton = (partial: PartialOrder) =>
+  const confirmButton = (partial: PartialOrder, full = false) =>
     isPartialTooNew(partial.createdAt) ? (
       <UiButton
         size="sm"
         disabled
         title={`Clientul probabil completează formularul. Mai așteaptă ${getMinutesUntilConfirmable(partial.createdAt)} min.`}
-        className="!bg-ui-orange-bg !text-ui-orange-fg"
+        className={`!bg-ui-amber-bg !text-ui-amber-fg ${full ? "!h-10 flex-1 !text-[13.5px]" : "w-full"}`}
       >
-        ⏳ {getMinutesUntilConfirmable(partial.createdAt)}m
+        <Hourglass className="h-3.5 w-3.5" aria-hidden="true" /> {getMinutesUntilConfirmable(partial.createdAt)} min
       </UiButton>
     ) : (
       <UiButton
         size="sm"
-        variant="primary"
+        variant="success"
         onClick={() => handleConfirm(partial.id)}
         disabled={confirmingId === partial.id}
         title="Confirmă — au trecut 10 minute de la creare"
+        className={full ? "!h-10 flex-1 !text-[13.5px]" : "w-full"}
       >
-        {confirmingId === partial.id ? "..." : "Confirmă"}
+        {confirmingId === partial.id ? "..." : <><Check className="h-4 w-4" aria-hidden="true" /> Confirmă</>}
       </UiButton>
     );
 
-  const actionsMenu = (partial: PartialOrder) => (
-    <div className="relative">
-      <button
-        type="button"
-        aria-label="Mai multe acțiuni"
+  const actionsMenu = (partial: PartialOrder, full = false) => (
+    <div className={`relative ${full ? "" : "w-full"}`}>
+      <UiButton
+        size="sm"
         aria-haspopup="menu"
         aria-expanded={openDropdown === partial.id}
         onClick={(e) => {
@@ -329,10 +349,10 @@ export default function PartialsNew() {
             setOpenDropdown(partial.id);
           }
         }}
-        className="grid h-8 w-8 place-items-center rounded-lg text-ui-t3 transition-colors hover:bg-ui-raised hover:text-ui-t1"
+        className={full ? "!h-10 !px-3.5 !text-[13.5px]" : "w-full"}
       >
-        <EllipsisVertical className="h-4 w-4" aria-hidden="true" />
-      </button>
+        Acțiuni <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+      </UiButton>
 
       {openDropdown === partial.id && (
         <div
@@ -360,10 +380,14 @@ export default function PartialsNew() {
     </div>
   );
 
-  const addressLine = (label: string, value?: string) => (
-    <div>
-      <span className="text-ui-t3">{label}:</span>{" "}
-      <span className={value ? "text-ui-t2" : "text-ui-red-fg"}>{value || "?"}</span>
+  const addressGrid = (partial: PartialOrder) => (
+    <div className="grid grid-cols-[auto_1fr] gap-x-2.5 gap-y-0.5 text-[12.5px]">
+      {([["Județ", partial.county], ["Loc.", partial.city], ["Strada", partial.address]] as const).map(([label, value]) => (
+        <span key={label} className="contents">
+          <span className="text-ui-t3">{label}</span>
+          <span className={value ? "text-ui-t2" : "font-medium text-ui-red-fg"}>{value || "lipsește"}</span>
+        </span>
+      ))}
     </div>
   );
 
@@ -378,11 +402,10 @@ export default function PartialsNew() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-5 overflow-x-hidden">
-      {header(`${totalCount} total${selectedStatuses.length > 0 ? ` · ${partialOrders.length} filtrate` : ""}`, true)}
+      {header(`${totalCount.toLocaleString("ro-RO")} total${selectedStatuses.length > 0 ? ` · ${partialOrders.length} filtrate` : ""}`, true)}
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <PartialStatsCardNew />
-        <PartialConversionCardNew isOwner={isOwner} />
+      <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 md:mx-0 md:grid md:grid-cols-3 md:gap-4 md:overflow-visible md:px-0 md:pb-0 [&>*]:shrink-0 [&>*]:basis-[88%] [&>*]:snap-start md:[&>*]:basis-auto">
+        <PartialCardsNew period={period} isOwner={isOwner} />
       </div>
 
       {/* Search & Filters */}
@@ -512,14 +535,14 @@ export default function PartialsNew() {
                       <td className={td}>
                         <div className="text-sm font-medium text-ui-t1">{partial.productName || "—"}</div>
                         {partial.productSku && <div className="text-xs font-medium text-ui-orange-fg">{partial.productSku}</div>}
-                        <div className="text-xs text-ui-t3">Qty: {partial.productQuantity || "—"}</div>
+                        <div className="text-xs text-ui-t3">{partial.productQuantity === 1 ? "1 bucată" : `${partial.productQuantity || "—"} bucăți`}</div>
                       </td>
                       <td className={td}>
                         <div className="text-sm font-medium text-ui-t1">{formatPrice(partial.total)}</div>
                         <div className="text-xs text-ui-t3">{formatPrice(partial.subtotal)} + {formatPrice(partial.shippingCost)}</div>
                         {partial.upsells && partial.upsells.length > 0 && (
                           <div className="mt-0.5 text-xs font-medium text-ui-green-fg">
-                            +{partial.upsells.length} upsell{partial.upsells.length > 1 ? "s" : ""}
+                            +{partial.upsells.length} {partial.upsells.length === 1 ? "upsell" : "upsell-uri"}
                           </div>
                         )}
                       </td>
@@ -527,22 +550,21 @@ export default function PartialsNew() {
                         <div className="text-xs text-ui-blue-fg">{partial.storeUrl || "—"}</div>
                       </td>
                       <td className={td}>
-                        <div className="space-y-0.5 text-xs">
-                          {addressLine("J", partial.county)}
-                          {addressLine("L", partial.city)}
-                          {addressLine("S", partial.address)}
-                        </div>
+                        {addressGrid(partial)}
                       </td>
                       <td className={td}>
-                        <div className="text-sm text-ui-t2">{formatFullDateTime(partial.createdAt)}</div>
+                        <div className="text-sm tabular-nums text-ui-t2">{formatShortDateTime(partial.createdAt)}</div>
                         <div className="mt-0.5 text-xs text-ui-t3">{formatRelativeTime(partial.createdAt)}</div>
-                        <div className="mt-0.5 text-xs text-ui-t3">{partial.completionPercentage}% completat</div>
+                        <div className="mt-1 flex items-center gap-2 text-xs tabular-nums text-ui-t3">
+                          <span className="h-1 w-12 overflow-hidden rounded-full bg-ui-raised"><i className="block h-full rounded-full bg-ui-accent" style={{ width: `${partial.completionPercentage}%` }} /></span>
+                          {partial.completionPercentage}%
+                        </div>
                       </td>
                       <td className={td}>
                         <UiBadge tone={STATUS_TONE[partial.status] ?? "gray"}>{partialStatusLabel(partial.status)}</UiBadge>
                       </td>
                       <td className={`${td} text-right`}>
-                        <div className="flex flex-col items-end gap-1">
+                        <div className="ml-auto flex w-32 flex-col gap-1.5">
                           {confirmButton(partial)}
                           {actionsMenu(partial)}
                         </div>
@@ -556,54 +578,46 @@ export default function PartialsNew() {
 
           {/* Phone cards */}
           <div className="space-y-3 md:hidden">
-            {partialOrders.map((partial) => (
-              <UiCard key={partial.id} className="p-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="font-semibold text-ui-t1">{partial.fullName || "—"}</div>
+            {partialOrders.map((partial) => {
+              const qty = partial.productQuantity === 1 ? "1 bucată" : `${partial.productQuantity || "—"} bucăți`;
+              return (
+                <UiCard key={partial.id} className="flex flex-col gap-1.5 px-3 py-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="truncate font-semibold text-ui-t1">{partial.fullName || "—"}</span>
+                    <UiBadge tone={STATUS_TONE[partial.status] ?? "gray"} dot className="!h-5 shrink-0 !px-2 !text-[11.5px]">{partialStatusLabel(partial.status)}</UiBadge>
+                  </div>
+                  <div className="flex items-center gap-1.5 text-[12.5px] text-ui-t3">
                     {phoneLink(partial)}
-                    <div className="text-[11px] text-ui-t3">#{partial.partialNumber || "—"}</div>
+                    <span>·</span>
+                    <span className="tabular-nums">#{partial.partialNumber || "—"}</span>
+                    <span className="ml-auto">{formatRelativeTime(partial.createdAt)}</span>
                   </div>
-                  <UiBadge tone={STATUS_TONE[partial.status] ?? "gray"}>{partialStatusLabel(partial.status)}</UiBadge>
-                </div>
-                <div className="mt-3 text-sm">
-                  <div className="font-medium text-ui-t1">{partial.productName || "—"}{partial.productSku && <span className="ml-2 text-xs text-ui-orange-fg">{partial.productSku}</span>}</div>
-                  <div className="text-xs text-ui-t3">Qty: {partial.productQuantity || "—"} · {formatPrice(partial.total)}
-                    {partial.upsells && partial.upsells.length > 0 && <span className="text-ui-green-fg"> · +{partial.upsells.length} upsell{partial.upsells.length > 1 ? "s" : ""}</span>}
+                  <div className="flex items-center justify-between gap-2 text-[13px]">
+                    <span className="min-w-0 truncate text-ui-t2">
+                      {partial.productName || "—"} · {qty}
+                      {partial.upsells && partial.upsells.length > 0 && <span className="font-semibold text-ui-green-fg"> +{partial.upsells.length}</span>}
+                    </span>
+                    <span className="shrink-0 font-bold tabular-nums text-ui-t1">{formatPrice(partial.total)}</span>
                   </div>
-                </div>
-                <div className="mt-2 space-y-0.5 text-xs">
-                  {addressLine("J", partial.county)}
-                  {addressLine("L", partial.city)}
-                  {addressLine("S", partial.address)}
-                </div>
-                <div className="mt-2 text-xs text-ui-t3">
-                  {formatFullDateTime(partial.createdAt)} · {formatRelativeTime(partial.createdAt)} · {partial.completionPercentage}% completat
-                </div>
-                <div className="mt-3 flex items-center justify-end gap-2">
-                  {confirmButton(partial)}
-                  {actionsMenu(partial)}
-                </div>
-              </UiCard>
-            ))}
+                  <div className="flex flex-wrap items-center gap-x-1.5 text-xs text-ui-t2">
+                    <span className={partial.city ? "" : "font-medium text-ui-red-fg"}>{partial.city || "lipsește"}</span>,
+                    <span className={partial.county ? "" : "font-medium text-ui-red-fg"}>{partial.county || "lipsește"}</span>
+                    <span>·</span>
+                    <span className={partial.address ? "" : "font-medium text-ui-red-fg"}>{partial.address || "lipsește"}</span>
+                    <span className="ml-auto text-ui-t3">{partial.completionPercentage}% completat</span>
+                  </div>
+                  <div className="mt-0.5 flex w-full items-center gap-2">
+                    {confirmButton(partial, true)}
+                    {actionsMenu(partial, true)}
+                  </div>
+                </UiCard>
+              );
+            })}
           </div>
 
-          {/* Pagination */}
-          {totalCount > partialsPerPage && (
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <span className="text-xs text-ui-t3">
-                {(currentPage - 1) * partialsPerPage + 1}–{Math.min(currentPage * partialsPerPage, totalCount)} din {totalCount}
-              </span>
-              <div className="flex gap-2">
-                <UiButton size="sm" onClick={() => setCurrentPage((p) => Math.max(1, p - 1))} disabled={currentPage === 1}>
-                  ← Anterior
-                </UiButton>
-                <UiButton size="sm" onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))} disabled={currentPage >= totalPages}>
-                  Următor →
-                </UiButton>
-              </div>
-            </div>
-          )}
+          <UiPagination current={currentPage} total={totalPages} onPage={(n) => setCurrentPage(Math.min(Math.max(1, n), totalPages))}>
+            {Math.min((currentPage - 1) * partialsPerPage + 1, totalCount).toLocaleString("ro-RO")}–{Math.min(currentPage * partialsPerPage, totalCount).toLocaleString("ro-RO")} din {totalCount.toLocaleString("ro-RO")}
+          </UiPagination>
         </>
       )}
 

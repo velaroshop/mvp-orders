@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
+import { Ban, Check, NotebookPen, Pause } from "lucide-react";
 import UiBanner from "@/components/ui-new/Banner";
+import OrderChip from "./OrderChip";
 import UiButton from "@/components/ui-new/Button";
 import { UiField } from "@/components/ui-new/Field";
 import UiInput from "@/components/ui-new/Input";
@@ -12,6 +14,9 @@ export interface NoteLinesModalProps {
   onClose: () => void;
   onConfirm: (note: string) => Promise<void>;
   orderId: string;
+  /** Shown under the title: the order number and its status */
+  orderLabel?: string;
+  orderStatus?: string;
 }
 
 interface Props extends NoteLinesModalProps {
@@ -26,11 +31,16 @@ interface Props extends NoteLinesModalProps {
   errorFallback: string;
   /** Text the two lines start with (the note window shows the current note) */
   initialNote?: string;
+  icon: React.ReactNode;
+  iconTone: "red" | "orange" | "blue";
+  submitIcon: React.ReactNode;
+  /** Ready-made notes for line 1 (order note window) */
+  presets?: { label: string; cls: string }[];
 }
 
 /** Two short lines of text (hold reason, cancel reason, order note): same behavior as the classic windows, new look. */
 export default function NoteLinesModal({
-  isOpen, onClose, onConfirm, orderId, title, intro, maxChars, placeholders, submitLabel, submittingLabel, closeLabel, submitVariant, errorFallback, initialNote = "",
+  isOpen, onClose, onConfirm, orderId, orderLabel, orderStatus, title, intro, maxChars, placeholders, submitLabel, submittingLabel, closeLabel, submitVariant, errorFallback, initialNote = "", icon, iconTone, submitIcon, presets,
 }: Props) {
   const [line1, setLine1] = useState("");
   const [line2, setLine2] = useState("");
@@ -72,12 +82,16 @@ export default function NoteLinesModal({
     <UiModal
       size="md"
       title={title}
+      icon={icon}
+      iconTone={iconTone}
+      subtitle={<OrderChip label={orderLabel} status={orderStatus} />}
       onClose={onClose}
       busy={isSubmitting}
       footer={
         <>
           <UiButton size="lg" className="sm:!h-9" onClick={onClose} disabled={isSubmitting}>{closeLabel}</UiButton>
           <UiButton size="lg" className="sm:!h-9" type="submit" form={formId} variant={submitVariant} loading={isSubmitting}>
+            {!isSubmitting && submitIcon}
             {isSubmitting ? submittingLabel : submitLabel}
           </UiButton>
         </>
@@ -95,6 +109,15 @@ export default function NoteLinesModal({
             autoFocus
           />
         </UiField>
+        {presets && (
+          <div className="-mt-2 flex flex-wrap gap-1">
+            {presets.map((preset) => (
+              <button key={preset.label} type="button" onClick={() => { setLine1(preset.label.slice(0, maxChars)); setError(null); }} className={`rounded-md px-2 py-1 text-[11px] font-semibold transition-colors hover:brightness-95 ${preset.cls}`}>
+                {preset.label}
+              </button>
+            ))}
+          </div>
+        )}
         <UiField label={`Linia 2 (${line2.length}/${maxChars})`}>
           <UiInput
             type="text"
@@ -110,14 +133,28 @@ export default function NoteLinesModal({
   );
 }
 
+const NOTE_PRESETS = [
+  { label: "OK", cls: "bg-ui-green-bg text-ui-green-fg" },
+  { label: "TRY 1", cls: "bg-ui-amber-bg text-ui-amber-fg" },
+  { label: "TRY 2", cls: "bg-ui-orange-bg text-ui-orange-fg" },
+  { label: "TRY 3", cls: "bg-ui-red-bg text-ui-red-fg" },
+  { label: "ANULEAZA", cls: "bg-ui-red-bg text-ui-red-fg" },
+  { label: "NR. GRESIT", cls: "bg-ui-red-bg text-ui-red-fg" },
+  { label: "DUPLICAT", cls: "bg-ui-purple-bg text-ui-purple-fg" },
+];
+
 export function HoldOrderModalNew(props: NoteLinesModalProps) {
   return (
     <NoteLinesModal
       {...props}
       title="Pune comanda pe hold"
+      intro="Spune de ce o pui pe hold. Motivul se vede în listă."
+      icon={<Pause className="h-5 w-5" />}
+      iconTone="orange"
+      submitIcon={<Pause className="h-4 w-4" aria-hidden="true" />}
       maxChars={20}
       placeholders={["Motivul hold-ului...", "Detalii adiționale..."]}
-      submitLabel="Pune pe hold"
+      submitLabel="Pune hold"
       submittingLabel="Se salvează..."
       closeLabel="Renunță"
       submitVariant="primary"
@@ -132,6 +169,10 @@ export function OrderNoteModalNew(props: NoteLinesModalProps & { currentNote?: s
     <NoteLinesModal
       {...rest}
       title="Notă comandă"
+      icon={<NotebookPen className="h-5 w-5" />}
+      iconTone="blue"
+      submitIcon={<Check className="h-4 w-4" aria-hidden="true" />}
+      presets={NOTE_PRESETS}
       maxChars={30}
       placeholders={["Notă linia 1...", "Notă linia 2..."]}
       submitLabel="Salvează nota"
@@ -148,8 +189,11 @@ export function CancelOrderModalNew(props: NoteLinesModalProps) {
   return (
     <NoteLinesModal
       {...props}
-      title="Anulare comandă"
-      intro="Adaugă un motiv pentru anularea comenzii (opțional):"
+      title="Anulează comanda"
+      intro="Poți adăuga un motiv pentru anulare. E opțional."
+      icon={<Ban className="h-5 w-5" />}
+      iconTone="red"
+      submitIcon={<Ban className="h-4 w-4" aria-hidden="true" />}
       maxChars={20}
       placeholders={["Motivul anulării...", "Detalii adiționale..."]}
       submitLabel="Anulează comanda"

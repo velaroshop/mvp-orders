@@ -5,6 +5,8 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 
 // The chart library measures the screen; a stub is enough here, the chart is the same component in both pages
 vi.mock("../../components/MonthlyRevenueChart", () => ({ default: () => createElement("div", null, "chart") }));
+vi.mock("../MonthlyRevenueCardNew", () => ({ default: () => createElement("div", null, "chart") }));
+vi.mock("next-auth/react", () => ({ useSession: () => ({ status: "authenticated", data: { user: { name: "Andrei Test" } } }) }));
 
 let reqs: string[] = [];
 const stats = () => ({
@@ -36,12 +38,12 @@ async function scenario(mod: string) {
   reqs = [];
   const { default: Page } = await import(mod);
   const { container } = render(createElement(Page));
-  await screen.findByText("1234.50");
+  await screen.findByText(/1\.234,50|1234\.50/);
   await waitFor(() => expect(reqs.some((r) => r.startsWith("/api/dashboard/revenue-growth"))).toBe(true));
 
   for (const label of ["Ieri", "3 zile", "Săptămâna", "Luna", "Tot", "Azi"]) {
     const before = reqs.length;
-    fireEvent.click(screen.getByRole("button", { name: label }));
+    fireEvent.click(screen.getAllByRole("button", { name: label })[0]);
     await waitFor(() => expect(reqs.length).toBeGreaterThan(before));
   }
 
@@ -58,13 +60,13 @@ async function scenario(mod: string) {
   // lists
   fireEvent.click(screen.getByRole("button", { name: /Arată toate \(8\)/ }));
   await screen.findByText("Produs 8");
-  for (const label of ["Pre", "Post", "Toate"]) fireEvent.click(screen.getByRole("button", { name: label }));
+  for (const label of ["Pre", "Post", "Toate"]) fireEvent.click(screen.getAllByRole("button", { name: label })[0]);
 
   // stock analysis (virtual products are not offered)
   expect(Array.from(selects[1].options).map((o) => o.textContent)).toEqual(["Alege un produs", "Produs 1"]);
   fireEvent.change(selects[1], { target: { value: "Produs 1" } });
   await screen.findByText(/Critic: stoc în 5 zile/);
-  fireEvent.click(screen.getByRole("button", { name: "14z" }));
+  fireEvent.click(screen.getByRole("button", { name: /^14 ?(z|zile)$/ }));
   await waitFor(() => expect(reqs.some((r) => r.includes("stock-analysis") && r.includes("days=14"))).toBe(true));
   return [...reqs];
 }
@@ -81,7 +83,7 @@ describe("Dashboard", () => {
   it("shows the figures", async () => {
     const { default: Page } = await import("../DashboardNew");
     render(createElement(Page));
-    expect(await screen.findByText("1234.50")).toBeTruthy();
-    expect(screen.getByText("12.5%")).toBeTruthy();
+    expect(await screen.findByText(/1\.234,50|1234\.50/)).toBeTruthy();
+    expect(screen.getByText(/12[.,]5%/)).toBeTruthy();
   });
 });

@@ -4,9 +4,13 @@ import { useEffect, useState } from "react";
 import UiBadge, { type UiTone } from "@/components/ui-new/Badge";
 import UiBanner from "@/components/ui-new/Banner";
 import UiButton from "@/components/ui-new/Button";
+import { RefreshCw } from "lucide-react";
 import UiModal from "@/components/ui-new/Modal";
+import OrderChip from "./OrderChip";
 
 interface Props {
+  orderLabel?: string;
+  orderStatus?: string;
   isOpen: boolean;
   onClose: () => void;
   onSync: (newStatus: string) => Promise<void>;
@@ -43,7 +47,7 @@ const STATUS_TONES: Record<string, UiTone> = {
 };
 
 /** Compares the status here with the one in Helpship and offers to align it. */
-export default function SyncStatusModalNew({ isOpen, onClose, onSync, orderId }: Props) {
+export default function SyncStatusModalNew({ isOpen, onClose, onSync, orderId, orderLabel, orderStatus }: Props) {
   const [isLoading, setIsLoading] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -98,6 +102,9 @@ export default function SyncStatusModalNew({ isOpen, onClose, onSync, orderId }:
     <UiModal
       size="md"
       title="Sincronizare cu Helpship"
+      icon={<RefreshCw className="h-5 w-5" />}
+      iconTone="blue"
+      subtitle={<OrderChip label={orderLabel} status={orderStatus} />}
       onClose={onClose}
       busy={isSyncing}
       footer={

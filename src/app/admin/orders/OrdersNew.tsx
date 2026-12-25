@@ -28,6 +28,7 @@ import { UiField } from "@/components/ui-new/Field";
 import UiInput from "@/components/ui-new/Input";
 import UiKpiTile from "@/components/ui-new/KpiTile";
 import UiModal from "@/components/ui-new/Modal";
+import OrderChip from "../components/new-order-modals/OrderChip";
 import UiSegmented from "@/components/ui-new/Segmented";
 import UiToast from "@/components/ui-new/Toast";
 import { displayPhone } from "@/lib/display-phone";
@@ -1588,6 +1589,11 @@ export default function OrdersNew() {
 
   const closeToast = useCallback(() => setToast((t) => ({ ...t, isOpen: false })), []);
 
+  const orderMeta = (id: string | null) => {
+    const o = orders.find((x) => x.id === id);
+    return o ? { orderLabel: formatOrderNumber(o.orderNumber, o.orderSeries, o.id), orderStatus: o.status } : {};
+  };
+
   // Row click: open the order read-only and look for duplicates in the background
   async function openViewMode(order: Order) {
     setSelectedOrder(order);
@@ -2351,6 +2357,7 @@ export default function OrdersNew() {
         }}
         onConfirm={handleHoldConfirm}
         orderId={holdOrderId || ""}
+        {...orderMeta(holdOrderId)}
       />
 
       <WhatsAppInfoModal info={whatsAppInfo} onClose={() => setWhatsAppInfo(null)} />
@@ -2364,6 +2371,7 @@ export default function OrdersNew() {
         }}
         onConfirm={handleNoteConfirm}
         orderId={noteOrderId || ""}
+        {...orderMeta(noteOrderId)}
         currentNote={noteOrderCurrentNote}
       />
 
@@ -2375,6 +2383,7 @@ export default function OrdersNew() {
         }}
         onConfirm={handleCancelConfirm}
         orderId={cancelOrderId || ""}
+        {...orderMeta(cancelOrderId)}
       />
 
       <ConfirmScheduledOrderModal
@@ -2413,6 +2422,7 @@ export default function OrdersNew() {
           });
         }}
         orderId={syncStatusOrderId || ""}
+        {...orderMeta(syncStatusOrderId)}
       />
 
       <ConfirmOrderModal
@@ -2486,11 +2496,16 @@ export default function OrdersNew() {
 
       {/* Tracking details */}
       {isTrackingModalOpen && trackingModalOrder && (
-        <UiModal size="md" title="Detalii Tracking" onClose={closeTrackingModal} footer={<UiButton onClick={closeTrackingModal}>Închide</UiButton>}>
+        <UiModal
+          size="md"
+          title="Detalii tracking"
+          icon={<Truck className="h-5 w-5" />}
+          iconTone="cyan"
+          subtitle={<OrderChip label={formatOrderNumber(trackingModalOrder.orderNumber, trackingModalOrder.orderSeries, trackingModalOrder.id)} status={trackingModalOrder.status} />}
+          onClose={closeTrackingModal}
+          footer={<UiButton onClick={closeTrackingModal}>Închide</UiButton>}
+        >
           <div className="space-y-4">
-            <div className="text-sm text-ui-t3">
-              Comandă: <span className="font-medium text-ui-t1">{formatOrderNumber(trackingModalOrder.orderNumber, trackingModalOrder.orderSeries, trackingModalOrder.id)}</span>
-            </div>
 
             {trackingModalLoading ? (
               <div className="flex items-center justify-center py-8">

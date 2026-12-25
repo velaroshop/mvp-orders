@@ -3,14 +3,14 @@
 import { useEffect, useState, Suspense, useRef } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { Ban, Search, Star, X } from "lucide-react";
+import { Ban, ChevronRight, Search, Star, Users, X } from "lucide-react";
 import type { Customer } from "@/lib/types";
 import UiBadge from "@/components/ui-new/Badge";
 import UiBanner from "@/components/ui-new/Banner";
 import UiButton from "@/components/ui-new/Button";
 import UiCard from "@/components/ui-new/Card";
 import UiInput from "@/components/ui-new/Input";
-import UiKpiTile from "@/components/ui-new/KpiTile";
+import UiPagination from "@/components/ui-new/Pagination";
 
 type CustomerRow = Customer & {
   isBlacklisted?: boolean;
@@ -141,8 +141,8 @@ function CustomersPageContent() {
   function formatDate(dateString: string) {
     return new Date(dateString).toLocaleDateString("ro-RO", {
       year: "numeric",
-      month: "short",
-      day: "numeric",
+      month: "2-digit",
+      day: "2-digit",
     });
   }
 
@@ -178,11 +178,21 @@ function CustomersPageContent() {
     <div className="mx-auto max-w-7xl space-y-5">
       <PageHeader />
 
-      {/* Summary cards (unfiltered counts, they do not change with the filters below) */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <UiKpiTile label="Total clienți" value={counts ? counts.all : totalCustomers} />
-        <UiKpiTile label="Pe blacklist" value={counts ? counts.blacklisted : "-"} valueClassName="text-ui-red-fg" />
-        <UiKpiTile label="Clienți fideli" value={counts ? counts.loyal : "-"} valueClassName="text-ui-green-fg" />
+      {/* Summary cards (unfiltered counts, they do not change with the filters below); a row that scrolls sideways on phones */}
+      <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 [&>*]:shrink-0 [&>*]:basis-[78%] [&>*]:snap-start sm:[&>*]:basis-auto">
+        {[
+          { label: "Total clienți", value: counts ? counts.all : totalCustomers, icon: <Users className="h-5 w-5" />, cls: "bg-ui-blue-bg text-ui-blue-fg" },
+          { label: "Pe blacklist", value: counts ? counts.blacklisted : "-", icon: <Ban className="h-5 w-5" />, cls: "bg-ui-red-bg text-ui-red-fg" },
+          { label: "Clienți fideli", value: counts ? counts.loyal : "-", icon: <Star className="h-5 w-5" />, cls: "bg-ui-green-bg text-ui-green-fg" },
+        ].map((k) => (
+          <UiCard key={k.label} className="flex items-center gap-3.5 px-[18px] py-4">
+            <span className={`grid h-[38px] w-[38px] shrink-0 place-items-center rounded-[11px] ${k.cls}`} aria-hidden="true">{k.icon}</span>
+            <div>
+              <div className="text-[12.5px] text-ui-t3">{k.label}</div>
+              <div className="text-[26px] font-bold leading-tight tracking-tight tabular-nums text-ui-t1">{typeof k.value === "number" ? k.value.toLocaleString("ro-RO") : k.value}</div>
+            </div>
+          </UiCard>
+        ))}
       </div>
 
       {/* Search + filters */}
@@ -248,16 +258,16 @@ function CustomersPageContent() {
                   <tr>
                     <th className={`${th} text-left`}>Nume</th>
                     <th className={`${th} text-left`}>Telefon</th>
-                    <th className={`${th} text-left`}>Total Comenzi</th>
-                    <th className={`${th} text-left`}>Valoare Totală</th>
-                    <th className={`${th} text-left`}>Prima Comandă</th>
-                    <th className={`${th} text-left`}>Ultima Comandă</th>
-                    <th className={`${th} text-right`}>Acțiuni</th>
+                    <th className={`${th} text-right`}>Comenzi</th>
+                    <th className={`${th} text-right`}>Valoare totală</th>
+                    <th className={`${th} text-left`}>Prima comandă</th>
+                    <th className={`${th} text-left`}>Ultima comandă</th>
+                    <th className={`${th} text-right`}>Detalii</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-ui-line">
                   {customers.map((customer) => (
-                    <tr key={customer.id} className="transition-colors hover:bg-ui-raised/60">
+                    <tr key={customer.id} className="cursor-pointer transition-colors hover:bg-ui-raised/60" onClick={() => router.push(`/admin/customers/${customer.id}`)}>
                       <td className={td}>
                         <div className="flex items-center gap-2">
                           <span className="font-medium text-ui-t1">{customer.name || "-"}</span>
@@ -265,14 +275,18 @@ function CustomersPageContent() {
                         </div>
                         {blacklistNote(customer)}
                       </td>
-                      <td className={td}>{customer.phone}</td>
-                      <td className={td}>{customer.totalOrders}</td>
-                      <td className={`${td} font-semibold text-ui-green-fg`}>{formatPrice(customer.totalSpent)} RON</td>
+                      <td className={`${td} tabular-nums`}>{customer.phone}</td>
+                      <td className={`${td} text-right tabular-nums`}>{customer.totalOrders}</td>
+                      <td className={`${td} text-right font-semibold tabular-nums text-ui-green-fg`}>{formatPrice(customer.totalSpent)} RON</td>
                       <td className={td}>{customer.firstOrderDate ? formatDate(customer.firstOrderDate) : "-"}</td>
                       <td className={td}>{customer.lastOrderDate ? formatDate(customer.lastOrderDate) : "-"}</td>
-                      <td className={`${td} text-right font-medium`}>
-                        <Link href={`/admin/customers/${customer.id}`} className="text-ui-accent-fg hover:underline">
-                          Vezi detalii
+                      <td className={`${td} text-right`}>
+                        <Link
+                          href={`/admin/customers/${customer.id}`}
+                          onClick={(e) => e.stopPropagation()}
+                          className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg bg-ui-raised px-3 text-[12.5px] font-semibold text-ui-t1 hover:bg-ui-line"
+                        >
+                          Vezi detalii <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
                         </Link>
                       </td>
                     </tr>
@@ -282,57 +296,35 @@ function CustomersPageContent() {
             </div>
           </UiCard>
 
-          {/* Phone cards */}
+          {/* Phone cards: the whole card opens the customer */}
           <div className="space-y-3 md:hidden">
             {customers.map((customer) => (
-              <UiCard key={customer.id} className="p-4">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-semibold text-ui-t1">{customer.name || "-"}</span>
-                  {badges(customer)}
+              <UiCard key={customer.id} className="relative flex cursor-pointer items-center gap-2 px-3.5 py-3" onClick={() => router.push(`/admin/customers/${customer.id}`)}>
+                <div className="min-w-0 flex-1 space-y-0.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-semibold text-ui-t1">{customer.name || "-"}</span>
+                    {badges(customer)}
+                  </div>
+                  <div className="text-[13px] tabular-nums text-ui-t2">{customer.phone}</div>
+                  <div className="flex items-center justify-between text-[13px] tabular-nums">
+                    <span className="text-ui-t2">{customer.totalOrders} {customer.totalOrders === 1 ? "comandă" : "comenzi"}</span>
+                    <b className="text-ui-green-fg">{formatPrice(customer.totalSpent)} RON</b>
+                  </div>
+                  <div className="text-xs tabular-nums text-ui-t3">
+                    Prima {customer.firstOrderDate ? formatDate(customer.firstOrderDate) : "-"} · Ultima {customer.lastOrderDate ? formatDate(customer.lastOrderDate) : "-"}
+                  </div>
+                  {blacklistNote(customer)}
                 </div>
-                {blacklistNote(customer)}
-                <div className="mt-1 text-sm text-ui-t2">{customer.phone}</div>
-                <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-                  <div>
-                    <dt className="text-xs text-ui-t3">Total Comenzi</dt>
-                    <dd className="text-ui-t1">{customer.totalOrders}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-xs text-ui-t3">Valoare Totală</dt>
-                    <dd className="font-semibold text-ui-green-fg">{formatPrice(customer.totalSpent)} RON</dd>
-                  </div>
-                  <div>
-                    <dt className="text-xs text-ui-t3">Prima Comandă</dt>
-                    <dd className="text-ui-t2">{customer.firstOrderDate ? formatDate(customer.firstOrderDate) : "-"}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-xs text-ui-t3">Ultima Comandă</dt>
-                    <dd className="text-ui-t2">{customer.lastOrderDate ? formatDate(customer.lastOrderDate) : "-"}</dd>
-                  </div>
-                </dl>
-                <Link href={`/admin/customers/${customer.id}`} className="mt-3 inline-block text-sm font-medium text-ui-accent-fg hover:underline">
-                  Vezi detalii
+                <Link href={`/admin/customers/${customer.id}`} onClick={(e) => e.stopPropagation()} aria-label={`Vezi detalii ${customer.name || ""}`} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-ui-t3">
+                  <ChevronRight className="h-5 w-5" aria-hidden="true" />
                 </Link>
               </UiCard>
             ))}
           </div>
 
-          {/* Pagination - Simple Previous/Next */}
-          {totalPages > 1 && (
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="text-sm text-ui-t3">
-                Afișare {startIndex}-{endIndex} din {totalCustomers} clienți
-              </div>
-              <div className="flex gap-2">
-                <UiButton size="sm" onClick={() => setCurrentPage((p) => Math.max(1, p - 1))} disabled={currentPage === 1}>
-                  ← Anterior
-                </UiButton>
-                <UiButton size="sm" onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))} disabled={currentPage === totalPages}>
-                  Următor →
-                </UiButton>
-              </div>
-            </div>
-          )}
+          <UiPagination current={currentPage} total={totalPages} onPage={(n) => setCurrentPage(Math.min(Math.max(1, n), totalPages))}>
+            Afișare {startIndex.toLocaleString("ro-RO")}–{endIndex.toLocaleString("ro-RO")} din {totalCustomers.toLocaleString("ro-RO")} clienți
+          </UiPagination>
         </>
       )}
     </div>

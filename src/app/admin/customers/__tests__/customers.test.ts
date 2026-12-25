@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createElement } from "react";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
@@ -87,7 +87,7 @@ async function listScenario(mod: string) {
   fireEvent.change(screen.getByPlaceholderText("Caută după nume sau telefon..."), { target: { value: "0722" } });
   await waitFor(() => expect(reqs.some((r) => r[1].includes("q=0722"))).toBe(true), { timeout: 2000 });
 
-  fireEvent.click(await screen.findByRole("button", { name: /Următor/ }));
+  fireEvent.click(await screen.findByRole("button", { name: /Următor|Înainte/ }));
   await waitFor(() => expect(reqs.some((r) => r[1].includes("offset=25"))).toBe(true));
   await screen.findAllByText("Vezi detalii");
   return reqs.map((r) => [r[0], r[1]]);
@@ -101,39 +101,48 @@ async function detailScenario(mod: string) {
 
   const rowsReady = async () => {
     await screen.findByText("Comenzi (4)");
-    return screen.getAllByRole("button", { name: /^Actions/ });
+    return screen.getAllByRole("button", { name: /^(Actions|Acțiuni)/ });
   };
   const sent = (method: string, url: string) => reqs.some((r) => r[0] === method && r[1] === url);
 
   // order details + tracking
-  fireEvent.click(screen.getByText("R-00004"));
+  fireEvent.click(screen.getAllByText("R-00004")[0]);
   fireEvent.click(await screen.findByRole("button", { name: /Vezi tracking/ }));
   await waitFor(() => expect(sent("POST", "/api/orders/o4/sync-tracking")).toBe(true));
   fireEvent.click(await screen.findByRole("button", { name: "Închide" }));
 
+  // The menu: classic buttons are in English, the new ones in Romanian; both are `w-full` buttons
+  const menuItem = (re: RegExp) => {
+    const b = Array.from(document.querySelectorAll("button")).find((x) => re.test((x.textContent || "").trim()) && x.className.includes("w-full"));
+    if (!b) throw new Error("menu item not found: " + re);
+    fireEvent.click(b);
+  };
+
   // confirm (pending order) through the menu and the shared modal
   fireEvent.click((await rowsReady())[0]);
-  fireEvent.click(screen.getByText("Order Confirm"));
+  menuItem(/^(Order Confirm|Confirmă)$/);
   fireEvent.click(await screen.findByText("stub-confirm"));
   await waitFor(() => expect(sent("POST", "/api/orders/o1/confirm")).toBe(true));
 
   // cancel
   fireEvent.click((await rowsReady())[0]);
-  fireEvent.click(screen.getByText("Order Cancel"));
+  menuItem(/^(Order Cancel|Anulează)$/);
   fireEvent.click(await screen.findByText("stub-cancel"));
   await waitFor(() => expect(sent("POST", "/api/orders/o1/cancel")).toBe(true));
 
   // uncancel (cancelled order)
   fireEvent.click((await rowsReady())[1]);
-  fireEvent.click(screen.getByText("Order Uncancel"));
+  menuItem(/^(Order Uncancel|Restabilește)$/);
   await waitFor(() => expect(sent("POST", "/api/orders/o2/uncancel")).toBe(true));
 
-  // hold / unhold
+  // hold (the classic page asks with a browser box, the new one with a window) / unhold
   fireEvent.click((await rowsReady())[0]);
-  fireEvent.click(screen.getByText("Order Hold"));
+  menuItem(/^(Order Hold|Pune pe hold)$/);
+  const holdDialog = screen.queryByRole("dialog");
+  if (holdDialog) fireEvent.click(within(holdDialog).getByRole("button", { name: "Pune pe hold" }));
   await waitFor(() => expect(sent("POST", "/api/orders/o1/hold")).toBe(true));
   fireEvent.click((await rowsReady())[2]);
-  fireEvent.click(screen.getByText("Order Unhold"));
+  menuItem(/^(Order Unhold|Scoate din hold)$/);
   await waitFor(() => expect(sent("POST", "/api/orders/o3/unhold")).toBe(true));
 
   // loyal + blacklist
@@ -142,6 +151,11 @@ async function detailScenario(mod: string) {
   await waitFor(() => expect(sent("POST", "/api/customers/c1/loyal")).toBe(true));
   await rowsReady();
   fireEvent.click(screen.getByRole("button", { name: /Blacklist/ }));
+  const reasonDialog = screen.queryByRole("dialog");
+  if (reasonDialog) {
+    fireEvent.change(within(reasonDialog).getByRole("textbox"), { target: { value: "client rau" } });
+    fireEvent.click(within(reasonDialog).getByRole("button", { name: "Adaugă pe blacklist" }));
+  }
   await waitFor(() => expect(sent("POST", "/api/customers/c1/blacklist")).toBe(true));
   await rowsReady();
   return reqs;

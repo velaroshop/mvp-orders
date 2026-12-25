@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect, useId, useRef } from "react";
-import { Minus, Plus, TriangleAlert, X } from "lucide-react";
+import { Check, Minus, PencilLine, Plus, TriangleAlert, X } from "lucide-react";
+import OrderChip from "./OrderChip";
 import type { Order, SelectedVariation } from "@/lib/types";
 import UiBadge from "@/components/ui-new/Badge";
 import UiBanner from "@/components/ui-new/Banner";
@@ -220,11 +221,14 @@ export default function ChangeOrderModalNew({
       onClose={onClose}
       busy={isSubmitting}
       title="Modifică comanda"
-      subtitle={<span className="font-medium text-ui-amber-fg">{orderLabel}</span>}
+      icon={<PencilLine className="h-5 w-5" />}
+      iconTone="amber"
+      subtitle={<OrderChip label={orderLabel} status={order.status} />}
       footer={
         <>
           <UiButton size="lg" className="sm:!h-9" onClick={onClose}>Renunță</UiButton>
-          <UiButton size="lg" className="sm:!h-9" type="submit" form={formId} variant="primary" loading={isSubmitting}>
+          <UiButton size="lg" className="sm:!h-9 !bg-ui-amber-fg !text-ui-surface hover:brightness-110" type="submit" form={formId} loading={isSubmitting}>
+            {!isSubmitting && <Check className="h-4 w-4" aria-hidden="true" />}
             {isSubmitting ? "Se salvează..." : "Salvează modificările"}
           </UiButton>
         </>

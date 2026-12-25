@@ -48,11 +48,11 @@ async function scenario(mod: string) {
   await screen.findAllByText("Ion Popescu");
   await screen.findByText("Ana");
   const sent = (method: string, url: string) => reqs.some((r) => r[0] === method && r[1] === url);
-  const menuButtons = () => Array.from(container.querySelectorAll("tbody button")).filter((b) => !b.textContent?.trim()) as HTMLElement[];
+  const menuButtons = () => Array.from(container.querySelectorAll("tbody button")).filter((b) => !b.textContent?.trim() || /^Acțiuni$/.test(b.textContent.trim())) as HTMLElement[];
 
   // period filters of both cards
   fireEvent.click(screen.getAllByRole("button", { name: "7 zile" })[0]);
-  fireEvent.click(screen.getAllByRole("button", { name: "Tot" })[1]);
+  fireEvent.click(screen.getAllByRole("button", { name: "Tot" }).at(-1)!);
   await waitFor(() => expect(reqs.some((r) => r[1] === "/api/partial-orders/conversion-stats?period=all")).toBe(true));
 
   // confirm the old partial (the new one is still locked for 10 minutes)
@@ -78,7 +78,7 @@ async function scenario(mod: string) {
   fireEvent.change(screen.getByPlaceholderText(/Caută telefon/), { target: { value: "ion" } });
   await waitFor(() => expect(reqs.some((r) => r[1].includes("q=ion"))).toBe(true), { timeout: 2000 });
   fireEvent.change(container.querySelector("select")!, { target: { value: "all" } });
-  fireEvent.click(await screen.findByRole("button", { name: /Următor/ }));
+  fireEvent.click(await screen.findByRole("button", { name: /Următor|Înainte/ }));
   await waitFor(() => expect(reqs.some((r) => r[1].includes("offset=25"))).toBe(true));
   await screen.findAllByText("Ion Popescu");
   return reqs;
@@ -89,7 +89,15 @@ describe("Partials", () => {
     const classic = await scenario("../PartialsClassic");
     cleanup();
     const next = await scenario("../PartialsNew");
-    expect(next).toEqual(classic);
+    // The cards above the list differ on purpose: the classic page has a period selector on each card (today / 30 days),
+    // the new one has a single selector in the header for all three cards (30 days). Everything else must be identical.
+    const isCard = (r: Req) => r[1].startsWith("/api/partial-orders/stats") || r[1].startsWith("/api/partial-orders/conversion-stats");
+    expect(next.filter((r) => !isCard(r))).toEqual(classic.filter((r) => !isCard(r)));
+    expect(next.filter(isCard).map((r) => r[1])).toEqual(expect.arrayContaining([
+      "/api/partial-orders/stats?period=30", "/api/partial-orders/conversion-stats?period=30",
+      "/api/partial-orders/stats?period=7", "/api/partial-orders/conversion-stats?period=7",
+      "/api/partial-orders/stats?period=all", "/api/partial-orders/conversion-stats?period=all",
+    ]));
     expect(next.find((r) => r[1] === "/api/partial-orders/p1/status")![2]).toEqual({ status: "refused" });
   });
 });

@@ -1,9 +1,10 @@
 "use client";
 
-import { CalendarClock } from "lucide-react";
+import { CalendarClock, Check } from "lucide-react";
 import type { Order } from "@/lib/types";
 import UiButton from "@/components/ui-new/Button";
 import UiModal from "@/components/ui-new/Modal";
+import OrderChip from "./OrderChip";
 
 interface Props {
   order: Order | null;
@@ -38,30 +39,25 @@ export default function ConfirmScheduledOrderModalNew({ order, isOpen, onClose, 
     <UiModal
       size="md"
       title="Confirmă comanda programată"
+      icon={<CalendarClock className="h-5 w-5" />}
+      iconTone="cyan"
+      subtitle={<OrderChip label={formatOrderNumber(order.orderNumber, order.orderSeries, order.id)} status="scheduled" />}
       onClose={onClose}
       busy={isConfirming}
       footer={
         <>
           <UiButton size="lg" className="sm:!h-9" onClick={onClose} disabled={isConfirming}>Renunță</UiButton>
-          <UiButton size="lg" className="sm:!h-9" variant="success" onClick={() => onConfirm()} loading={isConfirming}>
+          <UiButton size="lg" className="sm:!h-9 !bg-ui-cyan-fg !text-ui-surface hover:brightness-110" onClick={() => onConfirm()} loading={isConfirming}>
+            {!isConfirming && <Check className="h-4 w-4" aria-hidden="true" />}
             {isConfirming ? "Se confirmă..." : "Confirmă acum"}
           </UiButton>
         </>
       }
     >
       <div className="space-y-4">
-        <div className="flex items-start gap-3 rounded-xl bg-ui-cyan-bg p-4">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-ui-cyan-fg text-ui-surface" aria-hidden="true">
-            <CalendarClock className="h-5 w-5" />
-          </span>
-          <div>
-            <p className="text-sm font-medium text-ui-t1">
-              Comandă: <span className="text-ui-cyan-fg">{formatOrderNumber(order.orderNumber, order.orderSeries, order.id)}</span>
-            </p>
-            <p className="mt-1 text-sm text-ui-t2">
-              Programată pentru: <span className="font-medium text-ui-t1">{scheduledDateFormatted}</span>
-            </p>
-          </div>
+        <div className="flex items-center gap-2 rounded-xl bg-ui-cyan-bg px-3.5 py-3 text-sm text-ui-cyan-fg">
+          <CalendarClock className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>Programată pentru <b>{scheduledDateFormatted}</b></span>
         </div>
 
         <p className="text-sm text-ui-t2">

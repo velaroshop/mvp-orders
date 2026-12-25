@@ -6,6 +6,8 @@ import Topbar from "./components/Topbar";
 import BillingBanner from "./components/BillingBanner";
 import NewShell from "./components/new-shell/NewShell";
 import { UiVersionProvider } from "@/lib/ui-version-context";
+import { ThemeScope } from "@/lib/ui-theme-context";
+import { getUserTheme } from "@/lib/ui-theme";
 import { EMS_APP_METADATA, EMS_METADATA, EMS_VIEWPORT } from "@/lib/brand";
 import "./ui-new.css";
 
@@ -18,17 +20,21 @@ export default async function AdminLayout({
   children: React.ReactNode;
 }) {
   // The redesign is rolled out per organization. 'classic' keeps the sidebar layout exactly as before; the tokens of the
-  // new interface only exist inside data-ui="new". The theme stays dark until every page is redesigned (the old pages are dark only).
+  // new interface only exist inside data-ui="new". The classic interface is dark only; the new one has a dark and a light theme.
   const session = await getServerSession(authOptions);
   const uiVersion = await getUiVersion(session?.user?.activeOrganizationId);
 
   if (uiVersion === "new") {
+    // The light theme is offered only to the owner of the superadmin organization for now; everyone else stays on dark
+    const user = session?.user as { id?: string; activeRole?: string; isSuperadminOrg?: boolean } | undefined;
+    const canChooseTheme = user?.activeRole === "owner" && user?.isSuperadminOrg === true;
+    const theme = canChooseTheme ? await getUserTheme(user?.id) : "dark";
     return (
-      <div data-ui="new" data-theme="dark">
+      <ThemeScope initial={theme} canChoose={canChooseTheme}>
         <UiVersionProvider value="new">
           <NewShell banner={<BillingBanner />}>{children}</NewShell>
         </UiVersionProvider>
-      </div>
+      </ThemeScope>
     );
   }
 

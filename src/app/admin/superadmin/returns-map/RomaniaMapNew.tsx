@@ -23,7 +23,7 @@ export default function RomaniaMapNew({ stats, selectedId, onCountyClick }: Prop
 
   function getColor(id: string): string {
     const s = statById.get(id);
-    if (!s) return "#3f3f46"; // no data
+    if (!s) return "var(--ui-raised)"; // no data
     const rate = s.returnRate;
     if (rate === 0) return "#166534";
     if (rate < 5) return "#15803d";
@@ -50,7 +50,7 @@ export default function RomaniaMapNew({ stats, selectedId, onCountyClick }: Prop
             key={id}
             d={d}
             fill={getColor(id)}
-            stroke={selectedId === id ? "#ffffff" : "var(--ui-bg)"}
+            stroke={selectedId === id ? "var(--ui-t1)" : "var(--ui-bg)"}
             strokeWidth={selectedId === id ? 2 : 0.6}
             className="cursor-pointer transition-opacity hover:opacity-80"
             tabIndex={0}
@@ -81,7 +81,7 @@ export default function RomaniaMapNew({ stats, selectedId, onCountyClick }: Prop
       )}
 
       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-        {[["#166534", "0%"], ["#16a34a", "5%"], ["#ca8a04", "15%"], ["#ea580c", "25%"], ["#991b1b", "35%+"], ["#3f3f46", "N/A"]].map(([color, label]) => (
+        {[["#166534", "0%"], ["#16a34a", "5%"], ["#ca8a04", "15%"], ["#ea580c", "25%"], ["#991b1b", "35%+"], ["var(--ui-raised)", "N/A"]].map(([color, label]) => (
           <span key={label} className="flex items-center gap-1 text-[11px] text-ui-t3"><i className="h-3 w-3 rounded-sm" style={{ backgroundColor: color }} />{label}</span>
         ))}
       </div>

@@ -39,6 +39,19 @@
   --color-zinc-950: var(--ui-bg); --color-zinc-900: var(--ui-bg); --color-zinc-800: var(--ui-raised);
   --color-zinc-700: var(--ui-line2); --color-zinc-600: var(--ui-line2); --color-zinc-500: var(--ui-t3); --color-zinc-400: var(--ui-t3);
   --color-zinc-300: var(--ui-t2); --color-zinc-200: var(--ui-t1); --color-zinc-100: var(--ui-t1);
+  /* text-white of the classic pages is the main text color; solid colored buttons keep real white (rule below) */
+  --color-white: var(--ui-t1);
+}
+[data-ui="new"] .ugc-skin [class*="bg-emerald-"], [data-ui="new"] .classic-skin [class*="bg-emerald-"],
+[data-ui="new"] .ugc-skin [class*="bg-red-"], [data-ui="new"] .classic-skin [class*="bg-red-"],
+[data-ui="new"] .ugc-skin [class*="bg-indigo-"], [data-ui="new"] .classic-skin [class*="bg-indigo-"],
+[data-ui="new"] .ugc-skin [class*="bg-violet-"], [data-ui="new"] .classic-skin [class*="bg-violet-"],
+[data-ui="new"] .ugc-skin [class*="bg-blue-"], [data-ui="new"] .classic-skin [class*="bg-blue-"],
+[data-ui="new"] .ugc-skin [class*="bg-orange-"], [data-ui="new"] .classic-skin [class*="bg-orange-"],
+[data-ui="new"] .ugc-skin [class*="bg-green-"], [data-ui="new"] .classic-skin [class*="bg-green-"],
+[data-ui="new"] .ugc-skin .btn-primary, [data-ui="new"] .classic-skin .btn-primary,
+[data-ui="new"] .ugc-skin .btn-danger, [data-ui="new"] .classic-skin .btn-danger {
+  --color-white: #ffffff;
 }
 [data-ui="new"] .ugc-skin .card,
 [data-ui="new"] .classic-skin .card {

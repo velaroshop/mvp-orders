@@ -5,12 +5,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSession, signOut } from "next-auth/react";
-import { Building2, ChevronDown, CornerDownRight, KeyRound, LogOut, Menu, SlidersHorizontal, X } from "lucide-react";
+import { Building2, ChevronDown, CornerDownRight, KeyRound, LogOut, Menu, Moon, SlidersHorizontal, Sun, X } from "lucide-react";
 import { useOrganization } from "@/contexts/OrganizationContext";
 import { getRoleDisplayName } from "@/lib/permissions";
 import type { UserRole } from "@/lib/types";
 import { getGreeting, getMotivationalMessage } from "@/app/admin/lib/motivationalMessages";
 import UiBadge from "@/components/ui-new/Badge";
+import { useUiTheme } from "@/lib/ui-theme-context";
 import ChangePasswordDialog from "./ChangePasswordDialog";
 import MobileTabsDialog from "./MobileTabsDialog";
 import { resolveTabs } from "./mobile-tabs";
@@ -39,6 +40,9 @@ export default function NewShell({ children, banner }: { children: React.ReactNo
   const [sheetOpen, setSheetOpen] = useState(false);
   const [orgListOpen, setOrgListOpen] = useState(false);
   const [pwOpen, setPwOpen] = useState(false);
+  const { theme, canChoose: canChooseTheme, setTheme } = useUiTheme();
+  const [themeError, setThemeError] = useState<string | null>(null);
+  const toggleTheme = async () => { setThemeError(await setTheme(theme === "dark" ? "light" : "dark")); };
   // Shortcuts of the bottom bar chosen by this user (null = the defaults of the role)
   const [savedTabs, setSavedTabs] = useState<string[] | null>(null);
   const [tabsOpen, setTabsOpen] = useState(false);
@@ -263,6 +267,12 @@ export default function NewShell({ children, banner }: { children: React.ReactNo
                     )}
                   </>
                 )}
+                {canChooseTheme && (
+                  <button type="button" onClick={toggleTheme} className={`${linkBase} w-full text-ui-t2 hover:bg-ui-raised hover:text-ui-t1`}>
+                    {theme === "dark" ? <Sun className="h-4 w-4" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />}{theme === "dark" ? "Temă luminoasă" : "Temă întunecată"}
+                  </button>
+                )}
+                {themeError && <p role="alert" className="px-2.5 py-1 text-[12px] text-ui-red-fg">{themeError}</p>}
                 <button type="button" onClick={() => { setPwOpen(true); setUserOpen(false); }} className={`${linkBase} w-full text-ui-t2 hover:bg-ui-raised hover:text-ui-t1`}>
                   <KeyRound className="h-4 w-4" aria-hidden="true" />Schimbă parola
                 </button>
@@ -374,6 +384,12 @@ export default function NewShell({ children, banner }: { children: React.ReactNo
                 </div>
               )}
               <button type="button" onClick={() => { setTabsOpen(true); setSheetOpen(false); }} className="flex min-h-[44px] items-center gap-2.5 rounded-lg px-2 text-[14px] text-ui-t2"><SlidersHorizontal className="h-[18px] w-[18px]" aria-hidden="true" />Personalizează scurtăturile</button>
+              {canChooseTheme && (
+                <button type="button" onClick={toggleTheme} className="flex min-h-[44px] items-center gap-2.5 rounded-lg px-2 text-[14px] text-ui-t2">
+                  {theme === "dark" ? <Sun className="h-[18px] w-[18px]" aria-hidden="true" /> : <Moon className="h-[18px] w-[18px]" aria-hidden="true" />}{theme === "dark" ? "Temă luminoasă" : "Temă întunecată"}
+                </button>
+              )}
+              {themeError && <p role="alert" className="px-2 text-[12px] text-ui-red-fg">{themeError}</p>}
               <button type="button" onClick={() => { setPwOpen(true); setSheetOpen(false); }} className="flex min-h-[44px] items-center gap-2.5 rounded-lg px-2 text-[14px] text-ui-t2"><KeyRound className="h-[18px] w-[18px]" aria-hidden="true" />Schimbă parola</button>
               <button type="button" onClick={() => signOut({ callbackUrl: "/auth/signin" })} className="flex min-h-[44px] items-center gap-2.5 rounded-lg px-2 text-[14px] text-ui-red-fg"><LogOut className="h-[18px] w-[18px]" aria-hidden="true" />Deconectare</button>
             </div>

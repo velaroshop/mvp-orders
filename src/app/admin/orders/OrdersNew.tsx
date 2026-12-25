@@ -1790,13 +1790,13 @@ export default function OrdersNew() {
         <button
           key="wa-reschedule"
           type="button"
-          className="shrink-0 text-fuchsia-400 hover:brightness-125"
+          className="shrink-0 text-ui-purple-fg hover:brightness-125"
           title="Vrea livrare în altă zi"
           onClick={(e) => {
             e.stopPropagation();
             setWhatsAppInfo({
               title: "Vrea livrare în altă zi",
-              color: "text-fuchsia-400",
+              color: "text-ui-purple-fg",
               date: new Date(order.whatsappRescheduleAt!).toLocaleString("ro-RO"),
               message: "Clientul vrea livrarea în altă zi decât cea comunicată.",
               hint: "Sună-l ca să nu renunțe la comandă.",
@@ -1812,13 +1812,13 @@ export default function OrdersNew() {
         <button
           key="wa-modify"
           type="button"
-          className="shrink-0 text-cyan-400 hover:brightness-125"
+          className="shrink-0 text-ui-cyan-fg hover:brightness-125"
           title="Vrea să modifice comanda"
           onClick={(e) => {
             e.stopPropagation();
             setWhatsAppInfo({
               title: "Vrea să modifice comanda",
-              color: "text-cyan-400",
+              color: "text-ui-cyan-fg",
               date: new Date(order.whatsappModifyAt!).toLocaleString("ro-RO"),
               message: "Clientul vrea să modifice comanda.",
               hint: "Verifică dacă a scris ce anume și sună-l pentru confirmare.",
@@ -1835,7 +1835,7 @@ export default function OrdersNew() {
         <button
           key="wa-reply"
           type="button"
-          className="flex shrink-0 items-center gap-0.5 text-orange-400 hover:text-orange-300"
+          className="flex shrink-0 items-center gap-0.5 text-ui-orange-fg hover:brightness-125"
           title={
             kinds.image && kinds.audio
               ? "Imagine și mesaj vocal de la client pe WhatsApp"
@@ -1849,7 +1849,7 @@ export default function OrdersNew() {
             e.stopPropagation();
             setWhatsAppInfo({
               title: "Mesaj de la client",
-              color: "text-orange-400",
+              color: "text-ui-orange-fg",
               date: new Date(order.whatsappReplyAt || order.createdAt).toLocaleString("ro-RO"),
               message: order.whatsappReply!,
               mediaTarget: replyHasMedia(order.whatsappReply) ? { kind: "order", id: order.id } : undefined,

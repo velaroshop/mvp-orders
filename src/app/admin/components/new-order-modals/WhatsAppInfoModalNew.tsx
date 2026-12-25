@@ -19,7 +19,7 @@ export default function WhatsAppInfoModalNew({ info, onClose }: Props) {
       onClose={onClose}
       title={info.title}
       icon={<WhatsAppIcon className="h-5 w-5" />}
-      iconTone={info.color.includes("25D366") ? "green" : info.color.includes("fuchsia") ? "purple" : info.color.includes("cyan") ? "cyan" : "orange"}
+      iconTone={info.color.includes("25D366") ? "green" : info.color.includes("purple") ? "purple" : info.color.includes("cyan") ? "cyan" : "orange"}
     >
       {info.date && <p className="mb-3 text-xs text-ui-t3">{info.date}</p>}
       <p className="whitespace-pre-wrap break-words text-sm text-ui-t1">{info.message}</p>

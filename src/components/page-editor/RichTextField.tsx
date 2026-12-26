@@ -22,7 +22,7 @@ export default function RichTextField({ value, onChange }: { value: string; onCh
     ],
     content: value,
     editorProps: {
-      attributes: { class: "vlr-rich min-h-[220px] rounded-b-md border border-zinc-600 bg-white p-3 text-zinc-900 focus:outline-none" },
+      attributes: { class: "vlr-rich min-h-[220px] rounded-b-md border border-zinc-600 bg-white p-3 text-[#18181b] focus:outline-none" },
     },
     onUpdate: ({ editor: e }) => onChange(e.isEmpty ? "" : e.getHTML()),
   });

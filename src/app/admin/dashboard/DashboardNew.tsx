@@ -65,6 +65,8 @@ interface Product {
 
 type QuickFilter = "today" | "yesterday" | "last3days" | "wtd" | "mtd" | "all";
 
+import PullToRefresh from "@/components/ui-new/PullToRefresh";
+
 export default function DashboardNew() {
   const { data: session } = useSession();
   const firstName = (session?.user?.name || "").trim().split(/\s+/)[0];
@@ -329,6 +331,7 @@ export default function DashboardNew() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-5">
+      <PullToRefresh onRefresh={() => Promise.all([fetchStats(startDate, endDate, selectedLandingPage), fetchMonthlyComparison()])} />
       <div>
         <h1 className="text-[22px] font-bold text-ui-t1">Dashboard</h1>
         <p className="mt-0.5 text-sm text-ui-t3">

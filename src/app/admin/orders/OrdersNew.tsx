@@ -138,6 +138,8 @@ function trafficLabel(order: Order): string {
   return modifiers.length > 0 ? `${trafficSource} + ${modifiers.join(" + ")}` : trafficSource;
 }
 
+import PullToRefresh from "@/components/ui-new/PullToRefresh";
+
 export default function OrdersNew() {
   const { data: session } = useSession();
   const userRole = (session?.user as { activeRole?: string } | undefined)?.activeRole;
@@ -2013,6 +2015,7 @@ export default function OrdersNew() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-5 overflow-x-hidden">
+      <PullToRefresh onRefresh={() => Promise.all([fetchOrders(searchQuery, { silent: true }), fetchKpiData(filterStartDate, filterEndDate, selectedLandingPage)])} />
       <header className="space-y-5">
         <div>
           <h1 className="text-[22px] font-bold text-ui-t1">Comenzi</h1>

@@ -9,6 +9,7 @@ import ChangeOrderModalNew from "../ChangeOrderModalNew";
 
 // The customer score banner is the same component in both windows and does its own request
 vi.mock("../../CustomerScoreBadge", () => ({ ScoreBanner: () => createElement("div", null, "score") }));
+vi.mock("../ScoreBannerNew", () => ({ ScoreBannerNew: () => createElement("div", null, "score") }));
 
 let reqs: [string, string, unknown][] = [];
 

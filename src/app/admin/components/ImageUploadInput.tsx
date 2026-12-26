@@ -3,6 +3,8 @@
 import { useRef, useState } from "react";
 import { Upload, Loader2, Images } from "lucide-react";
 import ImageLibraryModal from "@/components/page-editor/ImageLibraryModal";
+import UiInput from "@/components/ui-new/Input";
+import UiButton from "@/components/ui-new/Button";
 
 interface ImageUploadInputProps {
   value: string;
@@ -15,6 +17,8 @@ interface ImageUploadInputProps {
   quality?: number;
   placeholder?: string;
   disabled?: boolean;
+  /** "new" = look of the new interface (same behavior) */
+  look?: "classic" | "new";
 }
 
 export default function ImageUploadInput({
@@ -26,7 +30,9 @@ export default function ImageUploadInput({
   quality = 0.7,
   placeholder = "https://...",
   disabled = false,
+  look = "classic",
 }: ImageUploadInputProps) {
+  const isNew = look === "new";
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [libraryOpen, setLibraryOpen] = useState(false);
@@ -69,22 +75,46 @@ export default function ImageUploadInput({
           <img
             src={value}
             alt=""
-            className="w-9 h-9 rounded object-cover border border-zinc-700 shrink-0"
+            className={`w-9 h-9 object-cover shrink-0 ${isNew ? "rounded-lg border border-ui-line2" : "rounded border border-zinc-700"}`}
             onError={(e) => ((e.currentTarget as HTMLImageElement).style.display = "none")}
           />
         )}
 
         {/* URL text input */}
-        <input
-          type="text"
-          value={value}
-          onChange={(e) => { setUploadError(null); onChange(e.target.value); }}
-          className="input flex-1 min-w-0"
-          placeholder={placeholder}
-          disabled={disabled || uploading}
-        />
+        {isNew ? (
+          <UiInput
+            type="text"
+            value={value}
+            onChange={(e) => { setUploadError(null); onChange(e.target.value); }}
+            className="flex-1"
+            placeholder={placeholder}
+            disabled={disabled || uploading}
+          />
+        ) : (
+          <input
+            type="text"
+            value={value}
+            onChange={(e) => { setUploadError(null); onChange(e.target.value); }}
+            className="input flex-1 min-w-0"
+            placeholder={placeholder}
+            disabled={disabled || uploading}
+          />
+        )}
 
         {/* Upload button */}
+        {isNew ? (
+          <>
+            <UiButton variant="secondary" onClick={() => fileInputRef.current?.click()} disabled={disabled || uploading} className="shrink-0 gap-1.5" title="Încarcă imagine (max 5MB)">
+              {uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
+              <span className="hidden sm:inline">{uploading ? "Se încarcă..." : "Încarcă"}</span>
+            </UiButton>
+            <UiButton variant="secondary" onClick={() => setLibraryOpen(true)} disabled={disabled || uploading} className="shrink-0 gap-1.5" title="Alege din imaginile încărcate">
+              <Images className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Bibliotecă</span>
+            </UiButton>
+          </>
+        ) : (
+          <>
         <button
           type="button"
           onClick={() => fileInputRef.current?.click()}
@@ -113,6 +143,8 @@ export default function ImageUploadInput({
           <Images className="w-3.5 h-3.5" />
           <span className="hidden sm:inline">Bibliotecă</span>
         </button>
+          </>
+        )}
       </div>
 
       {libraryOpen && (
@@ -127,7 +159,7 @@ export default function ImageUploadInput({
         />
       )}
 
-      {uploadError && <p className="text-xs text-red-400">{uploadError}</p>}
+      {uploadError && <p className={`text-xs ${isNew ? "text-ui-red-fg" : "text-red-400"}`}>{uploadError}</p>}
 
       <input
         ref={fileInputRef}

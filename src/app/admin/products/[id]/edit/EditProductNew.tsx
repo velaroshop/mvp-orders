@@ -241,7 +241,7 @@ export default function EditProductNew() {
             <span className="font-mono text-xs text-ui-t2">{value || "#000000"}</span>
           </div>
         ) : (
-          <div className="classic-skin"><ImageUploadInput value={value} onChange={setValue} uploadContext={`variations/${productId}`} maxWidth={400} maxHeight={400} quality={0.7} placeholder={placeholder} /></div>
+          <ImageUploadInput look="new" value={value} onChange={setValue} uploadContext={`variations/${productId}`} maxWidth={400} maxHeight={400} quality={0.7} placeholder={placeholder} />
         )}
       </div>
     </div>

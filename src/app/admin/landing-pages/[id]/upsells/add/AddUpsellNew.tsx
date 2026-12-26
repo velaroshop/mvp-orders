@@ -446,8 +446,9 @@ export default function AddUpsellNew() {
         <Section title="Media și setări">
           <div>
             <div className="mb-[5px] text-[12.5px] font-semibold text-ui-t2">Imagine / media</div>
-            <div className="classic-skin">
+            <div>
               <ImageUploadInput
+                look="new"
                 value={formData.media_url}
                 onChange={(url) => setFormData({ ...formData, media_url: url })}
                 uploadContext={`upsells/${landingPageId}`}

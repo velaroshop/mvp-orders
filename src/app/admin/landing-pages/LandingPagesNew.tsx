@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Check, ChevronDown, CircleCheck, CircleX, Copy, Pencil, Plus, Trash2 } from "lucide-react";
 import ImageUploadInput from "@/app/admin/components/ImageUploadInput";
-import SalesAnalysisModal from "@/app/admin/components/SalesAnalysisModal";
+import SalesAnalysisModalNew from "@/app/admin/components/SalesAnalysisModalNew";
 import WhatsAppIcon from "@/app/admin/components/WhatsAppIcon";
 import { SortableList, SortableRow, arrayMove } from "@/components/page-editor/SortableList";
 import UiBadge from "@/components/ui-new/Badge";
@@ -916,8 +916,9 @@ export default function LandingPagesNew() {
 
             <div>
               <div className="mb-[5px] text-[12.5px] font-semibold text-ui-t2">URL Media</div>
-              <div className="classic-skin">
+              <div>
                 <ImageUploadInput
+                  look="new"
                   value={editUpsellModal.media_url || ""}
                   onChange={(url) => setEditUpsellModal({ ...editUpsellModal, media_url: url })}
                   uploadContext={`upsells/${editUpsellModal.landing_page_id}`}
@@ -961,12 +962,8 @@ export default function LandingPagesNew() {
         />
       )}
 
-      {/* Sales analysis (classic component, shown with the new colors) */}
-      {salesModal && (
-        <div className="classic-skin">
-          <SalesAnalysisModal pageId={salesModal.pageId} pageName={salesModal.pageName} onClose={() => setSalesModal(null)} />
-        </div>
-      )}
+      {/* Sales analysis */}
+      {salesModal && <SalesAnalysisModalNew pageId={salesModal.pageId} pageName={salesModal.pageName} onClose={() => setSalesModal(null)} />}
 
       {/* Copy upsell */}
       {copyUpsellModal && (

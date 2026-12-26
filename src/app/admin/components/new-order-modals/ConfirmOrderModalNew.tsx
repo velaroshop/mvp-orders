@@ -3,7 +3,7 @@
 import { nameHasDigits } from "@/lib/clean-name";
 import { useState, useEffect, useId } from "react";
 import type { Order } from "@/lib/types";
-import { ScoreBanner } from "../CustomerScoreBadge";
+import { ScoreBannerNew } from "./ScoreBannerNew";
 import { Check, CircleAlert, CircleCheck, CircleX, FileText, MapPin, PackageSearch, TriangleAlert, User } from "lucide-react";
 import UiBadge, { type UiTone } from "@/components/ui-new/Badge";
 import UiBanner from "@/components/ui-new/Banner";
@@ -375,8 +375,7 @@ export default function ConfirmOrderModalNew({
           </UiBanner>
         )}
 
-        {/* Customer score: shared with other pages, gets the new colors */}
-        <div className="classic-skin"><ScoreBanner orderId={order.id} /></div>
+        <ScoreBannerNew orderId={order.id} />
 
         <form id={formId} onSubmit={handleSubmit}>
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">

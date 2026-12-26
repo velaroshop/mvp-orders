@@ -48,11 +48,12 @@ describe("seed", () => {
       for (const p of n.products) for (const i of p.ideas) expect(angleLevel(i.angle_code)).toBe("product");
     }
   });
-  it("covers the 8 library angles for the two written niches", () => {
+  it("covers the 8 hand-written angles for the two written niches, all present in the library", () => {
     for (const slug of ["slabit", "somn"]) {
       const n = seed.find((x) => x.slug === slug)!;
       const codes = [...n.ideas, ...n.products.flatMap((p) => p.ideas)].map((i) => i.angle_code).sort();
-      expect(codes).toEqual(ANGLES.map((a) => a.code).sort());
+      expect(codes).toEqual(["V01", "V02", "V03", "V05", "V21", "V39", "V54", "V70"]);
+      for (const c of codes) expect(ANGLES.some((a) => a.code === c)).toBe(true);
     }
   });
 });

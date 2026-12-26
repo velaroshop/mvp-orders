@@ -26,12 +26,20 @@ export type PromptInput = {
   headline: string;
   scene: string;
   withProduct: boolean;
+  /** Name of the product shown, so a niche with several products does not reuse another product's package */
+  productName?: string;
 };
 
 const emotion = (code: string, lang: PromptLang) => (EMOTION[code] ?? EMOTION.V01)[lang];
 
+const phrase = (i: PromptInput, lang: PromptLang): PresetText => {
+  const base = i.preset[lang];
+  if (!i.productName || base.prod.toLowerCase().includes(i.productName.toLowerCase())) return base;
+  return { ...base, prod: lang === "ro" ? `ambalajul produsului ${i.productName}` : `the ${i.productName} package` };
+};
+
 function buildRo(i: PromptInput): string {
-  const pr = i.preset.ro;
+  const pr = phrase(i, "ro");
   const badge = BADGE[i.angleCode];
   const L: string[] = [];
   L.push("FORMAT\nImagine verticală 4:5, 1080 x 1350 px, pentru feedul de pe telefon (Facebook și Instagram). Toate elementele importante rămân în centrul cadrului (90%), cu margini curate în jur.");
@@ -55,7 +63,7 @@ function buildRo(i: PromptInput): string {
 }
 
 function buildEn(i: PromptInput): string {
-  const pr = i.preset.en;
+  const pr = phrase(i, "en");
   const badge = BADGE[i.angleCode];
   const L: string[] = [];
   L.push("FORMAT\nVertical 4:5 image, 1080 x 1350 px, made for a mobile Facebook and Instagram feed. Keep every important element inside the central 90% of the frame, with clean margins on all sides.");

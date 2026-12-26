@@ -8,7 +8,9 @@ import UiBanner from "@/components/ui-new/Banner";
 import UiButton from "@/components/ui-new/Button";
 import UiCard from "@/components/ui-new/Card";
 import UiInput from "@/components/ui-new/Input";
-import { ANGLES, CATEGORIES, angleByCode, angleLevel, type CategoryKey } from "@/lib/playbook/angles";
+import { ANGLES, CATEGORIES, angleByCode, angleLevel, anglesOfLevel, type CategoryKey } from "@/lib/playbook/angles";
+import GeneratePanel from "./GeneratePanel";
+import { NicheForm, ProductForm } from "./PlaybookForms";
 import { buildImagePrompt, type PromptLang } from "@/lib/playbook/prompt";
 import type { PlaybookData, PlaybookIdea } from "@/lib/playbook-data";
 
@@ -38,6 +40,7 @@ export default function PlaybookNew() {
   const [withProduct, setWithProduct] = useState<boolean | null>(null);
   const [favs, setFavs] = useState<Set<string>>(new Set());
   const [toast, setToast] = useState("");
+  const [form, setForm] = useState<null | "niche-new" | "niche-edit" | "product-new" | "product-edit">(null);
 
   const isSuperadmin = session?.user?.activeRole === "owner" && session?.user?.isSuperadminOrg === true;
 
@@ -131,7 +134,7 @@ export default function PlaybookNew() {
   const open = openCode ? angleByCode(openCode) : null;
   const openIdea = openCode ? ideaFor(openCode) : null;
   const useProduct = withProduct ?? (open ? angleLevel(open.code) === "product" : false);
-  const promptText = open && openIdea && niche ? buildImagePrompt({ lang, preset: niche.preset, angleCode: open.code, headline: openIdea.headline, scene: openIdea.scene, withProduct: useProduct }) : "";
+  const promptText = open && openIdea && niche ? buildImagePrompt({ lang, preset: niche.preset, angleCode: open.code, headline: openIdea.headline, scene: openIdea.scene, withProduct: useProduct, productName: product?.name }) : "";
 
   const chip = (active: boolean) => `rounded-full border px-3 py-1.5 text-[13px] font-medium transition-colors ${active ? "border-transparent bg-ui-t1 text-ui-bg" : "border-ui-line bg-ui-surface text-ui-t2 hover:bg-ui-raised"}`;
 
@@ -165,14 +168,26 @@ export default function PlaybookNew() {
             </div>
           </div>
 
-          {niche && !niche.ready && (
-            <UiCard className="p-[18px]">
-              <b className="text-ui-t1">{niche.name} nu are încă idei.</b>
-              <p className="mt-1 text-sm text-ui-t2">Ideile pentru această nișă se generează cu AI în faza următoare. Până atunci poți răsfoi nișele pregătite.</p>
-            </UiCard>
+          <div className="flex flex-wrap gap-2">
+            <UiButton size="sm" onClick={() => setForm("niche-new")}>+ Nișă nouă</UiButton>
+            {niche && <UiButton size="sm" onClick={() => setForm("product-new")}>+ Produs nou în {niche.name}</UiButton>}
+            {niche && <UiButton size="sm" variant="ghost" onClick={() => setForm("niche-edit")}>Faptele nișei</UiButton>}
+            {product && <UiButton size="sm" variant="ghost" onClick={() => setForm("product-edit")}>Faptele produsului {product.name}</UiButton>}
+          </div>
+
+          {form === "niche-new" && <NicheForm mode="create" onCancel={() => setForm(null)} onDone={(id) => { setForm(null); if (id) { setNicheId(id); setProductId(""); } load(); }} />}
+          {form === "niche-edit" && niche && <NicheForm mode="edit" nicheId={niche.id} initial={niche.brief} onCancel={() => setForm(null)} onDone={() => { setForm(null); load(); }} />}
+          {form === "product-new" && niche && <ProductForm mode="create" nicheId={niche.id} onCancel={() => setForm(null)} onDone={(id) => { setForm(null); if (id) setProductId(id); load(); }} />}
+          {form === "product-edit" && niche && product && <ProductForm mode="edit" nicheId={niche.id} productId={product.id} initial={product.brief} onCancel={() => setForm(null)} onDone={() => { setForm(null); load(); }} />}
+
+          {niche && !open && !form && (
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              <GeneratePanel key={`n-${niche.id}`} title={`Idei ale nișei ${niche.name}`} nicheId={niche.id} productId={null} total={anglesOfLevel("niche").length} have={data.ideas.filter((i) => i.niche_id === niche.id && !i.product_id).length} onChanged={load} />
+              {product && <GeneratePanel key={`p-${product.id}`} title={`Idei ale produsului ${product.name}`} nicheId={niche.id} productId={product.id} total={anglesOfLevel("product").length} have={data.ideas.filter((i) => i.product_id === product.id).length} onChanged={load} />}
+            </div>
           )}
 
-          {niche?.ready && !open && (
+          {niche && !open && !form && (
             <>
               <div className="flex flex-wrap items-center gap-2">
                 <div className="relative min-w-[200px] flex-1">
@@ -206,7 +221,7 @@ export default function PlaybookNew() {
                             <span className="text-[13.5px] text-ui-t2">{idea.hooks[0]}</span>
                           </span>
                         ) : (
-                          <span className="text-[13.5px] text-ui-t3">Alege sau adaugă un produs în nișă ca să vezi ideea.</span>
+                          <span className="text-[13.5px] text-ui-t3">Încă negenerată. Folosește „Generează” de mai sus.</span>
                         )}
                       </button>
                       {idea && (
@@ -218,11 +233,11 @@ export default function PlaybookNew() {
                   );
                 })}
               </UiCard>
-              <p className="text-xs text-ui-t3">{ANGLES.length} unghiuri din 78 sunt pregătite. Ideile de nișă sunt comune tuturor produselor din {niche.name}.</p>
+              <p className="text-xs text-ui-t3">Ideile de nișă (Problemă, General) sunt comune tuturor produselor din {niche.name}. Cele de produs (Soluție, Produs, Ofertă) sunt ale produsului ales.</p>
             </>
           )}
 
-          {niche?.ready && open && openIdea && (
+          {niche && open && openIdea && (
             <div className="flex flex-col gap-4">
               <button type="button" className="inline-flex items-center gap-1.5 self-start text-sm text-ui-t2 hover:text-ui-t1" onClick={() => setOpenCode(null)}>
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />Înapoi la bibliotecă

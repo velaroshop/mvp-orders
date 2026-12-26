@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import { Banknote, Package, ShoppingCart, TrendingUp } from "lucide-react";
 import MonthlyRevenueCardNew from "./MonthlyRevenueCardNew";
@@ -66,6 +66,7 @@ interface Product {
 type QuickFilter = "today" | "yesterday" | "last3days" | "wtd" | "mtd" | "all";
 
 import PullToRefresh from "@/components/ui-new/PullToRefresh";
+import { staleTodayRange } from "@/lib/refresh-range";
 
 export default function DashboardNew() {
   const { data: session } = useSession();
@@ -87,6 +88,7 @@ export default function DashboardNew() {
   const [upsellFilter, setUpsellFilter] = useState<"all" | "pre" | "post">("all");
   const [loading, setLoading] = useState(true);
   const [quickFilter, setQuickFilter] = useState<QuickFilter>("today");
+  const todayAppliedDay = useRef("");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [selectedLandingPage, setSelectedLandingPage] = useState("all");
@@ -289,6 +291,7 @@ export default function DashboardNew() {
   // Auto-apply quick filters
   useEffect(() => {
     const { start, end } = getDateRange(quickFilter);
+    if (quickFilter === "today") todayAppliedDay.current = start;
     setStartDate(start);
     setEndDate(end);
     fetchStats(start, end, selectedLandingPage);
@@ -304,6 +307,21 @@ export default function DashboardNew() {
   // Handle manual Apply Filters
   const handleApplyFilters = () => {
     fetchStats(startDate, endDate, selectedLandingPage);
+  };
+
+  // Pull-to-refresh: „Azi" rămas din ziua anterioară se mută pe ziua curentă
+  const refreshAll = () => {
+    const fresh = staleTodayRange(quickFilter, startDate, endDate, todayAppliedDay.current, getDateRange("today").start);
+    let start = startDate;
+    let end = endDate;
+    if (fresh) {
+      start = fresh.start;
+      end = fresh.end;
+      todayAppliedDay.current = start;
+      setStartDate(start);
+      setEndDate(end);
+    }
+    return Promise.all([fetchStats(start, end, selectedLandingPage), fetchMonthlyComparison()]);
   };
 
   // Handle quick filter button click
@@ -331,7 +349,7 @@ export default function DashboardNew() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-5">
-      <PullToRefresh onRefresh={() => Promise.all([fetchStats(startDate, endDate, selectedLandingPage), fetchMonthlyComparison()])} />
+      <PullToRefresh onRefresh={refreshAll} />
       <div>
         <h1 className="text-[22px] font-bold text-ui-t1">Dashboard</h1>
         <p className="mt-0.5 text-sm text-ui-t3">

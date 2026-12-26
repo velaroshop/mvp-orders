@@ -139,6 +139,7 @@ function trafficLabel(order: Order): string {
 }
 
 import PullToRefresh from "@/components/ui-new/PullToRefresh";
+import { staleTodayRange } from "@/lib/refresh-range";
 
 export default function OrdersNew() {
   const { data: session } = useSession();
@@ -290,6 +291,7 @@ export default function OrdersNew() {
 
   // KPI Filters state
   const [quickFilter, setQuickFilter] = useState<QuickFilter>("today");
+  const todayAppliedDay = useRef("");
   const [filterStartDate, setFilterStartDate] = useState("");
   const [filterEndDate, setFilterEndDate] = useState("");
   const [selectedLandingPage, setSelectedLandingPage] = useState("all");
@@ -450,9 +452,25 @@ export default function OrdersNew() {
   function handleQuickFilterClick(filter: QuickFilter) {
     setQuickFilter(filter);
     const { start, end } = getDateRange(filter);
+    if (filter === "today") todayAppliedDay.current = start;
     setFilterStartDate(start);
     setFilterEndDate(end);
     fetchKpiData(start, end, selectedLandingPage);
+  }
+
+  // Pull-to-refresh: „Azi" rămas din ziua anterioară se mută pe ziua curentă
+  function refreshAll() {
+    const fresh = staleTodayRange(quickFilter, filterStartDate, filterEndDate, todayAppliedDay.current, getDateRange("today").start);
+    let start = filterStartDate;
+    let end = filterEndDate;
+    if (fresh) {
+      start = fresh.start;
+      end = fresh.end;
+      todayAppliedDay.current = start;
+      setFilterStartDate(start);
+      setFilterEndDate(end);
+    }
+    return Promise.all([fetchOrders(searchQuery, { silent: true }), fetchKpiData(start, end, selectedLandingPage)]);
   }
 
   // Handle Apply Filters button
@@ -579,6 +597,7 @@ export default function OrdersNew() {
   // Initialize filters and fetch KPI data on mount
   useEffect(() => {
     const { start, end } = getDateRange("today");
+    todayAppliedDay.current = start;
     setFilterStartDate(start);
     setFilterEndDate(end);
     fetchKpiData(start, end, "all");
@@ -2015,7 +2034,7 @@ export default function OrdersNew() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-5 overflow-x-hidden">
-      <PullToRefresh onRefresh={() => Promise.all([fetchOrders(searchQuery, { silent: true }), fetchKpiData(filterStartDate, filterEndDate, selectedLandingPage)])} />
+      <PullToRefresh onRefresh={refreshAll} />
       <header className="space-y-5">
         <div>
           <h1 className="text-[22px] font-bold text-ui-t1">Comenzi</h1>

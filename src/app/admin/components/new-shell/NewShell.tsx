@@ -40,11 +40,11 @@ export default function NewShell({ children, banner }: { children: React.ReactNo
   const [sheetOpen, setSheetOpen] = useState(false);
   const [orgListOpen, setOrgListOpen] = useState(false);
   const [pwOpen, setPwOpen] = useState(false);
-  const { theme, canChoose: canChooseTheme, setTheme } = useUiTheme();
+  const { theme, setTheme } = useUiTheme();
   const [themeError, setThemeError] = useState<string | null>(null);
   const toggleTheme = async () => { setThemeError(await setTheme(theme === "dark" ? "light" : "dark")); };
   const themeLabel = theme === "dark" ? "Temă luminoasă" : "Temă întunecată";
-  const themeButton = canChooseTheme ? (
+  const themeButton = (
     <div className="relative shrink-0">
       <button type="button" onClick={toggleTheme} aria-label={themeLabel} title={themeLabel}
         className="grid h-9 w-9 place-items-center rounded-full text-ui-t2 transition-colors hover:bg-ui-raised hover:text-ui-t1">
@@ -52,7 +52,7 @@ export default function NewShell({ children, banner }: { children: React.ReactNo
       </button>
       {themeError && <p role="alert" className="absolute right-0 top-full z-50 mt-1.5 w-56 rounded-lg border border-ui-line bg-ui-surface p-2 text-[12px] text-ui-red-fg shadow-ui">{themeError}</p>}
     </div>
-  ) : null;
+  );
   // Shortcuts of the bottom bar chosen by this user (null = the defaults of the role)
   const [savedTabs, setSavedTabs] = useState<string[] | null>(null);
   const [tabsOpen, setTabsOpen] = useState(false);

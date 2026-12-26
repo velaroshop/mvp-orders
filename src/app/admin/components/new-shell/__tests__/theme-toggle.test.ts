@@ -19,9 +19,9 @@ vi.mock("@/contexts/OrganizationContext", () => ({
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
-async function mount(canChoose: boolean) {
+async function mount() {
   const { default: NewShell } = await import("../NewShell");
-  const view = render(createElement(ThemeScope, { initial: "dark", canChoose }, createElement(NewShell, null, createElement("div", null, "PAGINA"))));
+  const view = render(createElement(ThemeScope, { initial: "dark" }, createElement(NewShell, null, createElement("div", null, "PAGINA"))));
   return view;
 }
 
@@ -32,17 +32,11 @@ describe("Theme", () => {
     expect(parseTheme("blue")).toBe("dark");
   });
 
-  it("does not offer the switch to users who cannot choose", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({}) })));
-    await mount(false);
-    expect(screen.queryByLabelText("Temă luminoasă")).toBeNull();
-  });
-
   it("switches to light, saves it, and takes it back when saving fails", async () => {
     const fetchMock = vi.fn(async (_u: string, init?: RequestInit) => init?.method === "PUT"
       ? { ok: true, json: async () => ({ theme: "light" }) } : { ok: true, json: async () => ({}) });
     vi.stubGlobal("fetch", fetchMock);
-    const { container } = await mount(true);
+    const { container } = await mount();
     expect(container.querySelector('[data-ui="new"]')?.getAttribute("data-theme")).toBe("dark");
     fireEvent.click(screen.getAllByLabelText("Temă luminoasă")[0]);
     await waitFor(() => expect(container.querySelector('[data-ui="new"]')?.getAttribute("data-theme")).toBe("light"));

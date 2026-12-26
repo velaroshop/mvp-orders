@@ -25,12 +25,10 @@ export default async function AdminLayout({
   const uiVersion = await getUiVersion(session?.user?.activeOrganizationId);
 
   if (uiVersion === "new") {
-    // The light theme is offered only to the owner of the superadmin organization for now; everyone else stays on dark
-    const user = session?.user as { id?: string; activeRole?: string; isSuperadminOrg?: boolean } | undefined;
-    const canChooseTheme = user?.activeRole === "owner" && user?.isSuperadminOrg === true;
-    const theme = canChooseTheme ? await getUserTheme(user?.id) : "dark";
+    // Every user chooses their own theme (dark until they pick light)
+    const theme = await getUserTheme((session?.user as { id?: string } | undefined)?.id);
     return (
-      <ThemeScope initial={theme} canChoose={canChooseTheme}>
+      <ThemeScope initial={theme}>
         <UiVersionProvider value="new">
           <NewShell banner={<BillingBanner />}>{children}</NewShell>
         </UiVersionProvider>

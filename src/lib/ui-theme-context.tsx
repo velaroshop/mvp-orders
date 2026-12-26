@@ -5,13 +5,11 @@ import type { UiTheme } from "@/lib/ui-theme";
 
 interface ThemeValue {
   theme: UiTheme;
-  /** Only some users are offered the choice for now */
-  canChoose: boolean;
   /** Saves the choice. Returns an error text, or null when it worked. */
   setTheme: (next: UiTheme) => Promise<string | null>;
 }
 
-const ThemeContext = createContext<ThemeValue>({ theme: "dark", canChoose: false, setTheme: async () => null });
+const ThemeContext = createContext<ThemeValue>({ theme: "dark", setTheme: async () => null });
 
 export function useUiTheme() {
   return useContext(ThemeContext);
@@ -23,7 +21,7 @@ const PAGE_BACKGROUND: Record<UiTheme, string> = { dark: "#0d0e11", light: "#f5f
  * The element that carries the tokens of the new interface (data-ui="new") and the chosen theme.
  * The page behind it (overscroll on phones, the browser's color bar) follows the theme too.
  */
-export function ThemeScope({ initial, canChoose, children }: { initial: UiTheme; canChoose: boolean; children?: ReactNode }) {
+export function ThemeScope({ initial, children }: { initial: UiTheme; children?: ReactNode }) {
   const [theme, setThemeState] = useState<UiTheme>(initial);
 
   useEffect(() => {
@@ -54,7 +52,7 @@ export function ThemeScope({ initial, canChoose, children }: { initial: UiTheme;
   }, [theme]);
 
   return (
-    <ThemeContext.Provider value={{ theme, canChoose, setTheme }}>
+    <ThemeContext.Provider value={{ theme, setTheme }}>
       <div data-ui="new" data-theme={theme}>{children}</div>
     </ThemeContext.Provider>
   );

@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, ShoppingCart, Clock, Users, Tag, FileText, LayoutTemplate, TrendingUp, Megaphone, Gauge, Wallet,
-  Store, UserCog, RotateCcw, Activity, Settings, ImageDown, Film, Clapperboard, Building2, Receipt, BookOpen,
+  Store, UserCog, RotateCcw, Activity, Settings, ImageDown, Film, Clapperboard, Lightbulb, Building2, Receipt, BookOpen,
   type LucideIcon,
 } from "lucide-react";
 import { hasRoutePermission } from "@/lib/permissions";
@@ -80,6 +80,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { name: "Convertor Imagini", href: "/admin/superadmin/image-compress", icon: ImageDown },
       { name: "Convertor Video", href: "/admin/superadmin/video-convert", icon: Film, superadminOnly: true },
       { name: "Generator UGC", href: "/admin/superadmin/ugc-prompts", icon: Clapperboard, superadminOnly: true },
+      { name: "Creative Playbook", href: "/admin/superadmin/playbook", icon: Lightbulb, superadminOnly: true },
     ],
   },
   {

@@ -96,7 +96,13 @@ export const authOptions: NextAuthOptions = {
     error: "/auth/error",
   },
   callbacks: {
-    async jwt({ token, user }) {
+    async jwt({ token, user, trigger }) {
+      // The client asks for a refresh after the user changed their name: the name is read again from the database, never taken from the client
+      if (trigger === "update" && token.id) {
+        const { data } = await supabase.from("users").select("name").eq("id", token.id as string).single();
+        if (data?.name) token.name = data.name;
+      }
+
       if (user) {
         token.id = user.id;
 

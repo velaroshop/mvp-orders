@@ -12,7 +12,7 @@ import type { UserRole } from "@/lib/types";
 import { getGreeting, getMotivationalMessage } from "@/app/admin/lib/motivationalMessages";
 import UiBadge from "@/components/ui-new/Badge";
 import { useUiTheme } from "@/lib/ui-theme-context";
-import ChangePasswordDialog from "./ChangePasswordDialog";
+import AccountSettingsDialog from "./AccountSettingsDialog";
 import MobileTabsDialog from "./MobileTabsDialog";
 import { resolveTabs } from "./mobile-tabs";
 import { activeHref, filterNav, type NavGroup, type NavItem } from "./menu-config";
@@ -279,7 +279,7 @@ export default function NewShell({ children, banner }: { children: React.ReactNo
                   </>
                 )}
                 <button type="button" onClick={() => { setPwOpen(true); setUserOpen(false); }} className={`${linkBase} w-full text-ui-t2 hover:bg-ui-raised hover:text-ui-t1`}>
-                  <KeyRound className="h-4 w-4" aria-hidden="true" />Schimbă parola
+                  <KeyRound className="h-4 w-4" aria-hidden="true" />Setări cont
                 </button>
                 <button type="button" onClick={() => signOut({ callbackUrl: "/auth/signin" })} className={`${linkBase} w-full text-ui-red-fg hover:bg-ui-red-bg`}>
                   <LogOut className="h-4 w-4" aria-hidden="true" />Deconectare
@@ -388,14 +388,14 @@ export default function NewShell({ children, banner }: { children: React.ReactNo
                 </div>
               )}
               <button type="button" onClick={() => { setTabsOpen(true); setSheetOpen(false); }} className="flex min-h-[44px] items-center gap-2.5 rounded-lg px-2 text-[14px] text-ui-t2"><SlidersHorizontal className="h-[18px] w-[18px]" aria-hidden="true" />Personalizează scurtăturile</button>
-              <button type="button" onClick={() => { setPwOpen(true); setSheetOpen(false); }} className="flex min-h-[44px] items-center gap-2.5 rounded-lg px-2 text-[14px] text-ui-t2"><KeyRound className="h-[18px] w-[18px]" aria-hidden="true" />Schimbă parola</button>
+              <button type="button" onClick={() => { setPwOpen(true); setSheetOpen(false); }} className="flex min-h-[44px] items-center gap-2.5 rounded-lg px-2 text-[14px] text-ui-t2"><KeyRound className="h-[18px] w-[18px]" aria-hidden="true" />Setări cont</button>
               <button type="button" onClick={() => signOut({ callbackUrl: "/auth/signin" })} className="flex min-h-[44px] items-center gap-2.5 rounded-lg px-2 text-[14px] text-ui-red-fg"><LogOut className="h-[18px] w-[18px]" aria-hidden="true" />Deconectare</button>
             </div>
           </div>
         </div>
       )}
 
-      {pwOpen && <ChangePasswordDialog onClose={() => setPwOpen(false)} />}
+      {pwOpen && <AccountSettingsDialog onClose={() => setPwOpen(false)} />}
       {tabsOpen && <MobileTabsDialog groups={groups} current={tabs.map((t) => t.href)} onClose={() => setTabsOpen(false)} onSave={saveTabs} />}
     </div>
   );

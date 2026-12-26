@@ -18,13 +18,12 @@ interface Props {
   selectedDate?: string | null;
   granularity: "hourly" | "daily" | "monthly";
   loading?: boolean;
-  hideRevenue?: boolean;
 }
 
 const money = (n: number, digits = 2) => n.toLocaleString("ro-RO", { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
 /** Revenue of the selected day against the day before. Same numbers as the classic chart card, drawn as in the approved mockup. */
-export default function RevenueCompareCardNew({ data, yesterdayData, selectedDate, granularity, loading, hideRevenue }: Props) {
+export default function RevenueCompareCardNew({ data, yesterdayData, selectedDate, granularity, loading }: Props) {
   const yesterdayMap = new Map<string, number>();
   const yesterdayOrdersMap = new Map<string, number>();
   yesterdayData?.forEach((item) => {
@@ -73,8 +72,8 @@ export default function RevenueCompareCardNew({ data, yesterdayData, selectedDat
   const isUp = diffPercent !== null && diffPercent >= 0;
   const gap = yesterdayTotal - todayTotal; // positive = still to recover, negative = passed
 
-  const mainKey = hideRevenue ? "orderCount" : "totalRevenue";
-  const yestKey = hideRevenue ? "yesterdayOrders" : "yesterdayRevenue";
+  const mainKey = "totalRevenue";
+  const yestKey = "yesterdayRevenue";
   const prevValue = partial ? yesterdaySameTime : yesterdayTotal;
   const prevOrders = partial ? yesterdaySameTimeOrders : yesterdayOrders;
 
@@ -90,7 +89,7 @@ export default function RevenueCompareCardNew({ data, yesterdayData, selectedDat
     <UiCard className="flex min-w-0 flex-col gap-3.5 p-5">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <h3 className="text-sm font-bold text-ui-t1">{hideRevenue ? "Comenzi" : "Venituri"} {isLive ? "azi" : curLabel}</h3>
+          <h3 className="text-sm font-bold text-ui-t1">Venituri {isLive ? "azi" : curLabel}</h3>
           <p className="mt-0.5 text-xs text-ui-t3">
             {partial ? "Azi vs. ieri la aceeași oră" : isLive ? "Azi vs. ieri" : `${curLabel} vs. ${prevLabel}, zile complete`}
           </p>
@@ -104,16 +103,10 @@ export default function RevenueCompareCardNew({ data, yesterdayData, selectedDat
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
         <div>
           <div className="text-[11.5px] font-semibold uppercase tracking-wider text-ui-t3">{curLabel}{partial ? ` · ${currentHourKey}` : ""}</div>
-          {hideRevenue ? (
-            <div className="text-2xl font-bold leading-tight tracking-tight tabular-nums text-ui-t1">{todayOrders} <small className="text-xs font-semibold text-ui-t3">comenzi</small></div>
-          ) : (
-            <>
-              <div className="text-2xl font-bold leading-tight tracking-tight tabular-nums text-ui-t1">{money(todayTotal)} <small className="text-xs font-semibold text-ui-t3">RON</small></div>
-              <div className="text-[12.5px] text-ui-t3 tabular-nums">{todayOrders} comenzi</div>
-            </>
-          )}
+          <div className="text-2xl font-bold leading-tight tracking-tight tabular-nums text-ui-t1">{money(todayTotal)} <small className="text-xs font-semibold text-ui-t3">RON</small></div>
+          <div className="text-[12.5px] text-ui-t3 tabular-nums">{todayOrders} comenzi</div>
         </div>
-        {hasYesterday && diffPercent !== null && !hideRevenue ? (
+        {hasYesterday && diffPercent !== null ? (
           <UiBadge tone={isUp ? "green" : "red"}>
             {isUp ? <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" /> : <ArrowDownRight className="h-3.5 w-3.5" aria-hidden="true" />}
             {isUp ? "+" : ""}{diffPercent.toFixed(1)}%
@@ -122,19 +115,13 @@ export default function RevenueCompareCardNew({ data, yesterdayData, selectedDat
         {hasYesterday ? (
           <div className="text-right">
             <div className="text-[11.5px] font-semibold uppercase tracking-wider text-ui-t3">{partial ? `Ieri · ${currentHourKey}` : prevLabel}</div>
-            {hideRevenue ? (
-              <div className="text-base font-bold tabular-nums text-ui-t2">{prevOrders} <small className="text-xs font-normal text-ui-t3">comenzi</small></div>
-            ) : (
-              <>
-                <div className="text-base font-bold tabular-nums text-ui-t2">{money(prevValue)} RON</div>
-                <div className="text-[12.5px] text-ui-t3 tabular-nums">{prevOrders} comenzi</div>
-              </>
-            )}
+            <div className="text-base font-bold tabular-nums text-ui-t2">{money(prevValue)} RON</div>
+            <div className="text-[12.5px] text-ui-t3 tabular-nums">{prevOrders} comenzi</div>
           </div>
         ) : <span />}
       </div>
 
-      {hasYesterday && partial && !hideRevenue && yesterdayTotal > 0 && (
+      {hasYesterday && partial && yesterdayTotal > 0 && (
         <div className="text-[12.5px] text-ui-t3 tabular-nums">
           Ieri total: {money(yesterdayTotal, 0)} RON{" · "}
           {gap > 0 ? (
@@ -161,8 +148,7 @@ export default function RevenueCompareCardNew({ data, yesterdayData, selectedDat
               tick={{ fill: "var(--ui-t3)", fontSize: 11 }}
               tickLine={false}
               axisLine={false}
-              allowDecimals={!hideRevenue}
-              tickFormatter={(v) => (hideRevenue ? v : v >= 1000 ? `${(v / 1000).toFixed(0)}k` : v)}
+              tickFormatter={(v) => (v >= 1000 ? `${(v / 1000).toFixed(0)}k` : v)}
             />
             <Tooltip
               contentStyle={{ backgroundColor: "var(--ui-surface)", border: "1px solid var(--ui-line2)", borderRadius: "10px", color: "var(--ui-t1)", fontSize: "12px" }}
@@ -170,7 +156,7 @@ export default function RevenueCompareCardNew({ data, yesterdayData, selectedDat
               formatter={(value, name) => {
                 const label = name === yestKey ? prevLabel : curLabel;
                 if (value === null || value === undefined) return ["-", label];
-                return hideRevenue ? [`${Number(value)} comenzi`, label] : [`${money(Number(value))} RON`, label];
+                return [`${money(Number(value))} RON`, label];
               }}
             />
             {hasYesterday && (

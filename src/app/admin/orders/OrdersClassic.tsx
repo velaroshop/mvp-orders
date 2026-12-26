@@ -31,7 +31,6 @@ export default function AdminPage() {
     const isSuperadminOrg = (session?.user as any)?.isSuperadminOrg;
     return userRole === "owner" && isSuperadminOrg === true;
   }, [session]);
-  const isStoreManager = userRole === "store_manager";
 
   const [orders, setOrders] = useState<Order[]>([]);
   const [whatsAppInfo, setWhatsAppInfo] = useState<WhatsAppInfo | null>(null);
@@ -1579,7 +1578,7 @@ export default function AdminPage() {
                       {/* Total Revenue */}
                       <div>
                         <p className="text-[10px] text-zinc-400 mb-0.5">Total venituri</p>
-                        <p className={`text-lg font-bold text-emerald-400 ${isStoreManager ? "blur-sm select-none" : ""}`}>
+                        <p className={`text-lg font-bold text-emerald-400`}>
                           {kpiStats.totalRevenue.toFixed(2)} <span className="text-xs text-zinc-500">RON</span>
                         </p>
                       </div>
@@ -1587,7 +1586,7 @@ export default function AdminPage() {
                       {/* Average Order Value */}
                       <div>
                         <p className="text-[10px] text-zinc-400 mb-0.5">Valoare medie</p>
-                        <p className={`text-lg font-bold text-white ${isStoreManager ? "blur-sm select-none" : ""}`}>
+                        <p className={`text-lg font-bold text-white`}>
                           {kpiStats.avgOrderValue.toFixed(2)} <span className="text-xs text-zinc-500">RON</span>
                         </p>
                       </div>
@@ -1695,7 +1694,6 @@ export default function AdminPage() {
                 selectedDate={revenueDay}
                 granularity={todayRevenueData.granularity}
                 loading={revenueLoading}
-                hideRevenue={isStoreManager}
               />
             </div>
           </div>

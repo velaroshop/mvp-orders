@@ -23,7 +23,6 @@ interface CompactRevenueChartProps {
   selectedDate?: string | null;
   granularity: "hourly" | "daily" | "monthly";
   loading?: boolean;
-  hideRevenue?: boolean;
 }
 
 export default function CompactRevenueChart({
@@ -32,7 +31,6 @@ export default function CompactRevenueChart({
   selectedDate,
   granularity,
   loading,
-  hideRevenue,
 }: CompactRevenueChartProps) {
   // Build yesterday maps
   const yesterdayMap = new Map<string, number>();
@@ -111,8 +109,8 @@ export default function CompactRevenueChart({
   // De recuperat / depășit vs ieri total
   const gap = yesterdayTotal - todayTotal; // positive = de recuperat, negative = depășit
 
-  const mainKey = hideRevenue ? "orderCount" : "totalRevenue";
-  const yestKey = hideRevenue ? "yesterdayOrders" : "yesterdayRevenue";
+  const mainKey = "totalRevenue";
+  const yestKey = "yesterdayRevenue";
 
   if (loading) {
     return (
@@ -127,7 +125,7 @@ export default function CompactRevenueChart({
       {/* Header */}
       <div className="mb-3">
         <h3 className="text-sm font-semibold text-white">
-          {hideRevenue ? "Comenzi" : "Venituri"} {isLive ? "azi" : curLabel}
+          Venituri {isLive ? "azi" : curLabel}
         </h3>
         <p className="text-xs text-zinc-400 mt-0.5">
           {partial
@@ -143,24 +141,15 @@ export default function CompactRevenueChart({
         {/* Today */}
         <div>
           <p className="text-[10px] text-zinc-400 uppercase tracking-wide mb-0.5">{curLabel}</p>
-          {hideRevenue ? (
-            <p className="text-xl font-bold text-white leading-none">
-              {todayOrders}
-              <span className="text-sm font-normal text-zinc-400 ml-1">comenzi</span>
-            </p>
-          ) : (
-            <p className="text-xl font-bold text-white leading-none">
-              {todayTotal.toLocaleString("ro-RO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-              <span className="text-sm font-normal text-zinc-400 ml-1">RON</span>
-            </p>
-          )}
-          {!hideRevenue && (
-            <p className="text-xs text-zinc-400 mt-0.5">{todayOrders} comenzi</p>
-          )}
+          <p className="text-xl font-bold text-white leading-none">
+            {todayTotal.toLocaleString("ro-RO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            <span className="text-sm font-normal text-zinc-400 ml-1">RON</span>
+          </p>
+          <p className="text-xs text-zinc-400 mt-0.5">{todayOrders} comenzi</p>
         </div>
 
         {/* % badge */}
-        {hasYesterday && diffPercent !== null && !hideRevenue && (
+        {hasYesterday && diffPercent !== null && (
           <div className={`shrink-0 px-2.5 py-1.5 rounded-lg text-sm font-bold ${
             isUp
               ? "bg-green-900/30 border border-green-700/50 text-green-400"
@@ -176,39 +165,21 @@ export default function CompactRevenueChart({
             <p className="text-[10px] text-zinc-400 uppercase tracking-wide mb-0.5">
               Ieri {currentHourKey}
             </p>
-            {hideRevenue ? (
-              <p className="text-sm font-semibold text-zinc-400 leading-none">
-                {yesterdaySameTimeOrders}
-                <span className="text-xs font-normal text-zinc-400 ml-1">comenzi</span>
-              </p>
-            ) : (
-              <p className="text-sm font-semibold text-zinc-400 leading-none">
-                {yesterdaySameTime.toLocaleString("ro-RO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                <span className="text-xs font-normal text-zinc-400 ml-1">RON</span>
-              </p>
-            )}
-            {!hideRevenue && (
-              <p className="text-xs text-zinc-400 mt-0.5">{yesterdaySameTimeOrders} comenzi</p>
-            )}
+            <p className="text-sm font-semibold text-zinc-400 leading-none">
+              {yesterdaySameTime.toLocaleString("ro-RO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              <span className="text-xs font-normal text-zinc-400 ml-1">RON</span>
+            </p>
+            <p className="text-xs text-zinc-400 mt-0.5">{yesterdaySameTimeOrders} comenzi</p>
           </div>
         )}
         {hasYesterday && !partial && (
           <div className="text-right">
             <p className="text-[10px] text-zinc-400 uppercase tracking-wide mb-0.5">{prevLabel}</p>
-            {hideRevenue ? (
-              <p className="text-sm font-semibold text-zinc-400 leading-none">
-                {yesterdayOrders}
-                <span className="text-xs font-normal text-zinc-400 ml-1">comenzi</span>
-              </p>
-            ) : (
-              <p className="text-sm font-semibold text-zinc-400 leading-none">
-                {yesterdayTotal.toLocaleString("ro-RO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                <span className="text-xs font-normal text-zinc-400 ml-1">RON</span>
-              </p>
-            )}
-            {!hideRevenue && (
-              <p className="text-xs text-zinc-400 mt-0.5">{yesterdayOrders} comenzi</p>
-            )}
+            <p className="text-sm font-semibold text-zinc-400 leading-none">
+              {yesterdayTotal.toLocaleString("ro-RO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              <span className="text-xs font-normal text-zinc-400 ml-1">RON</span>
+            </p>
+            <p className="text-xs text-zinc-400 mt-0.5">{yesterdayOrders} comenzi</p>
           </div>
         )}
       </div>
@@ -234,7 +205,7 @@ export default function CompactRevenueChart({
       </div>
 
       {/* Ieri total + de recuperat / depășit */}
-      {hasYesterday && partial && !hideRevenue && yesterdayTotal > 0 && (
+      {hasYesterday && partial && yesterdayTotal > 0 && (
         <div className="mb-2 text-[11px] text-zinc-400">
           {gap > 0 ? (
             <>
@@ -294,10 +265,7 @@ export default function CompactRevenueChart({
               tick={{ fill: "#a1a1aa", fontSize: 9 }}
               tickLine={false}
               axisLine={false}
-              allowDecimals={!hideRevenue}
-              tickFormatter={(v) =>
-                hideRevenue ? v : v >= 1000 ? `${(v / 1000).toFixed(0)}k` : v
-              }
+              tickFormatter={(v) => (v >= 1000 ? `${(v / 1000).toFixed(0)}k` : v)}
             />
             <Tooltip
               contentStyle={{
@@ -310,9 +278,6 @@ export default function CompactRevenueChart({
               labelFormatter={(label) => `${label}`}
               formatter={(value: any, name: any) => {
                 if (value === null) return ["-", name];
-                if (hideRevenue) {
-                  return [`${Number(value)} comenzi`, name === yestKey ? prevLabel : curLabel];
-                }
                 return [
                   `${Number(value).toLocaleString("ro-RO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} RON`,
                   name === yestKey ? prevLabel : curLabel,

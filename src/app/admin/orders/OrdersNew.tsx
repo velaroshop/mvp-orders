@@ -145,7 +145,6 @@ export default function OrdersNew() {
     const isSuperadminOrg = (session?.user as { isSuperadminOrg?: boolean } | undefined)?.isSuperadminOrg;
     return userRole === "owner" && isSuperadminOrg === true;
   }, [session]);
-  const isStoreManager = userRole === "store_manager";
 
   const [orders, setOrders] = useState<Order[]>([]);
   const [whatsAppInfo, setWhatsAppInfo] = useState<WhatsAppInfo | null>(null);
@@ -2057,13 +2056,13 @@ export default function OrdersNew() {
                   <span className="grid h-[38px] w-[38px] shrink-0 place-items-center rounded-[11px] bg-ui-green-bg text-ui-green-fg" aria-hidden="true"><Banknote className="h-5 w-5" /></span>
                   <div className="min-w-0 flex-1">
                     <div className="text-xs text-ui-t3">Total venituri</div>
-                    <div className={`text-[26px] font-bold leading-tight tracking-tight tabular-nums text-ui-green-fg ${isStoreManager ? "select-none blur-[7px]" : ""}`}>
+                    <div className={`text-[26px] font-bold leading-tight tracking-tight tabular-nums text-ui-green-fg`}>
                       {kpiStats.totalRevenue.toLocaleString("ro-RO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} <small className="text-xs font-semibold text-ui-t3">RON</small>
                     </div>
                   </div>
                   <div className="text-right">
                     <div className="text-xs text-ui-t3">Valoare medie</div>
-                    <div className={`text-[17px] font-bold tabular-nums text-ui-t1 ${isStoreManager ? "select-none blur-[7px]" : ""}`}>
+                    <div className={`text-[17px] font-bold tabular-nums text-ui-t1`}>
                       {kpiStats.avgOrderValue.toLocaleString("ro-RO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </div>
                   </div>
@@ -2141,7 +2140,6 @@ export default function OrdersNew() {
             selectedDate={revenueDay}
             granularity={todayRevenueData.granularity}
             loading={revenueLoading}
-            hideRevenue={isStoreManager}
           />
         </div>
         <div className="-mt-3 flex justify-center gap-1.5 md:hidden" aria-hidden="true">

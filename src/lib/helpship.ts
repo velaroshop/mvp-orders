@@ -7,6 +7,7 @@
  */
 
 // Removed getOrderPrefix import - now using orderSeries from store
+import { deriveTrackingStatus } from "./tracking-status";
 
 interface HelpshipTokenResponse {
   access_token: string;
@@ -1094,7 +1095,7 @@ class HelpshipClient {
             for (const row of rows) {
               if (!row?.id) continue;
               results.set(row.id, {
-                trackingStatus: row.trackingStatusName ?? null,
+                trackingStatus: deriveTrackingStatus(row.trackingStatusName ?? null, row.trackingEvents),
                 trackingNumber: row.trackingNumber ?? null,
                 deliveryService: row.carrierName ?? null,
               });

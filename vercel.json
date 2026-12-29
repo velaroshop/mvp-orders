@@ -14,7 +14,19 @@
     },
     {
       "path": "/api/cron/sync-tracking",
+      "schedule": "0 9 * * *"
+    },
+    {
+      "path": "/api/cron/sync-tracking",
+      "schedule": "0 13 * * *"
+    },
+    {
+      "path": "/api/cron/sync-tracking",
       "schedule": "0 17 * * *"
+    },
+    {
+      "path": "/api/cron/sync-tracking",
+      "schedule": "0 21 * * *"
     },
     {
       "path": "/api/cron/retry-sync-errors",

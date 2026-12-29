@@ -21,7 +21,7 @@ const EXCLUDED_ORG_IDS = ["70b85f98-b22c-40bb-a368-68985baf7e73"];
 
 /**
  * Cron job pentru sincronizarea tracking status din Helpship
- * Rulează de două ori pe zi, dimineața și seara (vezi vercel.json)
+ * Rulează de 5 ori pe zi: 03, 09, 13, 17 și 21 UTC (vezi vercel.json)
  * Procesează comenzile cu helpship_order_id din ultimele 6 luni, fără status final și neanulate la noi, pentru toate organizațiile în afară de cele excluse.
  * Începe cu cele verificate cel mai demult (tracking_checked_at, migrația 120), deci o rulare oprită de limita de timp continuă data viitoare.
  */

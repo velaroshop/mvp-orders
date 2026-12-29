@@ -5,6 +5,7 @@ import { supabaseAdmin } from "@/lib/supabase";
 import { getHelpshipCredentials } from "@/lib/helpship-credentials";
 import { HelpshipClient } from "@/lib/helpship";
 import { recalcCustomerLoyalty } from "@/lib/loyalty";
+import { deriveTrackingStatus } from "@/lib/tracking-status";
 
 /**
  * Sincronizează manual tracking status pentru o comandă specifică
@@ -62,6 +63,9 @@ export async function POST(
         { status: 500 },
       );
     }
+
+    // Same rule as the cron: an empty Helpship status is taken from the courier events
+    tracking.trackingStatus = deriveTrackingStatus(tracking.trackingStatus, trackingEvents);
 
     // Actualizăm în DB
     const { error: updateError } = await supabaseAdmin
